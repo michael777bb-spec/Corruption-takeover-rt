@@ -121,6 +121,24 @@ input{font:inherit;background:#0b0f14;color:var(--txt);border:1px solid var(--li
 #bJump{right:16px;bottom:18px;width:112px;height:112px;border-width:5px!important}
 #bJump b{font-size:36px!important}
 #bJump span{font-size:11px!important}
+/* горизонтальный телефон: кнопки компактнее и полупрозрачные, слайд и даш одной колонкой слева — не закрывают персонажа */
+@media (orientation:landscape) and (max-height:520px){
+ #abil button{background:radial-gradient(circle at 50% 28%,rgba(120,24,44,.62),rgba(40,6,16,.55) 72%) padding-box,conic-gradient(var(--ac) calc(var(--p,1)*360deg),rgba(255,59,82,.18) 0) border-box}
+ #bSlide{left:12px;bottom:12px;width:70px;height:70px}
+ #bDash{left:12px;bottom:92px;width:64px;height:64px}
+ #bAbil{right:114px;bottom:12px;width:68px;height:68px}
+ #bAbil2{right:114px;bottom:90px;width:58px;height:58px}
+ #bJump{right:12px;bottom:12px;width:94px;height:94px}
+ #abil button b{font-size:22px}#bJump b{font-size:30px!important}#abil button span{font-size:8px}}
+/* вертикальный телефон: игра сверху, кнопки в отдельной зоне снизу и ничего не закрывают */
+body.port #game #cv{left:0;right:0;bottom:auto;width:100%;border-top:1px solid rgba(255,59,82,.35);border-bottom:1px solid rgba(255,59,82,.35);box-shadow:0 0 40px rgba(255,30,60,.18)}
+body.port #game{background:radial-gradient(ellipse at 50% 100%,rgba(90,8,24,.45),#000 60%)}
+body.port #bSlide{left:14px;bottom:24px;width:88px;height:88px}
+body.port #bDash{left:112px;bottom:30px;width:80px;height:80px}
+body.port #bJump{right:14px;bottom:24px;width:120px;height:120px}
+body.port #bAbil{right:146px;bottom:146px;width:76px;height:76px}
+body.port #bAbil2{right:50px;bottom:160px;width:66px;height:66px}
+body.port #hint{display:none}
 #hint{position:absolute;left:0;right:0;bottom:62px;text-align:center;font-size:12px;color:rgba(255,255,255,.55);pointer-events:none}
 @media (hover:none){#hint{display:none}}
 body.ingame,body.inover{overflow:hidden}
@@ -902,7 +920,9 @@ function iconifyNode(root){
   };
 })();
 /* ============ ДАННЫЕ ============ */
-const W=960,H=540,GY=440;
+let W=960;const H=540,GY=440;   // W — ширина видимой части мира: в игре подстраивается под экран телефона (gameLayout), в остальном 960
+let CAMX=260,HS=1,PORT=false,HRM=0;   // где на экране стоит игрок · масштаб HUD · вертикальный телефон
+const hudW=()=>W/HS;
 const CH=[
  {n:'Курьер',price:0,xp:0,wins:0,color:'#ff8a3d',hp:100,speed:1,jump:1,shield:0,ab:'undo',cd:45,drainMul:1,
   perk:'Простой парень с рюкзаком. Сбалансированный старт, 100 ХП',
@@ -3453,6 +3473,7 @@ function hazard(c,x,y,w,h){
 }
 const lc=$('#lob').getContext('2d');
 function drawLobby(ts){
+  const W=960;   // лифт всегда 960×540
   const c=lc,t=ts/1000;let el=0,shake=0,floor='B1';
   hiDPI($('#lob'),lc,W,H,1.75);
   if(S.desc){
@@ -3721,7 +3742,7 @@ function makeLevel(diff,seed){
 }
 const MODES=['ОБЫЧНЫЙ','ВИРУСЫ','ИМПОСТЕР','БЛЭКАУТ','ФОРСАЖ','ХАОС'];
 function startGame(diff,seed,mode,imp){
-  stopLobbyTimers();
+  stopLobbyTimers();gameLayout();
   mode=mode|0;imp=imp||'';
   if(!(mode>=0&&mode<MODES.length)||(mode===2&&!imp))mode=0;   // неизвестный режим или импостер без импостера — обычный
   AUD.init();AUD.duck(false);
@@ -3800,7 +3821,7 @@ function startGame(diff,seed,mode,imp){
      obby:!!L.obby,endX:L.obby?beaconX:L.len,wallMax:beaconX-160,endF:0,endWarn:false,blk:0,onP:null,check:{x:80,top:GY},
      base:{x0:-3000,x1:L.len,top:GY,oy:0,ox:0,dx:0,kind:'static',col:L.obby?'#4a5fb0':'#6a7078',start:true,gone:0,stand:0},
      t:0,px:px0,py:GY,vy:0,jumps:0,ground:true,coy:0,stumble:0,shield:ch.shield,
-     wallX:-400,cam:px0-260,dead:false,fin:false,fell:false,flash:0,shake:0,ghosts:[],sendT:0,over:false,
+     wallX:-400,cam:px0-CAMX,dead:false,fin:false,fell:false,flash:0,shake:0,ghosts:[],sendT:0,over:false,
      particles:[],trail:[],slide:0,slideCd:0,slideQ:false,dash:0,dashCd:0,
      hp:ch.hp,hurt:0,grace:0,inv:0,land:0,near:0,abCd:0,abUsed:false,shieldT:0,toast:null,
      sp:null,pCd:0,ab2Cd:0,surviveT:0,emiT:0,wallSlowT:0,decoy:null,pizzas:[],pz:null,kill:null,coinFx:null,throwT:0,endT:0,startAt:Date.now()};
@@ -4109,7 +4130,7 @@ function respawn(g){
   if(g.hp<=0&&!fateRevive(g)){g.hp=0;g.dead=true;g.fell=true;g.vy=0;return}
   const c=g.check;
   g.px=c.x;g.py=c.top;g.vy=0;g.ground=true;g.onP=c.p||null;g.grace=1.4;g.stumble=0;g.slide=0;g.dash=0;g.trail=[];
-  g.wallX=Math.min(g.wallX,g.px-260);if(g.col)g.col.x=Math.min(g.col.x,g.px-200);g.cam=g.px-260;g.hurt=g.isImp?0:.4;g.shake=.3;
+  g.wallX=Math.min(g.wallX,g.px-260);if(g.col)g.col.x=Math.min(g.col.x,g.px-200);g.cam=g.px-CAMX;g.hurt=g.isImp?0:.4;g.shake=.3;
   toast(g,g.isImp?'Респавн на чекпоинте':'Респавн на чекпоинте  −25 ХП','#ffb300');g.spd=1;g.spdHold=0;g.sliding=false;g.comboT=0;
   ring(g,g.px,g.py-30,'#ffb300',120,.5);burst(g,g.px,g.py-30,24,'#ffd27a',420,4,.7,200);
 }
@@ -4503,7 +4524,7 @@ function update(dt){
   if(g.coinFx){g.coinFx.t-=dt;if(g.coinFx.t<=0)g.coinFx=null}
   if(g.toast){g.toast.t-=dt;if(g.toast.t<=0)g.toast=null}
   g.trail.forEach(q=>q.l-=dt);g.trail=g.trail.filter(q=>q.l>0);
-  g.cam+=(g.px-260-(g.dash>0?50:0)-g.cam)*Math.min(1,dt*10);
+  g.cam+=(g.px-CAMX-(g.dash>0?50:0)-g.cam)*Math.min(1,dt*10);
   g.particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.gr*dt;p.l-=dt});
   g.particles=g.particles.filter(p=>p.l>0);
   if(g.particles.length>450)g.particles.splice(0,g.particles.length-450);
@@ -4557,6 +4578,7 @@ function fxCorrupt(c,g,t){
 }
 
 function drawHUD(c,g,t){
+  c.save();c.scale(HS,HS);const W=hudW(),NAR=W<800;if(NAR)c.translate(0,22);   // на телефоне HUD крупнее; на узком экране полоса прогресса — отдельной строкой сверху
   const f=Math.max(0,g.hp/g.ch.hp);
   c.fillStyle='rgba(0,0,0,.55)';c.fillRect(12,10,212,22);
   c.fillStyle=f>.5?'#35d27e':f>.25?'#ffb300':'#ff3b6b';c.fillRect(14,12,208*f,18);
@@ -4565,25 +4587,25 @@ function drawHUD(c,g,t){
   c.textAlign='left';c.fillStyle='#fff';c.font='bold 13px monospace';c.fillText('❤ '+Math.ceil(g.hp)+' / '+g.ch.hp,20,26);
   c.font='bold 15px monospace';c.fillText('⏱ '+fmtT(g.t),14,52);
   c.fillText(Math.max(0,Math.floor(g.px/100))+' / '+Math.floor(g.total/100)+' м',14,72);
-  const X0=250,WD=520;
-  c.fillStyle='rgba(255,255,255,.15)';c.fillRect(X0,18,WD,8);
-  c.fillStyle='rgba(255,59,59,.4)';c.fillRect(X0+g.endX/g.total*WD,18,WD-g.endX/g.total*WD,8); // зона пустоты
-  const mark=(x,col,r)=>{c.fillStyle=col;c.beginPath();c.arc(X0+Math.min(1,Math.max(0,x/g.total))*WD,22,r,0,7);c.fill()};
+  const X0=NAR?14:Math.round(W/2-230),WD=NAR?W-64:520,PY=NAR?-14:18;
+  c.fillStyle='rgba(255,255,255,.15)';c.fillRect(X0,PY,WD,8);
+  c.fillStyle='rgba(255,59,59,.4)';c.fillRect(X0+g.endX/g.total*WD,PY,WD-g.endX/g.total*WD,8); // зона пустоты
+  const mark=(x,col,r)=>{c.fillStyle=col;c.beginPath();c.arc(X0+Math.min(1,Math.max(0,x/g.total))*WD,PY+4,r,0,7);c.fill()};
   {const wf=Math.min(1,Math.max(0,g.wallX/g.total)),wx=X0+wf*WD;   // путь, который прошла коррупция, — красный, из него вылетают цифры
-   if(wf>0){const gr=c.createLinearGradient(X0,0,wx,0);gr.addColorStop(0,'#4a0012');gr.addColorStop(.7,'#c8102e');gr.addColorStop(1,'#ff3b52');c.fillStyle=gr;c.fillRect(X0,18,wx-X0,8);
-     for(let i=0;i<3;i++){const gx=X0+RN(Math.floor(t*12)+i*7)*(wx-X0);c.fillStyle='rgba(255,200,210,.55)';c.fillRect(gx,18,2+RN(i+Math.floor(t*9))*6,8)}
-     c.fillStyle='rgba(0,0,0,.35)';for(let x=X0+3;x<wx;x+=6)c.fillRect(x,18,1,8);glow(c,wx,22,24,'#ff2a44',.75)}
+   if(wf>0){const gr=c.createLinearGradient(X0,0,wx,0);gr.addColorStop(0,'#4a0012');gr.addColorStop(.7,'#c8102e');gr.addColorStop(1,'#ff3b52');c.fillStyle=gr;c.fillRect(X0,PY,wx-X0,8);
+     for(let i=0;i<3;i++){const gx=X0+RN(Math.floor(t*12)+i*7)*(wx-X0);c.fillStyle='rgba(255,200,210,.55)';c.fillRect(gx,PY,2+RN(i+Math.floor(t*9))*6,8)}
+     c.fillStyle='rgba(0,0,0,.35)';for(let x=X0+3;x<wx;x+=6)c.fillRect(x,PY,1,8);glow(c,wx,PY+4,24,'#ff2a44',.75)}
    g.hudD=g.hudD||[];const hdt=Math.min(.05,Math.max(0,t-(g.hudT||t)));g.hudT=t;
-   if(wf>0&&Math.random()<(5+26*wf)*hdt)g.hudD.push({x:X0+Math.random()*(wx-X0),y:22,vx:(Math.random()-.5)*24,vy:-22-Math.random()*34,l:1,ch:Math.random()<.5?'0':'1'});
+   if(wf>0&&Math.random()<(5+26*wf)*hdt)g.hudD.push({x:X0+Math.random()*(wx-X0),y:PY+4,vx:(Math.random()-.5)*24,vy:-22-Math.random()*34,l:1,ch:Math.random()<.5?'0':'1'});
    c.font='bold 9px monospace';c.textAlign='center';for(const d of g.hudD){d.l-=hdt*1.1;d.x+=d.vx*hdt;d.y+=d.vy*hdt;c.globalAlpha=Math.max(0,d.l);c.fillStyle=d.l>.6?'#ffb0bc':'#ff3b52';c.fillText(d.ch,d.x,d.y)}c.globalAlpha=1;
    g.hudD=g.hudD.filter(d=>d.l>0)}
   mark(g.wallX,'#ff3b6b',6);g.ghosts.forEach(o=>mark(o.dx,CH[o.char].color,4));mark(g.px,'#fff',6);
-  c.fillStyle='#ffe9a0';c.font='12px monospace';c.textAlign='center';c.fillText('СВЕТ',X0+WD+8,46);c.textAlign='left';
-  if(g.shield>0){c.fillStyle='#4fc3f7';c.font='bold 16px monospace';c.fillText('🛡 '+g.shield,800,28)}
-  const bar=(x,y,w,txt,frac,ready,col)=>{c.fillStyle='rgba(0,0,0,.55)';c.fillRect(x,y,w,26);c.fillStyle=ready?col:'#3a4a5a';c.fillRect(x,y,w*(ready?1:frac),26);c.fillStyle='#fff';c.font='bold 12px monospace';c.textAlign='left';c.fillText(txt,x+8,y+17)};
+  c.fillStyle='#ffe9a0';c.font='bold 12px monospace';c.textAlign='center';c.fillText('СВЕТ',X0+WD+(NAR?28:34),PY+8);c.textAlign='left';
+  if(g.shield>0){c.fillStyle='#4fc3f7';c.font='bold 16px monospace';c.fillText('🛡 '+g.shield,NAR?170:X0+WD+66,NAR?72:28)}
+  const BH=NAR?22:26,BW=NAR?176:230,BX=W-BW-14-HRM;const bar=(x,y,w,txt,frac,ready,col)=>{c.fillStyle='rgba(0,0,0,.55)';c.fillRect(x,y,w,BH);c.fillStyle=ready?col:'#3a4a5a';c.fillRect(x,y,w*(ready?1:frac),BH);c.fillStyle='#fff';c.font=NAR?'bold 10px monospace':'bold 12px monospace';c.textAlign='left';c.fillText(txt,x+(NAR?6:8),y+(NAR?15:17))};
   const ab=g.ch,ready=g.abCd<=0,st=ready?'[E] ГОТОВО':(g.abCd<10?g.abCd.toFixed(1):Math.ceil(g.abCd))+' с';
-  if(g.isImp)bar(W-244,38,230,'🗡 Меч импостера · '+st,ready?1:1-g.abCd/.9,ready,'#a8123f');
-  else bar(W-244,38,230,'✦ '+ab.abn+' · '+st,ready?1:1-g.abCd/ab.cd,ready,'#2a6fa8');
+  if(g.isImp)bar(BX,38,BW,'🗡 Меч импостера · '+st,ready?1:1-g.abCd/.9,ready,'#a8123f');
+  else bar(BX,38,BW,'✦ '+ab.abn+' · '+st,ready?1:1-g.abCd/ab.cd,ready,'#2a6fa8');
   // шкала скорости и окно комбо
   {const sf=Math.min(1,g.spd/2.3);c.fillStyle='rgba(0,0,0,.55)';c.fillRect(14,82,150,14);
    c.fillStyle=g.spd>1.05?'#ffd54f':g.spd<.95?'#ff8a3d':'#4fc3f7';c.fillRect(15,83,148*sf,12);
@@ -4596,24 +4618,25 @@ function drawHUD(c,g,t){
   else if(g.mode===3){c.fillStyle='#ffd23a';c.font='bold 13px monospace';c.textAlign='left';c.fillText('☾ Режим: БЛЭКАУТ',14,132)}
   else if(g.mode===4){c.fillStyle='#2ee6ff';c.font='bold 13px monospace';c.textAlign='left';c.fillText('» Режим: ФОРСАЖ',14,132)}
   else if(g.mode===5){const C=g.chaos;c.fillStyle='#ff8a1a';c.font='bold 13px monospace';c.textAlign='left';c.fillText('✷ Режим: ХАОС',14,132);
-    if(C&&C.ev){const k=Math.max(0,C.t/C.dur),bw=250,bx=W/2-bw/2,by=36,pop=1+Math.max(0,C.fx-.6)*.6;c.save();c.translate(W/2,by+13);c.scale(pop,pop);c.translate(-W/2,-(by+13));
+    if(C&&C.ev){const k=Math.max(0,C.t/C.dur),bw=250,bx=W/2-bw/2,by=NAR?146:36,pop=1+Math.max(0,C.fx-.6)*.6;c.save();c.translate(W/2,by+13);c.scale(pop,pop);c.translate(-W/2,-(by+13));
       c.fillStyle='rgba(0,0,0,.6)';c.fillRect(bx,by,bw,26);c.strokeStyle=C.ev.col;c.lineWidth=1.5;c.strokeRect(bx+.5,by+.5,bw-1,25);c.fillStyle=C.ev.col;c.fillRect(bx,by+23,bw*k,3);
       c.font='900 14px Impact,"Arial Black",sans-serif';c.textAlign='center';c.fillStyle=C.ev.col;c.fillText('ХАОС · '+C.ev.n,W/2,by+18);c.restore();c.textAlign='left'}
     else if(C){c.fillStyle='rgba(255,138,26,.7)';c.font='bold 11px monospace';c.fillText('следующее правило через '+Math.ceil(C.next)+' с',14,148)}}
   if(ab.ab2&&!g.isImp){
     const r2=g.ab2Cd<=0,st2=r2?'[Q] ГОТОВО':(g.ab2Cd<10?g.ab2Cd.toFixed(1):Math.ceil(g.ab2Cd))+' с';
-    bar(W-244,68,230,'⚡ '+ab.abn2+' · '+st2,r2?1:1-g.ab2Cd/ab.cd2,r2,'#1f8aa8');
-    if(ab.n==='Алина'){const rp=g.pCd<=0;bar(W-244,98,230,'✦ Инстинкт · '+(g.surviveT>0?'АКТИВЕН':rp?'ГОТОВ':Math.ceil(g.pCd)+' с'),rp?1:1-g.pCd/18,rp||g.surviveT>0,'#6a3fc4');}
+    bar(BX,NAR?64:68,BW,'⚡ '+ab.abn2+' · '+st2,r2?1:1-g.ab2Cd/ab.cd2,r2,'#1f8aa8');
+    if(ab.n==='Алина'){const rp=g.pCd<=0;bar(BX,NAR?90:98,BW,'✦ Инстинкт · '+(g.surviveT>0?'АКТИВЕН':rp?'ГОТОВ':Math.ceil(g.pCd)+' с'),rp?1:1-g.pCd/18,rp||g.surviveT>0,'#6a3fc4');}
     if(g.emiT>0){c.fillStyle='#7fe8ff';c.font='bold 13px monospace';c.textAlign='left';c.fillText('⚡ ЭМИ: ловушки отключены '+g.emiT.toFixed(1)+' с',14,152)}
     if(g.decoy){c.fillStyle='#b388ff';c.font='bold 13px monospace';c.textAlign='left';c.fillText('✦ Копия отвлекает дата-коррупцию '+(g.decoy.dur-g.decoy.t).toFixed(1)+' с',14,172)}
   }
-  if(ab.n==='Мэллиот'&&!g.isImp){const r=g.pCd<=0;bar(W-244,ab.ab2?98:68,230,'👻 Призрак друга · '+(g.sp?'АКТИВЕН':r?'ГОТОВ':Math.ceil(g.pCd)+' с'),r?1:1-g.pCd/(ab.redBlood?34:45),r||!!g.sp,'#a8321f')}
-  if(g.toast){c.globalAlpha=Math.min(1,g.toast.t);c.textAlign='center';c.font='bold 22px monospace';c.fillStyle='rgba(0,0,0,.6)';c.fillText(g.toast.txt,W/2+2,122);c.fillStyle=g.toast.col;c.fillText(g.toast.txt,W/2,120);c.globalAlpha=1}
-  if(g.near>.55&&!g.dead){c.fillStyle='rgba(255,59,107,'+(0.5+0.4*Math.sin(t*12))+')';c.textAlign='center';c.font='bold 22px monospace';c.fillText('⚠ ДАТА-КОРРУПЦИЯ РЯДОМ ⚠',W/2,90)}
+  if(ab.n==='Мэллиот'&&!g.isImp){const r=g.pCd<=0;bar(BX,ab.ab2?(NAR?90:98):(NAR?64:68),BW,'👻 Призрак друга · '+(g.sp?'АКТИВЕН':r?'ГОТОВ':Math.ceil(g.pCd)+' с'),r?1:1-g.pCd/(ab.redBlood?34:45),r||!!g.sp,'#a8321f')}
+  if(g.toast){const ty=NAR?212:120;c.globalAlpha=Math.min(1,g.toast.t);c.textAlign='center';c.font=NAR?'bold 17px monospace':'bold 22px monospace';c.fillStyle='rgba(0,0,0,.6)';c.fillText(g.toast.txt,W/2+2,ty+2);c.fillStyle=g.toast.col;c.fillText(g.toast.txt,W/2,ty);c.globalAlpha=1}
+  if(g.near>.55&&!g.dead){c.fillStyle='rgba(255,59,107,'+(0.5+0.4*Math.sin(t*12))+')';c.textAlign='center';c.font=NAR?'bold 16px monospace':'bold 22px monospace';c.fillText('⚠ ДАТА-КОРРУПЦИЯ РЯДОМ ⚠',W/2,NAR?190:90)}
   // название карты и сложность в начале забега
   if(g.t<3.2){const a=Math.min(1,(3.2-g.t)*1.2,g.t*3);c.globalAlpha=a;c.textAlign='center';
-    c.font='bold 44px monospace';c.fillStyle='#fff';c.fillText(g.L.n.toUpperCase(),W/2,250);
-    c.font='bold 20px monospace';c.fillStyle=g.L.D.col;c.fillText('сложность: '+g.L.D.n+' · режим: '+MODES[g.mode],W/2,282);c.globalAlpha=1}
+    c.font=NAR?'bold 26px monospace':'bold 44px monospace';c.fillStyle='#fff';c.fillText(g.L.n.toUpperCase(),W/2,NAR?178:250);
+    c.font=NAR?'bold 12px monospace':'bold 20px monospace';c.fillStyle=g.L.D.col;c.fillText('сложность: '+g.L.D.n+' · режим: '+MODES[g.mode],W/2,NAR?196:282);c.globalAlpha=1}
+  c.restore();
   const setB=(s,p)=>{const b=$(s),was=b.classList.contains('rdy'),now=p>=.999;b.style.setProperty('--p',p);b.classList.toggle('rdy',now);if(now&&!was&&b._seen&&g.t>.5)btnFx(s,'ping');b._seen=1};   // кольцо перезарядки + свечение «готово» + вспышка, когда перезарядилась
   setB('#bSlide',1-Math.min(1,g.slideCd/.9));
   if(g.ch.ab2)setB('#bAbil2',1-Math.min(1,g.ab2Cd/g.ch.cd2));
@@ -4625,13 +4648,25 @@ function drawHUD(c,g,t){
    RS — во сколько раз холст больше 960×540 (до 2×, по экрану). Если устройство не тянет — RS снижается само,
    а на самом слабом уровне отключаются тяжёлые эффекты (FXLOW). */
 let RS=1,RQ=1,FXLOW=false,_ft=[],_lastTs=0;
+function gameLayout(){   // экран телефона: в горизонтали игра на весь экран без чёрных полос, в вертикали — сверху, кнопки снизу
+  const vw=innerWidth||960,vh=innerHeight||540;PORT=vh>vw;document.body.classList.toggle('port',PORT);
+  let cw;
+  if(PORT){const ctrl=Math.min(270,Math.max(240,vh*.3)),avail=vh-ctrl-12;W=Math.max(640,Math.min(780,Math.round(H*vw/(avail*.8))));
+    const ch=vw*H/W;cw=vw;cv.style.top=Math.max(8,Math.round((avail-ch)*.4))+'px';cv.style.height=Math.round(ch)+'px'}
+  else{W=Math.max(960,Math.min(1280,Math.round(H*vw/vh)));cv.style.top='';cv.style.height='';cw=W*Math.min(vw/W,vh/H)}
+  CAMX=W<=960?Math.round(260*W/960):Math.round(260+(W-960)*.4);
+  HS=Math.max(1,Math.min(1.8,11.5/(13*cw/W)));   // текст HUD не мельче ~11 px на экране
+  HRM=PORT?0:Math.max(0,60/(cw/W*HS)-14);   // полоски способностей не залезают под кнопку звука
+}
 function fitRS(){
+  gameLayout();
   const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;
   const k=Math.min(r.width/W,r.height/H)*(window.devicePixelRatio||1);
   const n=Math.max(1,Math.min(2,Math.round(k*RQ*4)/4));
   if(n!==RS||cv.width!==Math.round(W*n)){RS=n;cv.width=Math.round(W*RS);cv.height=Math.round(H*RS)}
 }
 addEventListener('resize',()=>{if(S.screen==='game')fitRS()});
+addEventListener('orientationchange',()=>setTimeout(()=>{if(S.screen==='game')fitRS()},250));
 function perfWatch(ts){
   if(_lastTs){const d=ts-_lastTs;if(d<120){_ft.push(d);if(_ft.length>=90){const av=_ft.reduce((a,b)=>a+b,0)/_ft.length;_ft=[];
     if(av>20&&G&&G.t>2){if(RS>1.01){RQ=Math.max(.4,RQ*.82);fitRS()}else FXLOW=true}}}}
