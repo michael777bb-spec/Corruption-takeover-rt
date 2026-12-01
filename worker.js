@@ -114,7 +114,7 @@ export class Room extends DurableObject {
       if (b.level !== undefined) this.meta.level = clampInt(b.level, 0, 3);
       if (b.state === "playing" || b.state === "lobby") this.meta.state = b.state;
       if (b.seed) this.meta.seed = clampInt(b.seed, 1, 2147483647);
-      if (b.mode !== undefined) this.meta.mode = clampInt(b.mode, 0, 2);
+      if (b.mode !== undefined) this.meta.mode = clampInt(b.mode, 0, 5); // 0 обычный · 1 вирусы · 2 импостер · 3 блэкаут · 4 луна · 5 хаос
       if (b.imp !== undefined) this.meta.imp = cleanId(b.imp) || "";
       await this.ctx.storage.put("meta", this.meta);
       this.broadcast();
@@ -204,7 +204,7 @@ export default {
             skinSel: {},
             // Take Your Fate: выбранные карточки (навсегда) и сколько окон уже пройдено
             fate: [...new Set((Array.isArray(b.profile.fate) ? b.profile.fate : []).filter((f) => FATE_IDS.includes(f)))].slice(0, 8),
-            fateT: clampInt(b.profile.fateT, 0, 6),
+            fateT: clampInt(b.profile.fateT, 0, 8),
           };
           for (let i = 0; i <= 4; i++) {
             profile.cx[i] = clampInt((b.profile.cx || {})[i], 0, 1e9);
