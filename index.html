@@ -605,6 +605,8 @@ button{transition:filter .15s,background .15s,border-color .15s}
 @keyframes fPulse{50%{box-shadow:0 6px 0 #3a0008,0 0 50px rgba(255,42,74,.95)}}
 #fCards.solo .fcard.forced{width:clamp(210px,min(40vw,44vh),340px)}
 #fCards.three .fcard{width:clamp(150px,min(29vw,33vh),270px)}
+.fsev{margin-top:3px;font-size:.92em;letter-spacing:.14em;color:#ffd23a;text-shadow:0 0 10px rgba(255,180,40,.5)}.fsev b{color:#ff4a5a}
+#mFate .fts{font-size:9.5px;letter-spacing:.12em;color:#ffd23a;margin-left:2px}
 .fsub{position:relative;z-index:3;margin-bottom:3px}
 @media (max-height:520px){#fCards.three .fcard canvas{aspect-ratio:2.9}#fCards.three .fcard .fl{font-size:9.5px;line-height:1.25}.fstamp{top:3%;font-size:14px;padding:2px 8px;border-width:2px}}
 .fcard.nope{animation:fNope .35s ease both!important}
@@ -935,12 +937,13 @@ const FATE=[
  {id:'halo',bit:4,u:2,n:'Broken Chains',ru:'Разорванные цепи',col:'#c8ccd6',gift:'Цепь рвётся — и ты прыгаешь ещё раз: третий прыжок в воздухе.',curse:'Иногда цепи натягиваются: всё замирает — и ты тоже. Коррупция — нет.'},
  {id:'twin',bit:8,u:3,n:'Crimson Carapace',ru:'Багровый панцирь',col:'#e0103a',gift:'Панцирь принимает удар на себя и отрастает за 15 с.',curse:'Коррупция чует панцирь — она на 10% быстрее.'},
  {id:'wings',bit:16,u:4,n:'Data Wings',ru:'Крылья из данных',col:'#7be8ff',gift:'Держи прыжок в воздухе — паришь и медленно падаешь.',curse:'Встречный поток данных иногда сбивает с ног.'},
- {id:'legs',bit:128,u:1,n:'Runaway Legs',ru:'Ноги беглеца',col:'#ff7a1a',gift:'Ноги поглощены коррупцией и несут тебя сами: скорость бега +15%.',curse:'Иногда ноги сводит судорогой — пару секунд бежишь вдвое медленнее.'},
+ {id:'legs',bit:128,u:1,n:'Runaway Legs',ru:'Ноги беглеца',col:'#ff7a1a',gift:'Ноги поглощены коррупцией и несут тебя сами: скорость бега +15%.',curse:'Мир за спиной рушится в коррупцию. Убежишь далеко — разрушение ускорится.'},
  {id:'heart',bit:32,u:5,n:'Corrupted Heart',ru:'Заражённое сердце',col:'#ff2a2a',gift:'Один раз за забег встаёшь после смерти с 40% ХП.',curse:'Максимум ХП −25%.'},
  {id:'nth',bit:64,n:'Nowhere To Hide',ru:'Негде спрятаться',col:'#ff1030',forced:1,gift:'Когда ХП мало, лучи креста сходятся на тебе: +25 ХП, а яркая красная звезда отбрасывает коррупцию.',curse:'МЕЧИ ЛЕТЯТ ОТОВСЮДУ. УКЛОНЯЙСЯ.'}];
 const FATE_LV=[10,30,60,75,95,100];   // ранги C · A · SS · X · XXX (каждые 2 ранга) и ∞ — YOU ARE THE CORRUPTION (Nowhere To Hide, всегда)
 let _fmK=null,_fm=0;
 function myFate(){const f=profile.fate||[],k=f.join(',');if(k!==_fmK){_fmK=k;_fm=f.reduce((m,id)=>m|((FATE.find(q=>q.id===id)||{bit:0}).bit),0)}return _fm}
+function fateSev(n){n=n===undefined?(profile.fate||[]).length:n;return 1+.15*Math.max(0,n-1)}   // проклятия усиливаются с каждой новой карточкой
 function fatePending(){const l=lvlOf(profile.xp);return FATE_LV.filter(v=>l>=v).length>(profile.fateT|0)}
 function fateOffer(){const tier=profile.fateT|0,taken=profile.fate||[];   // та, что не взял раньше, + новая (порядок открытия — поле u)
   const o=FATE.filter(f=>!f.forced&&f.u<=tier&&!taken.includes(f.id)).sort((a,b)=>a.u-b.u).slice(0,2);
@@ -2877,7 +2880,7 @@ function statsHTML(ch){
   const st=[['ЗДОРОВЬЕ',hp,hp/140,fm&32],['СКОРОСТЬ','×'+spd.toFixed(2),(spd-.8)/.5,fm&128],['ПРЫЖОК','×'+ch.jump.toFixed(2),(ch.jump-.8)/.5],['РЫВОК',(+dc.toFixed(1))+' с',1-(dc-2)/3,fm&1]];
   return st.map(a=>'<div class="chip'+(a[3]?' fte':'')+'"><i>'+a[0]+'</i><b>'+a[1]+'</b><s><u style="width:'+Math.round(Math.max(8,Math.min(100,a[2]*100)))+'%"></u></s></div>').join('')}
 function fateHTML(){const f=(profile.fate||[]).map(id=>FATE.find(q=>q.id===id)).filter(Boolean);if(!f.length)return '';
-  return '<span class="fth">Судьба</span>'+f.map(q=>'<span class="ftc" style="--fc:'+q.col+'" title="'+q.ru+'">'+q.n+'</span>').join('')}
+  return '<span class="fth">Судьба</span>'+f.map(q=>'<span class="ftc" style="--fc:'+q.col+'" title="'+q.ru+'">'+q.n+'</span>').join('')+(f.length>1?'<span class="fts">проклятия ×'+fateSev(f.length).toFixed(2).replace(/0$/,'')+'</span>':'')}
 const RANKS=[
 {n:'FLEEING',a:'F',l:1,c:'#b3122a',g:'#b3122a'},
 {n:'EVASIVE',a:'E',l:3,c:'#9a5a3a',g:'#c2784a'},
@@ -3515,9 +3518,11 @@ function startGame(diff,seed,mode,imp){
      sp:null,pCd:0,ab2Cd:0,surviveT:0,emiT:0,wallSlowT:0,decoy:null,pizzas:[],pz:null,kill:null,coinFx:null,throwT:0,endT:0,startAt:Date.now()};
   {const fm=isImp?0:myFate();G.fm=fm;
    if(fm&1)ch.dcd=Math.max(.8,(ch.dcd||3)-1.2);
-   if(fm&32){ch.hp=Math.round(ch.hp*.75);G.hp=ch.hp}
+   const sev=fm?fateSev():1;G.sev=sev;
+   if(fm&32){ch.hp=Math.round(ch.hp*(1-Math.min(.45,.25*sev)));G.hp=ch.hp}
    if(fm&128)ch.speed*=1.15;   // Runaway Legs
-   const r0=mb(seed*7+13);G.fr=r0;G.beamT=12+r0()*10;G.silT=6+r0()*5;G.frzT=0;G.frzN=16+r0()*10;G.gustN=14+r0()*10;G.glT=0;G.glareCd=4;G.twinCd=0;G.sils=[];G.beam=null;G.gust=null;G.revived=false;G.jHeld=false;G.glide=false;G.crampT=0;G.crampN=14+r0()*10}
+   const r0=mb(seed*7+13);G.fr=r0;G.beamT=(12+r0()*10)/sev;G.silT=(6+r0()*5)/sev;G.frzT=0;G.frzN=(16+r0()*10)/sev;G.gustN=(14+r0()*10)/sev;
+   G.col=(fm&128)?{x:-1e9,sp:L.sp*.9,n:0,last:-99,msgT:0,deb:[],snapX:-1e9,slabX:-1e9,R:150*Math.sqrt(sev)}:null;G.glT=0;G.glareCd=4;G.twinCd=0;G.sils=[];G.beam=null;G.gust=null;G.revived=false;G.jHeld=false;G.glide=false;G.crampT=0;G.crampN=14+r0()*10}
   toast(G,isImp?'ТЫ — ИМПОСТЕР! [E] — меч. Убей всех':mode===2?'Среди вас импостер! Беги к лучу света':mode===1?'Вирусы с мечами! Добеги до луча света':'Добеги до луча света!',isImp?'#ff3b6b':'#ffe9a0');
   S.pzSeen={};S.killSeen={};AUD.setTheme(L.theme);
   show('game');_ft=[];_lastTs=0;requestAnimationFrame(fitRS);
@@ -3548,21 +3553,21 @@ function fateUpdate(g,dt){
   // Possessed Arm — луч коррупции. О нём ничего не пишем: только жёлтая линия, которая толстеет по мере зарядки
   if(fm&1){
     const bm=g.beam;
-    if(!bm){g.beamT-=dt;if(g.beamT<=0&&ok&&g.t>8){const sx=470+R()*210,sy=58+R()*56;g.beam={ph:'charge',t:0,dur:2.3,sx,sy,ax:sx-260,ay:sy+140}}}
+    if(!bm){g.beamT-=dt;if(g.beamT<=0&&ok&&g.t>8){const sx=470+R()*210,sy=58+R()*56;g.beam={ph:'charge',t:0,dur:Math.max(1.3,2.3/Math.sqrt(g.sev)),lk:Math.max(.26,.42/Math.sqrt(g.sev)),sx,sy,ax:sx-260,ay:sy+140}}}
     else{
       bm.t+=dt;const pxs=g.px-g.cam,py=g.py-(g.slide>0?14:32);
       if(bm.ph==='charge'){const k=Math.min(1,dt*3.2);bm.ax+=(pxs-bm.ax)*k;bm.ay+=(py-bm.ay)*k;if(bm.t>=bm.dur){bm.ph='lock';bm.t=0}}
-      else if(bm.ph==='lock'){if(bm.t>=.42){bm.ph='fire';bm.t=0;bm.done=false;sfx('beam');g.shake=Math.max(g.shake,.35)}}
+      else if(bm.ph==='lock'){if(bm.t>=(bm.lk||.42)){bm.ph='fire';bm.t=0;bm.done=false;sfx('beam');g.shake=Math.max(g.shake,.35)}}
       else if(bm.ph==='fire'){
         if(!bm.done&&bm.t<.16){
           let dx=bm.ax-bm.sx,dy=bm.ay-bm.sy;const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
           const top=g.slide>0?g.py-24:g.py-62;let md=1e9;
           for(let q=0;q<=4;q++){const qy=top+(g.py-4-top)*q/4,vx=pxs-bm.sx,vy=qy-bm.sy;if(vx*dx+vy*dy>0)md=Math.min(md,Math.abs(vx*dy-vy*dx))}
-          if(md<24){bm.done=true;
+          if(md<24+6*(g.sev-1)){bm.done=true;
             if(g.dash>0||g.inv>0||g.grace>0||g.blk>0)burst(g,g.px,g.py-30,10,'#ffe14a',260,3,.4,0);
             else if(!twinTake(g)){g.hp=Math.max(1,g.hp*.5);g.hurt=.7;g.stumble=.6;g.shake=.6;g.grace=.6;g.glT=Math.max(g.glT,.6);sfx('beamhit');burst(g,g.px,g.py-30,30,'#ff2a4a',460,5,.7,600);digits(g,g.px,g.py-30,14,['#ff2a4a','#ffe14a'],380,.8)}}
         }
-        if(bm.t>=.42){g.beam=null;g.beamT=15+R()*13}
+        if(bm.t>=.42){g.beam=null;g.beamT=(15+R()*13)/g.sev}
       }
     }
   }
@@ -3573,7 +3578,7 @@ function fateUpdate(g,dt){
   // Eye Glare — проклятие: силуэты коррупции в воздухе; коснёшься — экран сильно глючит 10 с
   if(fm&2){
     g.silT-=dt;
-    if(g.silT<=0&&ok&&g.sils.length<2){g.silT=7+R()*6;const base=g.onP?ptop(g.onP):(g.obby?g.py:GY);g.sils.push({x:g.px+760+R()*260,y:base-92-R()*70,ph:R()*6,hit:0})}
+    if(g.silT<=0&&ok&&g.sils.length<Math.min(4,2+Math.floor((g.sev-1)*2))){g.silT=(7+R()*6)/g.sev;const base=g.onP?ptop(g.onP):(g.obby?g.py:GY);g.sils.push({x:g.px+760+R()*260,y:base-92-R()*70,ph:R()*6,hit:0})}
     for(const q of g.sils){
       if(q.hit){q.hit+=dt;continue}
       const qy=q.y+Math.sin(g.t*1.7+q.ph)*8;
@@ -3583,14 +3588,12 @@ function fateUpdate(g,dt){
   }
   g.glT=Math.max(0,g.glT-dt);
   // Broken Halo — проклятие: мир замирает (и ты тоже), а коррупция — нет
-  if(fm&4){g.frzN-=dt;if(g.frzN<=0&&ok&&g.px-g.wallX>330){g.frzN=17+R()*12;g.frzT=.75;sfx('freeze')}}
-  // Runaway Legs — проклятие: ноги сводит судорогой
-  if(fm&128){g.crampT=Math.max(0,(g.crampT||0)-dt);if(g.crampT<=0){g.crampN-=dt;if(g.crampN<=0&&ok){g.crampN=18+R()*12;g.crampT=1.8;sfx('glitch',0);burst(g,g.px,g.py-6,10,'#ff7a1a',200,3,.4,400)}}}
+  if(fm&4){g.frzN-=dt;if(g.frzN<=0&&ok&&g.px-g.wallX>330){g.frzN=(17+R()*12)/g.sev;g.frzT=.75*Math.min(1.7,Math.sqrt(g.sev));sfx('freeze')}}
   // Data Wings — проклятие: встречный поток данных сбивает с ног
   if(fm&16){
-    if(!g.gust){g.gustN-=dt;if(g.gustN<=0&&ok){g.gust={t:0};g.gustN=16+R()*11}}
+    if(!g.gust){g.gustN-=dt;if(g.gustN<=0&&ok){g.gust={t:0};g.gustN=(16+R()*11)/g.sev}}
     else{const u=g.gust;u.t+=dt;
-      if(u.t>.75&&!u.hit){u.hit=1;sfx('gust');if(g.dash<=0&&g.inv<=0){g.stumble=Math.max(g.stumble,.9);g.spd=Math.min(g.spd,.55);if(!g.ground)g.vy=Math.max(g.vy,380);g.glide=false}}
+      if(u.t>.75&&!u.hit){u.hit=1;sfx('gust');if(g.dash<=0&&g.inv<=0){g.stumble=Math.max(g.stumble,.9*Math.min(1.7,g.sev));g.spd=Math.min(g.spd,.55/Math.min(1.5,Math.sqrt(g.sev)));if(!g.ground)g.vy=Math.max(g.vy,380);g.glide=false}}
       if(u.t>1.7)g.gust=null}
   }
 }
@@ -3607,14 +3610,14 @@ function fateNTH(g,dt){
   // проклятие: мечи летят отовсюду (координаты экрана), перед броском — красная линия-предупреждение
   if(!g.swords)g.swords=[];
   g.swN=(g.swN===undefined?4+R()*2:g.swN)-dt;
-  if(g.swN<=0&&ok&&g.t>5){g.swN=2.3+R()*1.6;const n=1+(R()<.55?1:0)+(R()<.2?1:0);
+  if(g.swN<=0&&ok&&g.t>5){g.swN=(2.3+R()*1.6)/Math.pow(g.sev,.7);const n=Math.min(5,1+(R()<.55?1:0)+(R()<.2?1:0)+Math.floor((g.sev-1)*2));
     for(let i=0;i<n;i++){const side=R();let sx,sy;
       if(side<.4){sx=W+40;sy=GY-60-R()*320}else if(side<.8){sx=300+R()*640;sy=-40}else{sx=-40;sy=40+R()*200}
       g.swords.push({ph:'warn',t:-i*.38,sx,sy,x:sx,y:sy,tx:g.px-g.cam,ty:g.py-34})}}
   const pxs=g.px-g.cam;
   for(const w of g.swords){w.t+=dt;
     if(w.ph==='warn'){if(w.t<0)continue;const k=Math.min(1,dt*7);w.tx+=(pxs-w.tx)*k;w.ty+=(g.py-(g.slide>0?14:34)-w.ty)*k;
-      if(w.t>=.7){w.ph='fly';const dx=w.tx-w.sx,dy=w.ty-w.sy,l=Math.hypot(dx,dy)||1;w.vx=dx/l*1050;w.vy=dy/l*1050;w.ang=Math.atan2(dy,dx);sfx('glitch',40)}}
+      if(w.t>=.7){w.ph='fly';const dx=w.tx-w.sx,dy=w.ty-w.sy,l=Math.hypot(dx,dy)||1;const vs=1050*Math.sqrt(g.sev);w.vx=dx/l*vs;w.vy=dy/l*vs;w.ang=Math.atan2(dy,dx);sfx('glitch',40)}}
     else if(w.ph==='fly'){w.x+=w.vx*dt;w.y+=w.vy*dt;
       const tx=w.x+Math.cos(w.ang)*34,ty=w.y+Math.sin(w.ang)*34,top=g.slide>0?g.py-24:g.py-62;
       if(tx>pxs-14&&tx<pxs+14&&ty>top&&ty<g.py){w.ph='gone';damage(g,18,g.px,ty);burst(g,g.px,ty,10,'#ff1030',300,3,.4,400)}
@@ -3623,9 +3626,87 @@ function fateNTH(g,dt){
     else if(w.ph==='stuck'&&w.t>.9)w.ph='gone'}
   g.swords=g.swords.filter(w=>w.ph!=='gone');
 }
+/* ===== Runaway Legs — проклятие: мир за спиной рушится в коррупцию ===== */
+// фронт разрушения: не ближе радиуса коррупции к её волне, движется сам; если убежать далеко — ускоряется
+function colJag(C,y,t){return Math.sin(y*.045+C.x*.01)*14+Math.sin(y*.13+t*3)*5+(RN(Math.floor(y/18)+Math.floor(C.x/40))-.5)*16}
+function fateCollapse(g,dt){
+  const C=g.col;if(!C||g.fin)return;const L=g.L,R=g.fr;
+  if(C.x<-1e8)C.x=g.wallX+C.R;
+  if(!g.dead){
+    C.x=Math.max(C.x+C.sp*dt,g.wallX+C.R);
+    const ok=g.px<g.endX-450&&!(g.sp&&g.sp.phase==='carry');
+    if(ok&&g.px-C.x>640&&g.t-C.last>4){   // убежал — разрушение ускоряется
+      C.last=g.t;C.n++;C.sp=Math.min(L.sp*(1.12+.06*(g.sev-1)),C.sp+L.sp*.09*g.sev);C.msgT=2.8;sfx('warn',0);sfx('glitch',0);g.shake=Math.max(g.shake,.25)}
+  }
+  C.msgT=Math.max(0,C.msgT-dt);
+  // препятствия на краю проваливаются (у каждого — своя анимация)
+  for(const o of g.obs){if(o.cf||o.x>C.x+6||o.x+o.w<C.x-500)continue;o.cf=g.t;o.cv=Math.floor(RN(o.x*.37)*3);
+    for(let i=0;i<14;i++)C.deb.push({k:'px',x:o.x+Math.random()*o.w,y:GY-Math.random()*o.h,vx:(Math.random()-.5)*160,vy:-Math.random()*220,r:0,vr:0,s:3+Math.random()*4,col:Math.random()<.5?'#ff2a4a':'#2a0612',l:1.4})}
+  // плиты пола откалываются
+  while(C.slabX<C.x){if(C.slabX<C.x-400)C.slabX=C.x-400;const w=18+Math.random()*26;
+    C.deb.push({k:'slab',x:C.slabX+w/2,y:GY+8,w,h:10+Math.random()*16,vx:(Math.random()-.5)*60,vy:-40-Math.random()*120,r:0,vr:(Math.random()-.5)*5,l:2.2});
+    if(Math.random()<.5)C.deb.push({k:'px',x:C.slabX,y:GY,vx:(Math.random()-.5)*120,vy:-120-Math.random()*160,r:0,vr:0,s:2+Math.random()*3,col:'#ff6a3a',l:.8});
+    C.slabX+=w}
+  for(const d of C.deb){d.l-=dt;d.vy+=(d.k==='tile'?520:900)*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=d.vr*dt}
+  C.deb=C.deb.filter(d=>d.l>0&&d.y<H+120);if(C.deb.length>420)C.deb.splice(0,C.deb.length-420);
+}
+// снимок фона у края разрушения → куски фона падают в коррупцию
+function colSnap(c,g){
+  const C=g.col;if(!C||C.x<-1e8)return;const fs=C.x-g.cam;if(fs<-60||fs>W+60)return;
+  if(C.x-C.snapX<34)return;const w=Math.min(60,Math.max(34,C.x-C.snapX));C.snapX=C.x;
+  const m=c.getTransform(),sx=(fs-w)*m.a+m.e,sy=0*m.d+m.f,sw=w*m.a,sh=(GY+40)*m.d;if(sw<2)return;
+  const cn=document.createElement('canvas');cn.width=Math.max(1,Math.round(sw));cn.height=Math.max(1,Math.round(sh));
+  try{cn.getContext('2d').drawImage(cv,sx,sy,sw,sh,0,0,cn.width,cn.height)}catch(e){return}
+  const ts=24,kx=cn.width/w,ky=cn.height/(GY+40);
+  for(let y=0;y<GY+40;y+=ts)for(let x=0;x<w;x+=ts){if(Math.random()<.35)continue;
+    C.deb.push({k:'tile',img:cn,sx:x*kx,sy:y*ky,sw:Math.min(ts,w-x)*kx,sh:Math.min(ts,GY+40-y)*ky,w:Math.min(ts,w-x),h:Math.min(ts,GY+40-y),x:C.x-w+x+ts/2,y:y+ts/2,vx:-20-Math.random()*60,vy:-30+Math.random()*40,r:0,vr:(Math.random()-.5)*3,l:2.4,st:Math.random()<.5?1:0})}
+}
+// провал: на месте мира — коррупция (рисуется поверх фона, под землёй и препятствиями)
+function drawColVoid(c,g,t){
+  const C=g.col;if(!C||C.x<-1e8)return;const fs=C.x-g.cam;if(fs<-80)return;
+  colSnap(c,g);
+  c.save();c.beginPath();c.moveTo(-60,-60);for(let y=-60;y<=H+60;y+=12)c.lineTo(Math.min(W+60,fs+colJag(C,y,t)),y);c.lineTo(-60,H+60);c.closePath();c.clip();
+  const vg=c.createLinearGradient(0,0,0,H);vg.addColorStop(0,'#0a0006');vg.addColorStop(.55,'#22000e');vg.addColorStop(.82,'#3a0014');vg.addColorStop(1,'#0c0004');c.fillStyle=vg;c.fillRect(-60,-60,Math.min(W+120,fs+120),H+120);
+  // глитч-блоки и цифры поднимаются из бездны
+  for(let i=0;i<26;i++){const x=fs-20-RN(i*3.1)*Math.max(60,fs+40),u=(t*.25+RN(i*7.7))%1,y=H-u*(H+40);c.fillStyle=i%3?'rgba(255,40,70,'+(.35*(1-u))+')':'rgba(120,0,30,.5)';c.fillRect(x,y,6+RN(i)*22,3+RN(i*2)*5)}
+  c.font='bold 12px monospace';c.textAlign='center';for(let i=0;i<16;i++){const x=fs-30-RN(i*5.3)*Math.max(60,fs),u=(t*.18+RN(i*2.9))%1;c.fillStyle='rgba(255,60,90,'+(.55*(1-u))+')';c.fillText((i+Math.floor(t*3))%2?'1':'0',x,H-u*(H+20))}
+  // кипящее море коррупции внизу
+  c.fillStyle='#4a0018';c.beginPath();c.moveTo(-60,H+60);for(let x=-60;x<=fs+40;x+=16)c.lineTo(x,GY+46+Math.sin(x*.05+t*3)*6+Math.sin(x*.13-t*5)*3);c.lineTo(fs+40,H+60);c.closePath();c.fill();
+  glow(c,Math.max(0,fs-60),GY+40,160,'#ff1e3c',.35);
+  for(let i=0;i<8;i++){const x=fs-RN(i*4.4)*Math.max(40,fs),u=(t*1.3+RN(i))%1;c.strokeStyle='rgba(255,80,100,'+(.6*(1-u))+')';c.lineWidth=1.2;c.beginPath();c.arc(x,GY+50,2+u*8,Math.PI,0);c.stroke()}
+  c.restore();
+}
+// обломки, край разрыва, трещины впереди
+function drawColFront(c,g,t){
+  const C=g.col;if(!C||C.x<-1e8)return;const fs=C.x-g.cam,cam=g.cam;
+  for(const d of C.deb){const x=d.x-cam;if(x<-80||x>W+80)continue;const fade=Math.min(1,d.l/.6),deep=Math.max(0,Math.min(1,(d.y-GY)/120));
+    if(d.k==='tile'){c.save();c.translate(x,d.y);c.rotate(d.r);c.globalAlpha=fade;c.drawImage(d.img,d.sx,d.sy,d.sw,d.sh,-d.w/2,-d.h/2,d.w,d.h);
+      c.globalAlpha=fade*(.08+.7*deep+(d.st?.1:0));c.fillStyle='#ff1e3c';c.fillRect(-d.w/2,-d.h/2,d.w,d.h);c.globalAlpha=1;c.strokeStyle='rgba(255,60,90,.6)';c.lineWidth=1;c.strokeRect(-d.w/2,-d.h/2,d.w,d.h);c.restore()}
+    else if(d.k==='slab'){c.save();c.translate(x,d.y);c.rotate(d.r);c.globalAlpha=fade;c.fillStyle='#2a2a30';c.fillRect(-d.w/2,-d.h/2,d.w,d.h);c.fillStyle='#4a4a52';c.fillRect(-d.w/2,-d.h/2,d.w,3);
+      c.fillStyle='rgba(255,30,60,'+(.2+.6*deep)+')';c.fillRect(-d.w/2,-d.h/2,d.w,d.h);c.restore()}
+    else{c.globalAlpha=fade;c.fillStyle=d.col;c.fillRect(x-d.s/2,d.y-d.s/2,d.s,d.s);c.globalAlpha=1}}
+  if(fs<-60||fs>W+80)return;
+  // светящийся край разрыва
+  c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,40,70,.75)';c.lineWidth=3;c.beginPath();for(let y=-20;y<=H+20;y+=12){const x=fs+colJag(C,y,t);y<0?c.moveTo(x,y):c.lineTo(x,y)}c.stroke();
+  c.strokeStyle='rgba(255,200,210,.5)';c.lineWidth=1;c.stroke();c.restore();
+  // щупальца коррупции хватают край
+  c.strokeStyle='rgba(30,0,10,.9)';c.lineWidth=6;c.lineCap='round';for(let i=0;i<4;i++){const y0=GY+30,a=t*2+i*1.7,h=60+40*Math.sin(t*1.5+i);c.beginPath();c.moveTo(fs-10-i*14,y0);c.quadraticCurveTo(fs+Math.sin(a)*24,y0-h*.6,fs+8+Math.sin(a*1.3)*16,y0-h);c.stroke()}
+  c.strokeStyle='rgba(255,40,70,.6)';c.lineWidth=1.5;for(let i=0;i<4;i++){const y0=GY+30,a=t*2+i*1.7,h=60+40*Math.sin(t*1.5+i);c.beginPath();c.moveTo(fs-10-i*14,y0);c.quadraticCurveTo(fs+Math.sin(a)*24,y0-h*.6,fs+8+Math.sin(a*1.3)*16,y0-h);c.stroke()}
+  // трещины в полу впереди фронта
+  c.strokeStyle='rgba(255,50,80,'+(.5+.3*Math.sin(t*8))+')';c.lineWidth=1.6;c.beginPath();
+  for(let k=0;k<3;k++){let x=fs+colJag(C,GY,t),y=GY+2+k*3;c.moveTo(x,y);for(let s=0;s<5;s++){x+=12+RN(k*9+s+Math.floor(C.x/50))*18;y=GY+1+RN(k+s*3)*10;c.lineTo(x,y)}}c.stroke();
+}
+// надпись «разрушение ускорилось» внизу посередине, мигает красным и жёлтым
+function drawColMsg(c,g,t){
+  const C=g.col;if(!C||C.msgT<=0)return;const k=Math.min(1,C.msgT/.3),pop=1+.12*Math.max(0,(C.msgT-2.5)/.3);
+  c.save();c.setTransform(RS,0,0,RS,0,0);c.translate(W/2,H-46);c.scale(pop,pop);c.globalAlpha=k;
+  c.font='900 28px Impact,"Arial Black",sans-serif';c.textAlign='center';c.textBaseline='middle';const txt='РАЗРУШЕНИЕ УСКОРИЛОСЬ!'+(C.n>1?' ×'+C.n:'');
+  c.lineJoin='round';c.lineWidth=7;c.strokeStyle='#000';c.strokeText(txt,0,0);c.fillStyle=Math.floor(t*7)%2?'#ff2a3a':'#ffd23a';c.fillText(txt,0,0);
+  c.restore();
+}
 function fateRevive(g){   // Corrupted Heart: одна вторая жизнь за забег
   if(!(g.fm&32)||g.revived||g.slain)return false;
-  g.revived=true;g.hp=g.ch.hp*.4;g.inv=1.6;g.grace=1.6;g.wallX=Math.min(g.wallX,g.px-430);g.shake=.6;g.flash=.4;g.stumble=0;sfx('revive');
+  g.revived=true;g.hp=g.ch.hp*.4;g.inv=1.6;g.grace=1.6;g.wallX=Math.min(g.wallX,g.px-430);if(g.col)g.col.x=Math.min(g.col.x,g.px-300);g.shake=.6;g.flash=.4;g.stumble=0;sfx('revive');
   toast(g,'ЗАРАЖЁННОЕ СЕРДЦЕ: ВТОРОЙ ШАНС','#ff2a2a');ring(g,g.px,g.py-30,'#ff2a2a',220,.7);ring(g,g.px,g.py-30,'#fff',120,.5);digits(g,g.px,g.py-30,20,['#ff2a2a','#ffd0d8'],460,.9);
   return true}
 function damage(g,d,x,y){
@@ -3737,7 +3818,7 @@ function respawn(g){
   if(g.hp<=0&&!fateRevive(g)){g.hp=0;g.dead=true;g.fell=true;g.vy=0;return}
   const c=g.check;
   g.px=c.x;g.py=c.top;g.vy=0;g.ground=true;g.onP=c.p||null;g.grace=1.4;g.stumble=0;g.slide=0;g.dash=0;g.trail=[];
-  g.wallX=Math.min(g.wallX,g.px-260);g.cam=g.px-260;g.hurt=g.isImp?0:.4;g.shake=.3;
+  g.wallX=Math.min(g.wallX,g.px-260);if(g.col)g.col.x=Math.min(g.col.x,g.px-200);g.cam=g.px-260;g.hurt=g.isImp?0:.4;g.shake=.3;
   toast(g,g.isImp?'Респавн на чекпоинте':'Респавн на чекпоинте  −25 ХП','#ffb300');g.spd=1;g.spdHold=0;g.sliding=false;g.comboT=0;
   ring(g,g.px,g.py-30,'#ffb300',120,.5);burst(g,g.px,g.py-30,24,'#ffd27a',420,4,.7,200);
 }
@@ -3944,7 +4025,7 @@ function update(dt){
     // --- коррупция ---
     g.endF=Math.max(0,Math.min(1,(g.px/g.total-.55)/.45));   // приближаемся к концу: коррупция ускоряется и охватывает карту
     if(g.endF>.03&&!g.endWarn){g.endWarn=true;toast(g,'ДАТА-КОРРУПЦИЯ ОХВАТЫВАЕТ КАРТУ!','#ff3b6b');g.shake=.8;sfx('engulf')}
-    const wf=.95*(g.decoy?.3:1)*(g.wallSlowT>0?.35:1)*(g.fm&8?1.1:1);   // копия отвлекает, ЭМИ замедляет
+    const wf=.95*(g.decoy?.3:1)*(g.wallSlowT>0?.35:1)*(g.fm&8?1+.1*g.sev:1);   // копия отвлекает, ЭМИ замедляет; панцирь — коррупция быстрее (сильнее с каждой карточкой)
     g.wallX=Math.min(g.wallX+(L.sp*1.1+Math.min(g.t*2.8,L.sp*L.chase*1.4)+g.endF*L.sp*(.12+L.chase*.6))*dt*wf,g.wallMax);   // коррупция замедлена на 20%
     const gap=g.px-g.wallX;
     g.near=Math.max(0,Math.min(1,1-(gap-30)/(ch.stealth?250:300)));
@@ -3961,7 +4042,7 @@ function update(dt){
       }
     }
     for(const o of g.obs){
-      if(g.emiT>0||o.hit||o.x>g.px+60||o.x+o.w<g.px-60)continue;
+      if(g.emiT>0||o.hit||o.cf||o.x>g.px+60||o.x+o.w<g.px-60)continue;
       const m=o.type===2?6:0;
       const hitX=g.px+12>o.x+m&&g.px-12<o.x+o.w-m;
       const hitY=o.type===6?(geyPh(o,g.t)===2&&g.py>GY-o.h+6):o.type===9?(o.st==='down'?g.py>GY-o.h+6:o.st==='fall'&&o.y>g.py-62&&o.y-o.h<g.py):
@@ -4092,14 +4173,15 @@ function update(dt){
       }
     }
     updateFlee(g,dt);
-    fateUpdate(g,dt);fateNTH(g,dt);
+    fateUpdate(g,dt);fateNTH(g,dt);fateCollapse(g,dt);
     // --- импостер: конец раунда ---
     if(g.isImp&&g.t>2&&!g.fin&&g.ghosts.length){
       if(g.ghosts.every(o=>!o.alive&&!o.fin)){g.fin=true;g.impResult='win'}
       else if(g.ghosts.some(o=>o.fin)){g.fin=true;g.impResult='lose'}
     }
     // --- смерть / победа ---
-    if((g.hp<=0||(gap<30&&!g.isImp))&&!fateRevive(g)){g.hp=Math.max(0,g.hp);g.dead=true;g.vy=-300;if(gap<30)sfx('consume')}
+    const colC=g.col&&g.px<g.col.x-4&&!(g.sp&&g.sp.phase==='carry');   // пол провалился в коррупцию прямо под тобой
+    if((g.hp<=0||(gap<30&&!g.isImp)||colC)&&!fateRevive(g)){g.hp=Math.max(0,g.hp);g.dead=true;g.vy=colC?120:-300;if(gap<30||colC)sfx('consume')}
     if(g.py>H+110&&!g.dead)respawn(g);
     if(!g.dead&&!g.fin&&g.px>=g.beaconX-10){
       g.fin=true;if(g.isImp)g.impResult='lose';
@@ -4440,19 +4522,31 @@ function drawGame(ts){
   if(dk>0){const z=1+dk*.07;c.translate(pxs,GY-40);c.scale(z,z);c.translate(-pxs,-(GY-40))}
   drawBG(c,g,t);
   drawAtmos(c,g,t);
+  if(g.col)drawColVoid(c,g,t);
+  const colClip=g.col&&g.col.x>-1e8&&g.col.x-g.cam>-80;
+  if(colClip){const fs=g.col.x-g.cam;c.save();c.beginPath();c.moveTo(W+80,-80);for(let y=-80;y<=H+80;y+=12)c.lineTo(fs+colJag(g.col,y,t),y);c.lineTo(W+80,H+80);c.closePath();c.clip()}
   if(!g.obby)drawTerrain(c,g,t);
   if(g.obby)drawPlat(c,g.base,g,t);else{drawCliffSign(c,g,t);drawVoid(c,g,t)}
+  if(colClip)c.restore();
   for(const p of g.plats)drawPlat(c,p,g,t);
   drawBeacon(c,g,t);
   for(const o of g.obs){   // мягкие тени под препятствиями
-    const x=o.x-g.cam;if(x<-120||x>W+20||o.hit)continue;
+    const x=o.x-g.cam;if(x<-120||x>W+20||o.hit||o.cf)continue;
     if(o.type===9){if(o.st!=='down'){const k=o.st==='wait'?.15:Math.max(.15,Math.min(1,o.y/GY));cshadow(c,x+o.w/2,GY+1,o.w*(.4+.4*k)+8,5,.55*k);continue}}
     cshadow(c,x+o.w/2,GY+1,o.type===6?o.w*.5:o.w*.62+9,o.type===6?3:5.5,o.type===6?.35:.55);
   }
   for(const o of g.obs){
     const x=o.x-g.cam;if(x<-120||x>W+20)continue;
+    if(o.cf){const k=g.t-o.cf;if(k>1.6)continue;c.save();const cxo=x+o.w/2,top=o.type===9&&o.st!=='down'?(o.y||0):GY-(o.h||40);
+      if(o.cv===0){const dir=RN(o.x)>.5?1:-1;c.translate(dir>0?x+o.w:x,GY);c.rotate(dir*Math.min(1.5,k*k*1.6));c.translate(-(dir>0?x+o.w:x),-GY+k*k*260)}   // опрокидывается и падает
+      else if(o.cv===1){c.translate((Math.random()-.5)*5,k*k*k*220);c.globalAlpha=Math.max(0,1-k/1.6)}   // дрожит и тонет
+      else{c.translate(0,k*k*230)}   // раскалывается надвое
+      if(o.cv===2){for(const sd of[-1,1]){c.save();c.beginPath();c.rect(sd<0?x-40:cxo,top-40,o.w/2+40,(o.h||40)+400);c.clip();c.translate(cxo,GY);c.rotate(sd*k*.9);c.translate(-cxo+sd*k*30,-GY);drawObstacle(c,L.theme,o,x,t);c.restore()}}
+      else drawObstacle(c,L.theme,o,x,t);
+      c.restore();continue}
     c.globalAlpha=o.hit?.25:(g.emiT>0?.3:1);drawObstacle(c,L.theme,o,x,t);c.globalAlpha=1;
   }
+  if(g.col)drawColFront(c,g,t);
   for(const n of g.npcs)drawNPC(c,n,g,t);
   drawFlee(c,g,t);
   if(g.sils&&g.sils.length)drawSils(c,g,t);
@@ -4548,6 +4642,7 @@ function drawGame(ts){
   postGrade(c,g,t);
   fxCorrupt(c,g,t);
   drawHUD(c,g,t);
+  drawColMsg(c,g,t);
   postFate(c,g,t);
   if(g.fin&&!g.isImp&&g.finAt){const fa=Math.min(1,(performance.now()-g.finAt)/2300);if(fa>.85){c.fillStyle='rgba(255,250,225,'+((fa-.85)/.15*.8).toFixed(3)+')';c.fillRect(0,0,W,H)}}
 }
@@ -4630,6 +4725,7 @@ function buildFate(){
   const offer=fateOffer(),tier=profile.fateT|0,rk=['C','A','SS','X','XXX','∞'][Math.min(5,tier)]||'C',forced=offer.length&&offer.every(f=>f.forced),hasF=offer.some(f=>f.forced);
   if(!offer.length){profile.fateT=tier+1;saveProfile();FS.close=performance.now();return}
   $('#fSub').innerHTML=forced?'<b>YOU ARE THE CORRUPTION</b> · эту карту не выбирают · <b>она уже твоя</b>':hasF?'<b>YOU ARE THE CORRUPTION</b> · выбери одну карту · <b>Nowhere To Hide</b> — твоя в любом случае':'Ранг <b>'+rk+'</b> · выбери одну карту · <b>навсегда</b>';
+  {const nAfter=(profile.fate||[]).length+1+(hasF&&!forced?1:0),sv=fateSev(nAfter);if(nAfter>1)$('#fSub').innerHTML+='<div class="fsev">проклятия усиливаются с каждой картой · станут <b>×'+sv.toFixed(2).replace(/0$/,'')+'</b></div>'}
   const box=$('#fCards');box.className=(forced?'solo':offer.length>2?'three':'');box.dataset.base=box.className;box.innerHTML='';FS.sel=-1;FS.cards=offer;$('#fGo').className='';
   offer.forEach((f,i)=>{const d=document.createElement('div');d.className='fcard';d.style.setProperty('--fc',f.col);
     if(f.forced)d.classList.add('forced');
