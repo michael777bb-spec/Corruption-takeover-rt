@@ -2629,17 +2629,18 @@ const AUD=(()=>{
     obby:{bpm:164,root:43,prog:[0,0,1,0],tense:true}
   };
   /* карта «Руины»: вместо синтеза играет загруженный трек */
-  const FILES={ruins:['ruins.mp3','the_collapsed_midway.mp3'],menu:['menu.mp3','160DEA17-85C5-479C-91C4-4CFF9BE787F3.mp3']};
+  const FILES={ruins:['the_collapsed_midway.mp3','ruins.mp3'],menu:['160DEA17-85C5-479C-91C4-4CFF9BE787F3.mp3','menu.mp3']};   // файлы из папки public/
   const FST={ruins:{buf:null,loading:false,fail:false},menu:{buf:null,loading:false,fail:false}};
   let fileSrc=null,fileG=null,fileKey='';
   const keyOf=tr=>tr==='ruins'?'ruins':(tr==='menu'||tr==='lobby')?'menu':'';
-  async function fetchAny(names){for(const n of names){try{const r=await fetch(n);if(r.ok){const ab=await r.arrayBuffer();if(ab.byteLength>5000)return ab}}catch(e){}}return null}
+  function decodeAB(ab){return new Promise(res=>{try{const p=ctx.decodeAudioData(ab,b=>res(b),()=>res(null));if(p&&p.catch)p.catch(()=>res(null))}catch(e){res(null)}})}
+  // Воркер на любой незнакомый адрес отдаёт страницу игры (HTML, статус 200) — такой ответ пропускаем
+  // и пробуем следующий файл; если файл не декодировался — тоже следующий.
+  async function fetchAny(names){for(const n of names){try{const r=await fetch(new URL(n,location.origin+'/'));const ct=r.headers.get('content-type')||'';
+    if(!r.ok||ct.includes('text/html'))continue;const ab=await r.arrayBuffer();if(ab.byteLength<5000)continue;const b=await decodeAB(ab);if(b)return b}catch(e){}}return null}
   function loadFile(k,cb){
     const f=FST[k];if(f.buf){cb();return}if(f.loading||f.fail)return;f.loading=true;
-    fetchAny(FILES[k]).then(ab=>{
-      if(!ab){f.loading=false;f.fail=true;return}
-      ctx.decodeAudioData(ab,b=>{f.buf=b;f.loading=false;cb()},()=>{f.loading=false;f.fail=true})
-    }).catch(()=>{f.loading=false;f.fail=true});
+    fetchAny(FILES[k]).then(b=>{f.loading=false;if(b){f.buf=b;cb()}else f.fail=true}).catch(()=>{f.loading=false;f.fail=true});
   }
   function stopFile(){if(!fileSrc)return;const s=fileSrc,g=fileG;fileSrc=null;fileKey='';try{g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setValueAtTime(g.gain.value,ctx.currentTime);g.gain.linearRampToValueAtTime(0,ctx.currentTime+.4);s.stop(ctx.currentTime+.45)}catch(e){}}
   function playFile(){
