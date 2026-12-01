@@ -114,7 +114,7 @@ export class Room extends DurableObject {
       if (b.level !== undefined) this.meta.level = clampInt(b.level, 0, 3);
       if (b.state === "playing" || b.state === "lobby") this.meta.state = b.state;
       if (b.seed) this.meta.seed = clampInt(b.seed, 1, 2147483647);
-      if (b.mode !== undefined) this.meta.mode = clampInt(b.mode, 0, 5); // 0 обычный · 1 вирусы · 2 импостер · 3 блэкаут · 4 луна · 5 хаос
+      if (b.mode !== undefined) this.meta.mode = clampInt(b.mode, 0, 5); // 0 обычный · 1 вирусы · 2 импостер · 3 блэкаут · 4 форсаж · 5 хаос
       if (b.imp !== undefined) this.meta.imp = cleanId(b.imp) || "";
       await this.ctx.storage.put("meta", this.meta);
       this.broadcast();

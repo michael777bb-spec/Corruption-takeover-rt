@@ -1154,12 +1154,50 @@ function rArm(c,x,y,ang,sleeveCol,frac,skin,prop){
 }
 const CORR={skin:'#4a3355',shirt:'#1a0a24',sl:.8,pants:'#0b0510',shoe:'#050208',hair:'#05020a'};
 /* e: {corrupt,sword,swing,windup,flip,spin,vy,slide,dash,land,hurt,inv,carry,throwT,low(0..1 — ранен, ХП<50%),idle(меню)} */
+/* ===== новые персонажи коррупции (силуэты Eye Glare и враги режима «ВИРУСЫ») =====
+   Это не захваченные игровые персонажи, а свои люди, сотканные из коррупции: своя фигура, причёска/головной убор, одежда; глаза светятся красным, по телу — красные трещины */
+const NCH=[
+  {n:'Громила',bw:1.22,bh:1.04,pal:{skin:'#5e343a',shirt:'#3e121c',sl:.22,pants:'#16060b',shoe:'#070204',hair:'#0c0406'},head:'bald'},
+  {n:'Рыжая',bw:.92,pal:{skin:'#5e3644',shirt:'#3a1640',sl:.95,pants:'#160618',shoe:'#080208',hair:'#a8322a'},head:'ponytail',torso:'jacket'},
+  {n:'Капюшон',pal:{skin:'#2c1822',shirt:'#160812',sl:1,pants:'#0c040a',shoe:'#050204',hair:'#0c040a'},head:'hood',back:'coat'},
+  {n:'Повар',bw:1.06,pal:{skin:'#5a343c',shirt:'#4a3a44',sl:.6,pants:'#180a12',shoe:'#080306',hair:'#0c0306'},head:'chef',torso:'apron'},
+  {n:'Охранник',pal:{skin:'#56324c',shirt:'#262050',sl:.85,pants:'#0f0a1c',shoe:'#050308',hair:'#0c0614'},head:'guard',torso:'vest'},
+  {n:'Старик',bh:.95,hunch:.13,pal:{skin:'#603c42',shirt:'#40222a',sl:.95,pants:'#180b0e',shoe:'#080304',hair:'#8a7a80'},head:'fedora',back:'coat',beard:1},
+  {n:'Панк',bw:.95,pal:{skin:'#583242',shirt:'#1e0812',sl:.3,pants:'#3a0c26',shoe:'#060204',hair:'#e0203c'},head:'mohawk',torso:'studs'}];
+function drawNChar(c,k,x,y,s,t,run,air,alpha,e){drawChar(c,20+k,x,y,s,t,run,air,alpha,Object.assign({corrupt:true,ft:0,look:NCH[k%NCH.length]},e||{}))}
+function lookBack(c,L,K,t,torTop,hy,hipY,run){
+  if(L.head==='ponytail'){const sw=Math.sin(t*(run?11:3))*(run?.35:.12);c.save();c.translate(-8,hy+3);c.rotate(.5+sw);c.fillStyle=K.hair;c.beginPath();c.moveTo(0,-2);c.quadraticCurveTo(-6,8,-3,22);c.lineTo(3,20);c.quadraticCurveTo(2,8,4,0);c.closePath();c.fill();
+    c.fillStyle='rgba(0,0,0,.25)';c.fillRect(-2,6,2,12);c.fillStyle='#1a0408';c.fillRect(-3,-1,7,3);c.restore()}
+  if(L.back==='coat'){const sw=Math.sin(t*(run?10:2.4))*(run?3:1);c.fillStyle=K.shirt;c.beginPath();c.moveTo(-10,torTop+14);c.lineTo(-13-sw-(run?5:0),hipY+21);c.lineTo(-2,hipY+18);c.lineTo(-1,torTop+20);c.closePath();c.fill();
+    c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.moveTo(-8,torTop+20);c.lineTo(-11-sw-(run?5:0),hipY+20);c.lineTo(-8,hipY+19);c.closePath();c.fill()}
+}
+function lookTorso(c,L,K,t,torTop){
+  if(L.torso==='jacket'){c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.moveTo(-3,torTop);c.lineTo(0,torTop+12);c.lineTo(3,torTop);c.closePath();c.fill();c.fillStyle='#3e1640';c.fillRect(-11,torTop,4,26);c.fillRect(7,torTop,4,26);c.fillStyle='#c8a0b0';c.fillRect(-.6,torTop+12,1.2,13)}
+  if(L.torso==='apron'){c.fillStyle='#b8a4ae';c.fillRect(-9,torTop+8,18,19);c.strokeStyle='#7a6670';c.lineWidth=1;c.strokeRect(-9,torTop+8,18,19);c.fillRect(-1,torTop,2,9);c.fillStyle='rgba(120,10,30,.7)';c.fillRect(-6,torTop+15,4,3);c.fillRect(2,torTop+20,5,2)}
+  if(L.torso==='vest'){c.fillStyle='#0a0614';c.fillRect(-10,torTop+2,20,20);c.fillStyle='#2a2448';c.fillRect(-1,torTop+2,2,20);c.fillStyle='#c9a54a';c.fillRect(4,torTop+5,4,5);c.fillStyle='#d8d0e0';c.fillRect(-8,torTop+5,7,2)}
+  if(L.torso==='studs'){c.fillStyle='#d0c4cc';for(let k=0;k<5;k++){c.fillRect(-9+k*4,torTop+2,1.6,1.6);c.fillRect(-9+k*4,torTop+22,1.6,1.6)}c.fillStyle='#e0203c';c.fillRect(-6,torTop+9,12,7);c.fillStyle='#160610';c.fillRect(-4,torTop+11,3,3);c.fillRect(1,torTop+11,3,3)}
+  // красные трещины коррупции по телу
+  c.strokeStyle='rgba(255,40,70,'+(.55+.35*Math.sin(t*4+(L.bw||1)*9))+')';c.lineWidth=1;c.beginPath();c.moveTo(-10,torTop+5);c.lineTo(-5,torTop+9);c.lineTo(-7,torTop+14);c.lineTo(-2,torTop+19);c.moveTo(9,torTop+15);c.lineTo(5,torTop+19);c.lineTo(7,torTop+24);c.stroke();
+}
+function lookHead(c,L,K,t,hy,ey,lk,alpha){
+  const eyes=(dark)=>{if(dark){c.fillStyle='rgba(4,1,6,.82)';c.fillRect(-7,hy+3,15,11)}glow(c,lk,ey,9,'#ff2a44',.5*alpha);c.fillStyle='#ff3350';c.fillRect(-5.5+lk,ey-1,3,2.4);c.fillRect(2.5+lk,ey-1,3,2.4);c.fillStyle='#ffd0d8';c.fillRect(-4.8+lk,ey-.6,1,1);c.fillRect(3.2+lk,ey-.6,1,1)};
+  if(L.head==='bald'){c.fillStyle='rgba(255,255,255,.13)';c.fillRect(-6,hy+1,6,2);c.strokeStyle='#ff2a44';c.lineWidth=1.2;c.beginPath();c.moveTo(1,hy+.5);c.lineTo(3,hy+3);c.lineTo(2,hy+5);c.lineTo(5,hy+8);c.stroke();c.fillStyle='rgba(0,0,0,.5)';c.fillRect(-8,ey-4.2,16,2.2)}
+  if(L.head==='ponytail'){c.fillStyle=K.hair;c.beginPath();c.roundRect(-9.5,hy-3,19,7,3);c.fill();c.fillRect(-9.5,hy+2,3,10);c.beginPath();c.moveTo(-6,hy+3);c.lineTo(9.5,hy+2);c.lineTo(9.5,hy+5);c.lineTo(4,hy+4);c.closePath();c.fill();c.fillStyle='rgba(255,200,180,.18)';c.fillRect(-5,hy-2,6,1.4)}
+  if(L.head==='hood'){c.fillStyle=K.shirt;c.beginPath();c.roundRect(-11.5,hy-6,23,25,8);c.rect(-5,hy+2.5,13,13);c.fill('evenodd');shadeBox(c,-11.5,hy-6,23,9);eyes(true);c.strokeStyle='rgba(255,40,70,.5)';c.lineWidth=1;c.beginPath();c.moveTo(-11,hy+10);c.lineTo(-6,hy+19);c.stroke();return}
+  if(L.head==='chef'){c.fillStyle='#c8b6c0';c.fillRect(-9,hy-5,18,6);c.beginPath();c.arc(-5,hy-10,6,0,7);c.arc(1,hy-13,7,0,7);c.arc(6,hy-9,5.5,0,7);c.fill();c.fillStyle='rgba(0,0,0,.18)';c.fillRect(-9,hy-1,18,2);c.strokeStyle='rgba(255,40,70,.7)';c.lineWidth=1;c.beginPath();c.moveTo(-2,hy-18);c.lineTo(0,hy-12);c.lineTo(-3,hy-7);c.stroke()}
+  if(L.head==='guard'){c.fillStyle='#1c1436';c.beginPath();c.roundRect(-10,hy-6,20,8,2);c.fill();shadeBox(c,-10,hy-6,20,8);c.fillStyle='#08050e';c.fillRect(1,hy+1,14,2.6);c.fillStyle='#c9a54a';c.fillRect(-2,hy-4,4,3.5);
+    c.fillStyle='#050308';c.fillRect(-8,ey-2.6,18,4.6);c.fillStyle='#ff2a44';c.fillRect(-6+lk,ey-1.6,3.5,1.2);c.fillRect(3+lk,ey-1.6,3.5,1.2);glow(c,lk,ey,9,'#ff2a44',.4*alpha);return}
+  if(L.head==='fedora'){c.fillStyle='#1c0c10';c.beginPath();c.ellipse(1,hy-.5,14,2.8,0,0,7);c.fill();c.beginPath();c.roundRect(-8,hy-10,17,10,[4,4,0,0]);c.fill();c.fillStyle='#7a1020';c.fillRect(-8,hy-3,17,2.2);
+    c.fillStyle=K.hair;c.beginPath();c.moveTo(-6+lk,hy+10.5);c.lineTo(9+lk,hy+10.5);c.lineTo(8+lk,hy+15);c.lineTo(3+lk,hy+21);c.lineTo(-2+lk,hy+15);c.closePath();c.fill();c.fillRect(-9,hy+3,3,6)}
+  if(L.head==='mohawk'){c.fillStyle='rgba(0,0,0,.35)';c.fillRect(-8.5,hy,17,4);c.fillStyle=K.hair;c.beginPath();for(let k=0;k<5;k++){const x0=-7+k*3.4,hh=7+(k===2?4:k%2?2:0)+Math.sin(t*6+k)*.6;c.moveTo(x0,hy+1);c.lineTo(x0+1.7,hy+1-hh);c.lineTo(x0+3.4,hy+1)}c.fill();c.fillStyle='#d0c4cc';c.fillRect(-9.5,hy+9,1.5,2.5)}
+  eyes(false);
+}
 function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   if(alpha===undefined)alpha=1;e=e||{};
   const FT=e.ft!==undefined?e.ft:((e.corrupt||e.noprop)?0:myFate());   // NPC-вирусы и картинки режимов — без карточек
   const FA=Math.min(1,alpha*(e.ftBoost||1));   // прозрачность «аксессуаров» судьбы (у других игроков — ярче их полупрозрачного силуэта)
   const SKN=(e.sk&&SKINS[id]&&SKINS[id][e.sk])?SKINS[id][e.sk].pal:null;
-  const K=e.corrupt?CORR:(SKN?Object.assign({},CS[id],SKN):CS[id]);
+  const LK=e.look||null,K=LK?Object.assign({},CORR,LK.pal):e.corrupt?CORR:(SKN?Object.assign({},CS[id],SKN):CS[id]);
   const MSL=(id===1&&!e.corrupt)?(e.ms===undefined?-1:e.ms):-1,AC=K.acc||'#8a5cff',AX=n=>!!(K.acs&&K.acs.includes(n)),AXC=K.ac||'#ffd54f';
   const slv=MSL===3?.95:K.sl;const low=Math.max(0,Math.min(1,e.low||0));
   c.save();c.translate(x,y);c.globalAlpha=alpha;
@@ -1176,6 +1214,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   if(air&&!e.slide){const v=Math.min(1,Math.abs(e.vy||0)/900);sy=1+v*.1;sx=1-v*.07}
   if(e.land>0){sy=1-e.land*.18;sx=1+e.land*.18}
   c.scale(s*sx,s*sy);
+  if(LK){if(LK.hunch&&!e.slide)c.rotate(LK.hunch);if(LK.bw||LK.bh)c.scale(LK.bw||1,LK.bh||1);glow(c,0,-40,44,'#ff1e3c',.18*alpha)}   // новый персонаж коррупции: своя фигура и красное свечение вокруг
   const fast=!!e.dash,rn=run&&!air&&!e.slide&&!e.carry;
   const ph=t*(fast?22:14-5*low),sw=Math.sin(ph);
   const bob=rn?-Math.abs(sw)*2.5*(1-.35*low)+Math.sin(t*9)*1.3*low:e.ready?Math.abs(Math.sin(t*3.2))*-1.8+1.4:e.idle?Math.sin(t*1.8)*-.9:Math.sin(t*(3+low*6))*-(1+low);
@@ -1231,6 +1270,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   if(MSL===3){const g2=c.createRadialGradient(0,-34,6,0,-34,62);g2.addColorStop(0,'rgba(255,30,30,'+(.3+.08*Math.sin(t*5))+')');g2.addColorStop(1,'rgba(255,30,30,0)');c.fillStyle=g2;c.fillRect(-64,-100,128,130)}
   if(MSL>=2){c.fillStyle='#a52424';c.beginPath();c.moveTo(-9,torTop+3);c.lineTo(-25,torTop+37+Math.sin(t*3)*2);c.lineTo(-4,torTop+35);c.closePath();c.fill();c.fillStyle='#7d1818';c.beginPath();c.moveTo(-9,torTop+3);c.lineTo(-17,torTop+20);c.lineTo(-6,torTop+22);c.closePath();c.fill()}
   if(id===2){c.fillStyle=K.hair;c.beginPath();c.roundRect(-14,hy+3,17,40,5);c.fill();shadeBox(c,-14,hy+3,17,40);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(-12,hy+10,3,28)}
+  if(LK)lookBack(c,LK,K,t,torTop,hy,hipY,rn);
   BXD=.34;rArm(c,-16,shY,aB,K.shirt,slv,K.skin,null);
   // ----- ноги -----
   rLeg(c,-5.5,hipY,lB,K.pants,K.shoe);if(FT&128)legFx(c,-5.5,hipY,lB,1,t,FA,e.cramp);BXD=0;rLeg(c,5.5,hipY,lF,K.pants,K.shoe);if(FT&128)legFx(c,5.5,hipY,lF,0,t,FA,e.cramp);c.globalAlpha=alpha;
@@ -1265,6 +1305,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
     c.fillStyle='#ffd54f';c.fillRect(5,torTop+4,3,4);c.fillStyle='#0b0b0e';c.fillRect(-11,torTop+22,22,3);
   }
   if(id===4){c.fillStyle='#66ff99';c.fillRect(-11,torTop+11,22,3);c.fillStyle='rgba(255,255,255,.08)';c.fillRect(-7,torTop+17,14,7);c.fillStyle='#d7e3f4';c.fillRect(-4,torTop+1,1.5,8);c.fillRect(2.5,torTop+1,1.5,8)}
+  if(LK)lookTorso(c,LK,K,t,torTop);
   if(FT&4){   // Broken Chains: цепь наискосок через грудь с замком
     const hot=!!e.frozen;c.save();c.globalAlpha=FA;chainLinks(c,-12,torTop+1,11,torTop+24,hot,FA);
     c.fillStyle='#2a2a30';c.fillRect(8,torTop+21,7,6);c.strokeStyle='#8a8e98';c.lineWidth=1.3;c.beginPath();c.arc(11.5,torTop+21,2.4,Math.PI,0);c.stroke();c.fillStyle=hot?'#ff4a6a':'#ff1e46';c.fillRect(10.8,torTop+23,1.6,2);
@@ -1298,7 +1339,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   // лицо
   const ey=hy+7,lk=rn?1.2:.6;
   if(id===4){c.fillStyle='#0c0e11';c.fillRect(-7,hy+4,14,9)}
-  const ec=id===4?'#66ff99':id===2?'#2b52e0':'#161616';c.fillStyle=ec;c.strokeStyle=ec;c.lineWidth=2;
+  const ec=LK?'#ff3350':id===4?'#66ff99':id===2?'#2b52e0':'#161616';c.fillStyle=ec;c.strokeStyle=ec;c.lineWidth=2;
   if(e.hurt){for(const ex of[-4,4]){c.beginPath();c.moveTo(ex-2+lk,ey-2);c.lineTo(ex+2+lk,ey+2);c.moveTo(ex+2+lk,ey-2);c.lineTo(ex-2+lk,ey+2);c.stroke()}}
   else if(fast||low>.4){c.lineWidth=1.8;for(const ex of[-4,4]){c.beginPath();c.moveTo(ex-2.5+lk,ey-2.5);c.lineTo(ex+2.5+lk,ey);c.stroke()}c.fillRect(-6+lk,ey-1,3,3);c.fillRect(3+lk,ey-1,3,3)}
   else{const h=e.scared?5.5:(t%3.7)<.12?1:4;c.beginPath();c.ellipse(-4+lk,ey,1.5,h/2+.2,0,0,7);c.moveTo(4+lk+1.5,ey);c.ellipse(4+lk,ey,1.5,h/2+.2,0,0,7);c.fill();
@@ -1308,8 +1349,9 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
     const by=ey-3.6,ang=fast||low>.4?.5:e.scared?-.45:e.hurt?-.3:.08;
     for(const ex of[-4,4]){const d=ex<0?1:-1;c.moveTo(ex-2.2+lk,by-ang*d*1.3);c.lineTo(ex+2.2+lk,by+ang*d*1.3)}c.stroke();c.lineCap='butt';
     c.fillStyle='rgba(255,90,90,.2)';c.beginPath();c.ellipse(-5.6+lk,hy+11.3,2.2,1.2,0,0,7);c.ellipse(5.4+lk,hy+11.3,2.2,1.2,0,0,7);c.fill()}
-  c.strokeStyle=id===4?'#e8f5ee':'#161616';c.lineWidth=1.5;c.beginPath();
+  c.strokeStyle=LK?'#ff3350':id===4?'#e8f5ee':'#161616';c.lineWidth=1.5;c.beginPath();
   if(e.hurt)c.ellipse(lk,hy+13,2,2.4,0,0,7);
+  else if(LK){c.moveTo(-3.5+lk,hy+13);c.lineTo(-1+lk,hy+12);c.lineTo(1.5+lk,hy+13.4);c.lineTo(4+lk,hy+12.3)}   // кривая ухмылка
   else if(e.scared){c.moveTo(-3.5+lk,hy+12.5);c.quadraticCurveTo(-1.5+lk,hy+11,0+lk,hy+12.5);c.quadraticCurveTo(1.5+lk,hy+14,4+lk,hy+12.5)}
   else if(fast||low>.4)c.moveTo(-3,hy+13),c.lineTo(4,hy+13);
   else c.arc(lk,hy+9.5,4.4,.3,Math.PI-.3);
@@ -1336,6 +1378,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
     for(let i=0;i<4;i++){const a=t*2.4+i*1.57;c.globalAlpha=alpha*(.35+.4*Math.abs(Math.sin(a)));c.fillStyle='#66ff99';c.fillText((i+Math.floor(t*3))%2?'1':'0',Math.cos(a)*29,-34+Math.sin(a)*14+bob)}
     c.globalAlpha=alpha;
   }
+  if(LK)lookHead(c,LK,K,t,hy,ey,lk,alpha);
   if(e.inv){c.strokeStyle='rgba(255,230,120,'+(.65+.3*Math.sin(t*16))+')';c.lineWidth=3;c.beginPath();c.roundRect(-20,hy-4,40,74,10);c.stroke()}
   // ----- передняя рука и предмет -----
   let prop=null;
@@ -1429,7 +1472,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
     if(!BXFLAT){c.font='bold 6px monospace';c.textAlign='center';for(let q=0;q<3;q++){const u=(t*.8+q*.33)%1;c.globalAlpha=FA*(1-u)*.9;c.fillStyle='#ff2a3a';c.fillText((q+Math.floor(t*5))%2?'1':'0',sx0-3-u*14+Math.sin(t*4+q)*2,sy0-2-u*12)}c.globalAlpha=alpha}
     c.globalAlpha=alpha;
   }
-  if(e.corrupt){ // красные глаза, глитч-полосы, пиксельная аура
+  if(e.corrupt&&!LK){ // красные глаза, глитч-полосы, пиксельная аура (у новых персонажей коррупции — нет)
     c.save();c.shadowColor='#ff0000';c.shadowBlur=9;c.fillStyle='#ff2a2a';c.fillRect(-6+lk,ey-1.5,4,3.5);c.fillRect(2+lk,ey-1.5,4,3.5);c.restore();
     for(let i=0;i<4;i++){c.fillStyle=Math.random()<.5?'rgba(255,0,120,.6)':'rgba(130,50,255,.55)';c.fillRect(-14+Math.random()*6,-72+Math.random()*74,8+Math.random()*16,1.5+Math.random()*2)}
     c.font='bold 9px monospace';c.textAlign='center';
@@ -2574,17 +2617,16 @@ function drawNPC(c,n,g,t){
   if(n.st==='dissolve'){
     const k=n.t/.7;
     c.save();c.globalAlpha=1-k;
-    drawVirus(c,x+(Math.random()-.5)*6,n.y,n.cid%3,t,1-k,{flip:n.face===-1});
+    drawNChar(c,n.cid,x+(Math.random()-.5)*6,n.y,1,t,false,false,1-k,{flip:n.face===-1,sword:true});
     c.restore();
-    c.fillStyle='#ff2a2a';c.font='bold 14px monospace';c.textAlign='center';
-    for(let i=0;i<7;i++){const a=(i*1.7+n.cid)%6.28;c.globalAlpha=(1-k)*.9;c.fillText((i+n.cid)%2?'1':'0',x+Math.cos(a)*20*(1+k*2),n.y-30-k*50+Math.sin(a)*24)}
+    for(let i=0;i<14;i++){const a=(i*1.7+n.cid)%6.28;c.globalAlpha=(1-k)*.9;c.fillStyle=i%3?'#ff2a2a':'#ffb070';c.beginPath();c.arc(x+Math.cos(a)*16*(1+k*2),n.y-40-k*50+Math.sin(a)*30,2.2*(1-k)+.6,0,7);c.fill()}   // рассыпается пеплом
     c.globalAlpha=1;return;
   }
-  const e={flip:n.face===-1,walk:n.st==='walk'};
+  const e={flip:n.face===-1,sword:true};
   if(n.st==='wind')e.windup=true;
   if(n.st==='swing')e.swing=Math.max(0,1-n.t/.32);
-  charShadow(c,g,x,n.x,n.y,.4);drawVirus(c,x,n.y,n.cid%3,t+n.cid,.97,e);
-  c.fillStyle='#ff2a2a';c.font='bold 10px monospace';c.textAlign='center';c.fillText('0101',x,n.y-86);
+  charShadow(c,g,x,n.x,n.y,.4);drawNChar(c,n.cid,x,n.y,1,t+n.cid,n.st==='walk'||n.st==='wind',false,.97,e);
+  c.fillStyle='#ff5a6e';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText(NCH[n.cid%NCH.length].n.toUpperCase(),x,n.y-(NCH[n.cid%NCH.length].head==='chef'?98:88));
 }
 
 /* ===== карта «Захваченное здание»: офис, поглощённый дата-коррупцией ===== */
@@ -2753,7 +2795,7 @@ const AUD=(()=>{
     thunder:()=>{noise(1.6,.32,900,60,'lowpass');noise(.25,.25,5000,800,'bandpass');tone(48,1.4,'sine',.22,30,.05)},
     chaos:()=>{for(let i=0;i<5;i++)tone(400+i*180,.07,i%2?'square':'sawtooth',.07,0,i*.05);tone(hz(72),.3,'triangle',.12,hz(84),.25)},
     win3:()=>{tone(220,.9,'sawtooth',.16,40);noise(.8,.2,3000,100,'lowpass');tone(1600,.08,'square',.06,0,.85);noise(.5,.3,6000,300,'lowpass',.9)},
-    win4:()=>{arp([72,79,84,91],.12,'sine',.16,.9);tone(hz(60),1.4,'sine',.1,hz(67))},
+    win4:()=>{noise(.7,.25,400,5000,'bandpass');tone(110,.8,'sawtooth',.12,440);arp([67,71,74,79],.06,'square',.08,.12)},
     win5:()=>{for(let i=0;i<7;i++)tone(300+Math.random()*1400,.08,i%2?'square':'sawtooth',.1,0,i*.07);arp([60,66,61,67,62],.08,'triangle',.14,.2)},
     glitch:()=>{const f=300+Math.random()*2500;tone(f,.04+Math.random()*.05,'square',.1,f*(Math.random()<.5?.5:2));noise(.05+Math.random()*.06,.14,1500+Math.random()*4000,0,'bandpass')},
     engulf:()=>{noise(2.2,.45,200,2500,'lowpass');tone(40,2.4,'sawtooth',.34,95);tone(61,2.2,'sawtooth',.2,130);arp([45,46,51],.25,'sawtooth',.12,.9);noise(.5,.3,6000,500,'highpass',.1)},
@@ -3182,12 +3224,12 @@ $('#bBack').onclick=()=>{
   teleport(()=>{show('menu');renderMenu()});
 };
 const MCARD={0:['ОБЫЧНЫЙ','Беги от дата-коррупции к свету',['1–4 игрока','×1 опыта'],'#4fc3f7'],
-  1:['ВИРУСЫ','Вирусы с клинками стерегут путь — проскочи мимо удара',['1–4 игрока','×1 опыта'],'#39ff88'],
+  1:['ВИРУСЫ','Заражённые с клинками стерегут путь — проскочи мимо удара',['1–4 игрока','×1 опыта'],'#39ff88'],
   2:['ИМПОСТЕР','Один из троих заражён и охотится на остальных',['ровно 3','×1 опыта'],'#ff3b6b'],
   3:['БЛЭКАУТ','Свет погас: видно только то, что рядом. Иногда бьёт молния',['1–4 игрока','×1.3 опыта'],'#ffd23a'],
-  4:['ЛУНА','Слабая гравитация: высокие долгие прыжки, но коррупция быстрее',['1–4 игрока','×1.2 опыта'],'#b48cff'],
+  4:['ФОРСАЖ','Всё на максимальной скорости: ты быстрее на 30%, коррупция — тоже',['1–4 игрока','×1.3 опыта'],'#2ee6ff'],
   5:['ХАОС','Каждые несколько секунд правила меняются',['1–4 игрока','×1.4 опыта'],'#ff8a1a']};
-const MODEXP=[1,1,1,1.3,1.2,1.4];
+const MODEXP=[1,1,1,1.3,1.3,1.4];
 function drawModeArt(cv,m,t){
   const dpr=Math.min(2.5,(window.devicePixelRatio||1)*1.25),LW=320,LH=180;if(cv.width!==Math.round(LW*dpr)){cv.width=Math.round(LW*dpr);cv.height=Math.round(LH*dpr)}
   const c=cv.getContext('2d'),w=LW,h=LH;c.setTransform(cv.width/LW,0,0,cv.height/LH,0,0);t=t||2.3;
@@ -3203,8 +3245,8 @@ function drawModeArt(cv,m,t){
     drawChar(c,0,w*.52,gy+2,sc,t,true,false,1,{noprop:true});
     c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;for(let k=0;k<4;k++){c.beginPath();c.moveTo(w*.36-k*8,gy-30-k*10);c.lineTo(w*.43-k*8,gy-30-k*10);c.stroke()}
   }else if(m===1){bg('#0f3a26','#04100a');bits(0,w,'#ff2a2a',18);floor('#2fdc7a');
-    drawChar(c,1,w*.24,gy+2,sc,t,true,false,1,{noprop:true});
-    drawVirus(c,w*.62,gy+2,0,t,1,{flip:true,windup:true});drawVirus(c,w*.86,gy+2,2,t+1,.85,{flip:true,walk:true});
+    drawChar(c,1,w*.22,gy+2,sc,t,true,false,1,{noprop:true});
+    drawNChar(c,0,w*.6,gy+2,sc,t,false,false,1,{flip:true,sword:true,windup:true});drawNChar(c,6,w*.85,gy+2,sc*.95,t+1,true,false,.9,{flip:true,sword:true});
   }else if(m===2){bg('#4a1428','#12060a');bits(0,w,'#ff3b6b',12);floor('#ff3b6b');
     drawChar(c,0,w*.2,gy+2,sc*.9,t,true,false,1,{noprop:true});drawChar(c,2,w*.8,gy+2,sc*.9,t+.6,true,false,1,{noprop:true});
     drawChar(c,1,w*.5,gy+2,sc,t,true,false,1,{noprop:true,corrupt:true,sword:true,windup:true});
@@ -3216,11 +3258,13 @@ function drawModeArt(cv,m,t){
     const lg=c.createRadialGradient(w*.34+40,gy-30,5,w*.34+60,gy-30,95);lg.addColorStop(0,'rgba(255,230,160,.25)');lg.addColorStop(1,'rgba(255,230,160,0)');c.fillStyle=lg;c.fillRect(0,0,w,h);
     c.strokeStyle='rgba(200,220,255,.9)';c.lineWidth=2;c.beginPath();c.moveTo(w*.8,0);c.lineTo(w*.76,30);c.lineTo(w*.82,44);c.lineTo(w*.77,70);c.stroke();glow(c,w*.79,30,40,'#cfe0ff',.4);
     glow(c,0,gy-40,90,'#ff1e3c',.5);
-  }else if(m===4){bg('#160f30','#05030c');for(let i=0;i<40;i++){c.fillStyle='rgba(255,255,255,'+(.2+rnd(i)*.6)+')';c.fillRect(rnd(i*3)*w,rnd(i*5)*gy,1.4,1.4)}
-    glow(c,w*.8,42,70,'#cfc8ff',.5);c.fillStyle='#dcd6ff';c.beginPath();c.arc(w*.8,42,22,0,7);c.fill();c.fillStyle='rgba(120,110,170,.5)';c.beginPath();c.arc(w*.8-7,38,5,0,7);c.arc(w*.8+8,48,3.5,0,7);c.fill();
-    floor('#b48cff');c.setLineDash([3,6]);c.strokeStyle='rgba(200,180,255,.6)';c.lineWidth=1.5;c.beginPath();c.moveTo(w*.1,gy);c.quadraticCurveTo(w*.38,gy-110,w*.66,gy);c.stroke();c.setLineDash([]);
-    drawChar(c,4,w*.38,gy-50,sc*.88,t,false,true,1,{noprop:true,vy:-200});
-    for(let i=0;i<14;i++){c.fillStyle='rgba(200,180,255,'+(.3+rnd(i)*.4)+')';c.beginPath();c.arc(rnd(i*7)*w,gy-rnd(i*11)*60,1.5,0,7);c.fill()}
+  }else if(m===4){bg('#062a34','#020a10');
+    for(let i=0;i<26;i++){const y=8+rnd(i*3)*(gy-14),x=((rnd(i*7)*w*1.4-t*420*(.6+rnd(i)))%(w+80)+w+80)%(w+80)-40,l=30+rnd(i*5)*80;c.strokeStyle='rgba(120,240,255,'+(.15+rnd(i*9)*.4)+')';c.lineWidth=1+rnd(i*2)*1.5;c.beginPath();c.moveTo(x,y);c.lineTo(x+l,y);c.stroke()}
+    floor('#2ee6ff');for(let i=0;i<8;i++){c.fillStyle='rgba(46,230,255,.5)';c.fillRect(((i*60-t*600)%(w+60)+w+60)%(w+60)-30,gy+10,26,3)}
+    for(let k=3;k>=1;k--)drawChar(c,2,w*.5-k*20,gy+2,sc,t-k*.03,true,false,.12*(4-k),{noprop:true,dash:true});
+    drawChar(c,2,w*.5,gy+2,sc,t,true,false,1,{noprop:true,dash:true});
+    c.fillStyle='rgba(255,40,70,.75)';c.beginPath();c.moveTo(0,0);for(let y=0;y<=h;y+=10)c.lineTo(30+Math.sin(y*.1+t*5)*8,y);c.lineTo(0,h);c.fill();
+    c.font='900 20px Impact,sans-serif';c.fillStyle='#2ee6ff';c.textAlign='center';c.fillText('×1.3',w*.82,34);c.textAlign='left';
   }else{bg('#2a1206','#0a0402');floor('#ff8a1a');
     const panes=[['#0a0a12',0],['#1a1040',1],['#401006',2],['#2a0010',3]];
     panes.forEach(([col,k],i)=>{c.save();c.beginPath();c.moveTo(i*w/4+14,0);c.lineTo((i+1)*w/4+14,0);c.lineTo((i+1)*w/4-14,gy);c.lineTo(i*w/4-14,gy);c.closePath();c.clip();c.fillStyle=col;c.fillRect(0,0,w,gy);
@@ -3618,7 +3662,7 @@ function makeLevel(diff,seed){
   const lm=m.obby?1:[1,1.25,1.5,1.8][diff]||1;   // чем сложнее, тем длиннее карта
   return Object.assign({},m,{len:Math.round(m.len*lm),mapIdx:mi,diff,D,sp:m.sp*D.sp,dens:D.dens*(m.dm||1),chase:D.chase,np:22+diff*2});
 }
-const MODES=['ОБЫЧНЫЙ','ВИРУСЫ','ИМПОСТЕР','БЛЭКАУТ','ЛУНА','ХАОС'];
+const MODES=['ОБЫЧНЫЙ','ВИРУСЫ','ИМПОСТЕР','БЛЭКАУТ','ФОРСАЖ','ХАОС'];
 function startGame(diff,seed,mode,imp){
   stopLobbyTimers();
   mode=mode|0;imp=imp||'';
@@ -3673,7 +3717,7 @@ function startGame(diff,seed,mode,imp){
     }else{
       plats.forEach((p,i)=>{if(i&&i<plats.length-1&&(p.kind==='static'||p.kind==='cp')&&p.x1-p.x0>.5*L.sp&&nr()<.7)npcs.push({x:(p.x0+p.x1)/2,lo:p.x0+40,hi:p.x1-40,y:p.top})});
     }
-    npcs.forEach(n=>{n.st='idle';n.t=0;n.face=-1;n.did=false;n.cid=Math.floor(nr()*5)});
+    npcs.forEach(n=>{n.st='idle';n.t=0;n.face=-1;n.did=false;n.cid=Math.floor(nr()*NCH.length)});
   }
   // NPC-беглецы: 5 штук за раунд, бегут от коррупции
   const fl=[];
@@ -3713,7 +3757,7 @@ function startGame(diff,seed,mode,imp){
   G.dark=mode===3?1:0;G.grav=1;G.jm=1;G.mSp=1;G.mWall=1;G.jx=2;
   if(mode===3)G.bo={next:5,fl:0,bx:0,seed:0,R:mb(seed*13+7)};
   if(mode===5)G.chaos={next:6,ev:null,t:0,dur:1,last:-1,fx:0,R:mb(seed*31+5)};
-  toast(G,isImp?'ТЫ — ИМПОСТЕР! [E] — меч. Убей всех':mode===2?'Среди вас импостер! Беги к лучу света':mode===1?'Вирусы с мечами! Добеги до луча света':mode===3?'Блэкаут! Свет только рядом с тобой':mode===4?'Луна! Прыжки выше, но коррупция быстрее':mode===5?'Хаос! Правила будут меняться':'Добеги до луча света!',isImp?'#ff3b6b':['#ffe9a0','#ffe9a0','#ffe9a0','#ffd23a','#d6c4ff','#ffb36b'][mode]);
+  toast(G,isImp?'ТЫ — ИМПОСТЕР! [E] — меч. Убей всех':mode===2?'Среди вас импостер! Беги к лучу света':mode===1?'Заражённые с мечами! Добеги до луча света':mode===3?'Блэкаут! Свет только рядом с тобой':mode===4?'Форсаж! Ты быстрее — и коррупция тоже':mode===5?'Хаос! Правила будут меняться':'Добеги до луча света!',isImp?'#ff3b6b':['#ffe9a0','#ffe9a0','#ffe9a0','#ffd23a','#9ff3ff','#ffb36b'][mode]);
   S.pzSeen={};S.killSeen={};AUD.setTheme(L.theme);
   show('game');_ft=[];_lastTs=0;requestAnimationFrame(fitRS);
   sendState();
@@ -4493,7 +4537,7 @@ function drawHUD(c,g,t){
   if(g.mode===2){c.fillStyle=g.isImp?'#ff3b6b':'#ffb300';c.font='bold 13px monospace';c.textAlign='left';c.fillText(g.isImp?'☠ ТЫ ИМПОСТЕР · убито: '+g.kills:'⚠ Среди вас импостер',14,132)}
   else if(g.mode===1){c.fillStyle='#ff2a2a';c.font='bold 13px monospace';c.textAlign='left';c.fillText('☣ Режим: ВИРУСЫ',14,132)}
   else if(g.mode===3){c.fillStyle='#ffd23a';c.font='bold 13px monospace';c.textAlign='left';c.fillText('☾ Режим: БЛЭКАУТ',14,132)}
-  else if(g.mode===4){c.fillStyle='#c9b0ff';c.font='bold 13px monospace';c.textAlign='left';c.fillText('◐ Режим: ЛУНА',14,132)}
+  else if(g.mode===4){c.fillStyle='#2ee6ff';c.font='bold 13px monospace';c.textAlign='left';c.fillText('» Режим: ФОРСАЖ',14,132)}
   else if(g.mode===5){const C=g.chaos;c.fillStyle='#ff8a1a';c.font='bold 13px monospace';c.textAlign='left';c.fillText('✷ Режим: ХАОС',14,132);
     if(C&&C.ev){const k=Math.max(0,C.t/C.dur),bw=250,bx=W/2-bw/2,by=36,pop=1+Math.max(0,C.fx-.6)*.6;c.save();c.translate(W/2,by+13);c.scale(pop,pop);c.translate(-W/2,-(by+13));
       c.fillStyle='rgba(0,0,0,.6)';c.fillRect(bx,by,bw,26);c.strokeStyle=C.ev.col;c.lineWidth=1.5;c.strokeRect(bx+.5,by+.5,bw-1,25);c.fillStyle=C.ev.col;c.fillRect(bx,by+23,bw*k,3);
@@ -4613,9 +4657,8 @@ function drawPizza(c,x,y,rot){
   c.restore();
 }
 
-/* ===== режимы БЛЭКАУТ · ЛУНА · ХАОС ===== */
+/* ===== режимы БЛЭКАУТ · ФОРСАЖ · ХАОС ===== */
 const CHAOS=[
-  {id:'lowg',n:'НЕВЕСОМОСТЬ',col:'#b48cff',d:7},
   {id:'heavy',n:'ТЯЖЁЛАЯ ГРАВИТАЦИЯ',col:'#9fb3c8',d:6},
   {id:'dark',n:'ТЬМА',col:'#ffd23a',d:7},
   {id:'turbo',n:'ТУРБО',col:'#39ff88',d:6},
@@ -4626,14 +4669,14 @@ function modeUpdate(g,dt){
   let grav=1,jm=1,ps=1,ws=1,dark=0,jx=2;
   if(g.mode===3){dark=1;ws=.9;const b=g.bo;b.fl=Math.max(0,b.fl-dt*2.4);b.next-=dt;
     if(b.next<=0){b.next=7+b.R()*7;b.fl=1;b.bx=g.cam+260+b.R()*620;b.seed=b.R()*99;sfx('thunder');g.shake=Math.max(g.shake,.22)}}
-  if(g.mode===4){grav=.55;jm=.82;ws=1.06}
+  if(g.mode===4){ps=1.3;ws=1.25}   // ФОРСАЖ
   if(g.mode===5){const C=g.chaos;C.fx=Math.max(0,C.fx-dt*1.2);
     if(C.ev){C.t-=dt;if(C.t<=0){C.ev=null;C.next=3.5+C.R()*3.5}}
     else{C.next-=dt;if(C.next<=0){let k;do k=Math.floor(C.R()*CHAOS.length);while(k===C.last);C.last=k;C.ev=CHAOS[k];C.t=C.dur=C.ev.d;C.fx=1;sfx('chaos');
       ring(g,g.px,g.py-40,C.ev.col,140,.5);digits(g,g.px,g.py-50,12,[C.ev.col,'#fff'],320,.6);
       if(C.ev.id==='push'){g.wallX-=320;g.wallSlowT=Math.max(g.wallSlowT,1.2);g.shake=Math.max(g.shake,.3)}}}
     const id=C.ev&&C.ev.id;
-    if(id==='lowg'){grav=.55;jm=.82}else if(id==='heavy'){grav=1.3;jm=1.14}else if(id==='dark')dark=1;
+    if(id==='heavy'){grav=1.3;jm=1.14}else if(id==='dark')dark=1;
     else if(id==='turbo'){ps=1.3;ws=1.12}else if(id==='rage')ws=1.3;else if(id==='jump3')jx=3}
   g.grav=grav;g.jm=jm;g.mSp=ps;g.mWall=ws;g.jx=jx;
   g.dark+=(dark-g.dark)*Math.min(1,dt*2.5);
@@ -4662,71 +4705,11 @@ function drawDark(c,g,t){
 }
 // луна и хаос: экранные эффекты
 function drawModeFx(c,g,t){
-  const lowg=g.mode===4||(g.chaos&&g.chaos.ev&&g.chaos.ev.id==='lowg');
-  if(lowg){c.save();c.fillStyle='rgba(110,80,210,.08)';c.fillRect(-50,-50,W+100,H+100);c.fillStyle='rgba(215,200,255,.55)';
-    for(let i=0;i<22;i++){const x=((RN(i*3.1)*W*1.3-t*(10+RN(i)*16))%(W+40)+W+40)%(W+40)-20,y=H-((t*(14+RN(i*7)*22)+RN(i*5)*H)%H);c.globalAlpha=.25+.5*RN(i*9);c.beginPath();c.arc(x,y,.8+RN(i*2)*1.6,0,7);c.fill()}c.restore()}
+  const fast=g.mode===4||(g.chaos&&g.chaos.ev&&g.chaos.ev.id==='turbo');
+  if(fast&&!g.dead&&!g.fin){c.save();c.lineCap='round';for(let i=0;i<14;i++){const y=RN(i*3.7)*H,x=((RN(i*5.1)*W*1.5-t*(1400+RN(i)*900))%(W+300)+W+300)%(W+300)-150,l=60+RN(i*9)*140,top=y<GY-150||y>GY+20;
+    if(!top)continue;c.strokeStyle='rgba(150,240,255,'+(.12+RN(i*2)*.22)+')';c.lineWidth=1+RN(i*4)*2;c.beginPath();c.moveTo(x,y);c.lineTo(x+l,y);c.stroke()}
+    const vg=c.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.85);vg.addColorStop(0,'rgba(0,30,40,0)');vg.addColorStop(1,'rgba(0,40,60,.28)');c.fillStyle=vg;c.fillRect(-50,-50,W+100,H+100);c.restore()}
   if(g.chaos&&g.chaos.fx>0){const C=g.chaos,col=C.ev?C.ev.col:'#ff8a1a',k=C.fx;c.save();c.strokeStyle=col;c.globalAlpha=k*.8;c.lineWidth=10*k;c.strokeRect(5,5,W-10,H-10);c.globalAlpha=k*.12;c.fillStyle=col;c.fillRect(0,0,W,H);c.restore()}
-}
-/* ===== новые существа коррупции ===== */
-// ФАНТОМЫ (силуэты в воздухе от проклятия Eye Glare): не захваченные персонажи, а свои существа без ног —
-// вытянутая маска, длинные руки с пальцами-иглами, тело-дым, хвост из обрывков. kind: 0 Наблюдатель (один большой глаз), 1 Плакальщик (красные потёки), 2 Многоглазый
-function drawPhantom(c,x,y,kind,t,al,s){
-  s=s||1;c.save();c.translate(x,y);c.scale(s,s);c.globalAlpha=al;
-  const sw=Math.sin(t*1.6+kind),bob=Math.sin(t*2.2+kind)*2;
-  // хвост из дыма и обрывков
-  for(let i=0;i<5;i++){const u=i/4,wv=Math.sin(t*3+i*1.3+kind)*(4+u*7);c.fillStyle=i%2?'#14020a':'#22040f';c.beginPath();c.moveTo(-9+u*6+wv,-14+u*20);c.lineTo(9-u*6+wv,-14+u*20);c.lineTo(wv*1.4,-6+u*24);c.closePath();c.fill()}
-  // тело — вытянутый силуэт с рваными краями
-  c.fillStyle='#0d0207';c.beginPath();c.moveTo(-11,-62+bob);c.quadraticCurveTo(-15,-40+bob,-9,-14);c.lineTo(-4,-8);c.lineTo(0,-14);c.lineTo(4,-7);c.lineTo(9,-14);c.quadraticCurveTo(15,-40+bob,11,-62+bob);c.closePath();c.fill();
-  c.strokeStyle='rgba(255,40,70,.75)';c.lineWidth=1.2;c.stroke();
-  // рёбра-трещины светятся
-  c.strokeStyle='rgba(255,40,70,'+(.35+.3*Math.sin(t*5+kind))+')';c.lineWidth=1;c.beginPath();for(let k=0;k<3;k++){c.moveTo(-7,-50+k*8+bob);c.quadraticCurveTo(0,-46+k*8+bob,7,-50+k*8+bob)}c.stroke();
-  // длинные руки до низа, пальцы-иглы
-  for(const sd of[-1,1]){c.save();c.translate(sd*11,-58+bob);c.rotate(sd*(.12+.08*sw));c.strokeStyle='#0d0207';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(sd*6,22,sd*3,46);c.stroke();
-    c.strokeStyle='rgba(255,40,70,.6)';c.lineWidth=1;c.stroke();c.strokeStyle='#0d0207';c.lineWidth=1.4;for(let f=-1;f<=1;f++){c.beginPath();c.moveTo(sd*3,46);c.lineTo(sd*(3+f*3),58+Math.abs(f)*-2);c.stroke()}c.restore()}
-  // голова-маска
-  c.save();c.translate(0,-72+bob);c.rotate(Math.sin(t*1.3+kind)*.08);
-  c.fillStyle='#1a0610';c.beginPath();c.ellipse(0,0,9,13,0,0,7);c.fill();c.strokeStyle='rgba(255,60,90,.8)';c.lineWidth=1.2;c.stroke();
-  c.strokeStyle='rgba(0,0,0,.9)';c.lineWidth=1;c.beginPath();c.moveTo(3,-12);c.lineTo(1,-5);c.lineTo(4,0);c.lineTo(2,6);c.stroke();   // трещина маски
-  if(kind===0){glow(c,0,-2,16,'#ff1e3c',.8*al);c.fillStyle='#ff2a44';c.beginPath();c.ellipse(0,-2,5,3.2,0,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(0,-2,1.3+Math.max(0,Math.sin(t*2))*.6,0,7);c.fill()}
-  else if(kind===1){c.fillStyle='#ff2a44';c.fillRect(-5,-3,3,1.6);c.fillRect(2,-3,3,1.6);c.fillStyle='rgba(255,30,60,.85)';const d1=4+((t*8)%10),d2=4+((t*8+5)%10);c.fillRect(-4.2,-2,1.2,d1);c.fillRect(2.8,-2,1.2,d2)}
-  else{const E=[[-4,-5],[3,-6],[-1,-1],[4,1],[-4,3]];for(const [ex,ey] of E){const bl=(Math.floor(t*3+ex*7)%7)!==0;c.fillStyle=bl?'#ff2a44':'#3a0010';c.beginPath();c.arc(ex,ey,1.3,0,7);c.fill()}}
-  c.restore();
-  c.restore();
-}
-// ВИРУСЫ (режим «ВИРУСЫ»): свои существа-программы с рукой-клинком. kind: 0 Троян (бронированный, рога), 1 Червь (тонкий, сегменты, длинный клинок), 2 Баг (приземистый, четыре лапы, два клинка)
-// e: walk, windup, swing (0..1), flip
-function drawVirus(c,x,y,kind,t,al,e){
-  e=e||{};c.save();c.translate(x,y);if(e.flip)c.scale(-1,1);c.globalAlpha=al;
-  const wk=e.walk?Math.sin(t*10):0,bob=e.walk?-Math.abs(wk)*2:0,R='#ff2a44',D='#13040a',M='#2a0812';
-  const blade=(bx,by,len,ang,w)=>{c.save();c.translate(bx,by);c.rotate(ang);glow(c,len*.5,0,len*.55,R,.35*al);
-    c.fillStyle='#1a0309';c.beginPath();c.moveTo(0,-w);c.lineTo(len*.8,-w*.8);c.lineTo(len,0);c.lineTo(len*.8,w*.8);c.lineTo(0,w);c.closePath();c.fill();c.strokeStyle=R;c.lineWidth=1.2;c.stroke();
-    c.strokeStyle='rgba(255,210,220,.85)';c.lineWidth=.7;c.beginPath();c.moveTo(2,0);c.lineTo(len*.92,0);c.stroke();c.restore()};
-  const armA=e.windup?-2.4+Math.sin(t*22)*.08:e.swing>0?(-2.4+3.6*(1-e.swing)):(.5+wk*.3);
-  if(kind===1){ // Червь: тонкий, сегментированное тело
-    for(let k=0;k<2;k++){const lg=k?-wk:wk;c.strokeStyle=k?'#1c050d':D;c.lineWidth=3.5;c.lineCap='round';c.beginPath();c.moveTo(-3+k*6,-26+bob);c.lineTo(-4+k*6+lg*8,-12);c.lineTo(-2+k*6+lg*10,0);c.stroke()}
-    for(let k=0;k<5;k++){const sx=Math.sin(t*4+k*.9)*2;c.fillStyle=k%2?M:D;c.beginPath();c.ellipse(sx,-30-k*9+bob,8-k*.6,5.2,0,0,7);c.fill();c.strokeStyle='rgba(255,40,70,.55)';c.lineWidth=1;c.stroke()}
-    c.fillStyle=D;c.beginPath();c.ellipse(2,-78+bob,8,7,0,0,7);c.fill();c.strokeStyle=R;c.stroke();c.fillStyle='#fff';c.fillRect(4,-80+bob,4,1.6);c.fillStyle=R;c.fillRect(1,-76+bob,7,1.4);
-    blade(5,-60+bob,52,armA,3.2);
-  }else if(kind===2){ // Баг: приземистый, четыре лапы, два клинка
-    for(let k=0;k<4;k++){const lg=Math.sin(t*12+k*1.6)*(e.walk?1:0);c.strokeStyle=k<2?'#1c050d':D;c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(-10+k*7,-22+bob);c.lineTo(-16+k*9+lg*5,-12);c.lineTo(-14+k*9+lg*6,0);c.stroke()}
-    c.fillStyle=D;c.beginPath();c.ellipse(0,-30+bob,18,12,0,0,7);c.fill();c.strokeStyle=R;c.lineWidth=1.2;c.stroke();
-    c.fillStyle=M;for(let k=0;k<3;k++){c.beginPath();c.moveTo(-12+k*9,-40+bob);c.lineTo(-8+k*9,-50+bob);c.lineTo(-4+k*9,-40+bob);c.fill()}
-    c.fillStyle=D;c.beginPath();c.ellipse(15,-38+bob,8,7,0,0,7);c.fill();c.fillStyle='#fff';c.fillRect(16,-41+bob,2.5,2.5);c.fillRect(20,-40+bob,2,2);c.fillStyle=R;c.fillRect(13,-35+bob,9,1.4);
-    blade(12,-30+bob,34,armA+.3,2.6);blade(6,-26+bob,28,armA*.7+.6,2.2);
-  }else{ // Троян: бронированный, с рогами
-    for(let k=0;k<2;k++){const lg=k?-wk:wk;c.save();c.translate(-6+k*12,-26+bob);c.rotate(lg*.5);c.fillStyle=k?'#1c050d':D;c.fillRect(-4,0,8,14);c.translate(0,14);c.rotate(-lg*.4);c.fillRect(-4,0,8,12);c.fillStyle=R;c.fillRect(-4,10,9,2);c.restore()}
-    c.fillStyle=D;c.beginPath();c.moveTo(-15,-60+bob);c.lineTo(15,-62+bob);c.lineTo(13,-26+bob);c.lineTo(-13,-26+bob);c.closePath();c.fill();
-    c.fillStyle=M;for(let k=0;k<3;k++)c.fillRect(-12,-56+k*10+bob,24,6);c.strokeStyle='rgba(255,40,70,.7)';c.lineWidth=1;for(let k=0;k<3;k++)c.strokeRect(-12,-56+k*10+bob,24,6);
-    c.fillStyle=D;c.fillRect(-10,-80+bob,20,18);c.strokeStyle=R;c.lineWidth=1.2;c.strokeRect(-10,-80+bob,20,18);
-    c.fillStyle=M;c.beginPath();c.moveTo(-9,-80+bob);c.lineTo(-15,-94+bob);c.lineTo(-4,-80+bob);c.moveTo(9,-80+bob);c.lineTo(15,-94+bob);c.lineTo(4,-80+bob);c.fill();
-    const bl=(Math.floor(t*2)%9)!==0;c.fillStyle=bl?'#fff':'#3a0010';c.fillRect(-6,-74+bob,4,2.5);c.fillRect(3,-74+bob,4,2.5);c.fillStyle=R;for(let k=0;k<4;k++)c.fillRect(-6+k*3.5,-68+bob,2,2);
-    c.fillStyle=D;c.save();c.translate(-14,-56+bob);c.rotate(-.3+wk*.3);c.fillRect(-3,0,6,18);c.restore();
-    blade(14,-56+bob,44,armA,3);
-  }
-  // орбита из цифр
-  c.font='bold 8px monospace';c.textAlign='center';for(let k=0;k<4;k++){const a=t*2.2+k*1.57;c.globalAlpha=al*(.4+.5*Math.abs(Math.sin(a)));c.fillStyle=k%2?R:'#ffb0bc';c.fillText((k+Math.floor(t*3))%2?'1':'0',Math.cos(a)*22,-48+Math.sin(a)*10)}
-  if(e.swing>0){c.globalAlpha=al*e.swing;c.strokeStyle='rgba(255,60,90,.8)';c.lineWidth=4;c.beginPath();c.arc(10,-50,48,-1.6,.9);c.stroke();c.strokeStyle='rgba(255,220,230,.7)';c.lineWidth=1.5;c.stroke()}
-  c.restore();
 }
 /* ===== отрисовка карточек судьбы в забеге ===== */
 function drawSils(c,g,t){
@@ -4734,9 +4717,9 @@ function drawSils(c,g,t){
     const qy=q.y+Math.sin(g.t*1.7+q.ph)*8,dis=q.hit?Math.min(1,q.hit/.6):0,al=(1-dis)*(.5+.22*Math.sin(t*13+q.ph)+(RN(Math.floor(t*14)+q.ph*9)>.85?-.3:0));
     if(al<=.02)continue;
     glow(c,x,qy-30,70,'#ff2a4a',.25*al);glow(c,x,qy-30,40,'#5a0018',.5*al);
-    drawPhantom(c,x+(RN(Math.floor(t*20)+q.ph)-.5)*4,qy+6,Math.floor(q.ph*10)%3,t+q.ph,Math.max(0,al),.95);
-    c.fillStyle='rgba(255,42,74,'+(.5*al)+')';for(let i=0;i<4;i++){const yy=qy-70+RN(Math.floor(t*16)+i*3+q.ph)*70;c.fillRect(x-22+RN(i+Math.floor(t*12))*10,yy,26+RN(i*7+Math.floor(t*9))*20,2)}
-    c.font='bold 9px monospace';c.textAlign='center';for(let i=0;i<5;i++){const u=(t*.7+i*.2+q.ph)%1;c.globalAlpha=al*(1-u);c.fillStyle=i%2?'#ff2a4a':'#b040ff';c.fillText((i+Math.floor(t*4))%2?'1':'0',x+Math.sin(i*2.1+t)*20,qy-30-u*50)}
+    const k=Math.floor(q.ph*97)%NCH.length;
+    drawNChar(c,k,x+(RN(Math.floor(t*20)+q.ph)-.5)*3,qy,.95,t*.5+q.ph*9,false,true,Math.max(0,al),{vy:Math.sin(g.t*1.7+q.ph)*300});
+    for(let i=0;i<6;i++){const u=(t*.5+i/6+q.ph)%1;c.globalAlpha=al*(1-u)*.8;c.fillStyle=i%2?'#ff2a4a':'#ff9a70';c.beginPath();c.arc(x+Math.sin(i*2.1+t*1.3)*16,qy-10-u*70,1.2+(1-u)*1.3,0,7);c.fill()}   // тлеющие искры
     c.globalAlpha=1}
 }
 function drawBeam(c,g,t){
