@@ -80,7 +80,9 @@ input{font:inherit;background:#0b0f14;color:var(--txt);border:1px solid var(--li
 .scr#game{max-width:none;margin:0;padding:0}
 #game{position:fixed;inset:0;background:#000;z-index:5}
 #game #cv{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;border-radius:0;object-fit:contain;background:#000}
-#abil{position:absolute;inset:0;pointer-events:none;display:block;margin:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#cvx{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;background:transparent;border:0;border-radius:0}
+body.port #cvx{display:block}
+#abil{position:absolute;inset:0;z-index:2;pointer-events:none;display:block;margin:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* кнопки управления — красные, в стиле меню: тёмно-красное стекло, красное кольцо перезарядки, свечение когда готово */
 #abil button{position:absolute;pointer-events:auto;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;color:#fff;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none;
  --ac:#ff3b52;border:4px solid transparent;
@@ -131,7 +133,7 @@ input{font:inherit;background:#0b0f14;color:var(--txt);border:1px solid var(--li
  #bJump{right:12px;bottom:12px;width:94px;height:94px}
  #abil button b{font-size:22px}#bJump b{font-size:30px!important}#abil button span{font-size:8px}}
 /* вертикальный телефон: игра сверху, кнопки в отдельной зоне снизу и ничего не закрывают */
-body.port #game #cv{left:0;right:0;bottom:auto;width:100%;border-top:1px solid rgba(255,59,82,.35);border-bottom:1px solid rgba(255,59,82,.35);box-shadow:0 0 40px rgba(255,30,60,.18)}
+body.port #game #cv{left:0;right:0;bottom:auto;width:100%}
 body.port #game{background:radial-gradient(ellipse at 50% 100%,rgba(90,8,24,.45),#000 60%)}
 body.port #bSlide{left:14px;bottom:24px;width:88px;height:88px}
 body.port #bDash{left:112px;bottom:30px;width:80px;height:80px}
@@ -813,6 +815,7 @@ button{transition:filter .15s,background .15s,border-color .15s}
 <!-- ИГРА (на весь экран) -->
 <section id="game" class="scr">
   <canvas id="cv" width="960" height="540"></canvas>
+  <canvas id="cvx"></canvas>
   <div id="abil">
     <button id="bSlide"><b>⬇</b><span>Слайд</span></button>
     <button id="bDash"><b>⚡</b><span>Даш</span></button>
@@ -921,7 +924,7 @@ function iconifyNode(root){
 })();
 /* ============ ДАННЫЕ ============ */
 let W=960;const H=540,GY=440;   // W — ширина видимой части мира: в игре подстраивается под экран телефона (gameLayout), в остальном 960
-let CAMX=260,HS=1,PORT=false,HRM=0;   // где на экране стоит игрок · масштаб HUD · вертикальный телефон
+let CAMX=260,HS=1,PORT=false,HRM=0,PL={top:0,bh:0,s:1};   // где на экране стоит игрок · масштаб HUD · вертикальный телефон
 const hudW=()=>W/HS;
 const CH=[
  {n:'Курьер',price:0,xp:0,wins:0,color:'#ff8a3d',hp:100,speed:1,jump:1,shield:0,ab:'undo',cd:45,drainMul:1,
@@ -2367,34 +2370,36 @@ function hazardStrip(c,x,y,w,h){
   for(let i=-h;i<w+h;i+=22){c.beginPath();c.moveTo(x+i,y+h);c.lineTo(x+i+11,y+h);c.lineTo(x+i+11+h,y);c.lineTo(x+i+h,y);c.fill()}
   c.restore();
 }
-function drawVoid(c,g,t){
+function drawVoid(c,g,t){   // за обрывом не пустота, а море коррупции
   const L=g.L,cam=g.cam,cx0=L.len-cam;
   if(cx0>W+60)return;
-  const x0=Math.max(-60,cx0),tint=TINT[L.theme];
-  // фон пустоты поверх мира
-  const vg=c.createLinearGradient(0,0,0,H);vg.addColorStop(0,'#03050a');vg.addColorStop(.65,'#0a0f1c');vg.addColorStop(1,'#000');
+  const x0=Math.max(-60,cx0);
+  const vg=c.createLinearGradient(0,0,0,H);vg.addColorStop(0,'#07000a');vg.addColorStop(.5,'#160012');vg.addColorStop(1,'#3a0020');
   c.fillStyle=vg;c.fillRect(x0,-60,W+120-x0,H+120);
-  glow(c,Math.max(x0+260,200),H+30,760,tint,.16);
-  // звёзды
+  glow(c,Math.max(x0+260,200),H+20,760,'#ff1e3c',.22);
+  // далёкие красные трещины-молнии в глубине
   c.save();c.globalCompositeOperation='lighter';
-  for(let k=0;k<90;k++){
-    const sx=(((RN(k)*2600-cam*(.05+RN(k+1)*.08))%2600)+2600)%2600-300,sy=RN(k+5)*(H-60);
-    if(sx<x0)continue;c.globalAlpha=.25+.6*Math.abs(Math.sin(t*(.6+RN(k+3))+k));c.fillStyle='#cfe6ff';c.fillRect(sx,sy,k%7===0?2.4:1.4,k%7===0?2.4:1.4);
-  }
-  c.restore();
-  // далёкие обломки мира, дрейфующие в пустоте
+  tile(cam,.12,520,(x,i)=>{if(x+60<x0)return;const fl=.35+.35*Math.sin(t*(1.3+RN(i))+i*2);c.strokeStyle='rgba(255,40,70,'+(.18*fl).toFixed(3)+')';c.lineWidth=1.6;c.beginPath();let px=x+RN(i)*200,py=20;c.moveTo(px,py);for(let k=0;k<6;k++){px+=(RN(i*7+k)-.5)*70;py+=40+RN(i+k)*30;c.lineTo(px,py)}c.stroke()});
+  // глитч-полосы коррупции
+  for(let k=0;k<26;k++){const px=(((RN(k*3.3)*W*1.5-cam*(.2+RN(k)*.25))%(W*1.5))+W*1.5)%(W*1.5)-80;if(px+90<x0)continue;
+    const py=RN(k*5.1)*(H-40),jit=RN(Math.floor(t*8)+k)>.8?(RN(k+Math.floor(t*20))-.5)*20:0;c.globalAlpha=.12+.25*RN(k*9.7);c.fillStyle=['#ff3b6b','#7a1fff','#ff1e3c','#c8102e'][k%4];c.fillRect(px+jit,py,20+RN(k*2.2)*90,2+RN(k*4.4)*6)}
+  // поднимающиеся 0/1 из бездны
+  c.font='bold 11px monospace';c.textAlign='center';
+  for(let k=0;k<30;k++){const px=(((RN(k+40)*W*1.4-cam*.45)%(W*1.4))+W*1.4)%(W*1.4)-60,life=(t*(.06+RN(k+8)*.07)+RN(k+9))%1;if(px<x0)continue;
+    c.globalAlpha=Math.sin(life*3.14)*.75;c.fillStyle=k%3?'#ff2a44':'#ffb0bc';c.fillText((k+Math.floor(t*3))%2?'1':'0',px+Math.sin(t+k)*8,H-life*(H+20))}
+  c.restore();c.globalAlpha=1;
+  // обломки мира, тонущие в коррупции
   tile(cam,.18,420,(x,i)=>{
-    if(x+100<x0)return;const y=70+RN(i)*260+Math.sin(t*.5+i)*10,w=50+RN(i+2)*90,h=18+RN(i+4)*30;
-    c.fillStyle='#10151f';c.fillRect(x,y,w,h);c.fillStyle='#1a2230';c.fillRect(x,y,w,3);
-    c.fillStyle='#0b0f17';c.beginPath();c.moveTo(x+4,y+h);c.lineTo(x+w-4,y+h);c.lineTo(x+w/2,y+h+16+RN(i+6)*20);c.fill();
+    if(x+100<x0)return;const y=90+RN(i)*240+Math.sin(t*.5+i)*10,w=50+RN(i+2)*90,h=18+RN(i+4)*30;
+    c.fillStyle='#1a0610';c.fillRect(x,y,w,h);c.fillStyle='#4a0a18';c.fillRect(x,y,w,3);
+    c.fillStyle='#12030a';c.beginPath();c.moveTo(x+4,y+h);c.lineTo(x+w-4,y+h);c.lineTo(x+w/2,y+h+16+RN(i+6)*20);c.fill();
+    c.strokeStyle='rgba(255,40,70,'+(.5+.3*Math.sin(t*3+i)).toFixed(3)+')';c.lineWidth=1;c.beginPath();c.moveTo(x+w*.3,y);c.lineTo(x+w*.4,y+h*.5);c.lineTo(x+w*.33,y+h);c.stroke();
   });
-  // поднимающиеся искры из бездны
-  c.save();c.globalCompositeOperation='lighter';c.fillStyle=tint;
-  for(let k=0;k<34;k++){
-    const px=(((RN(k+40)*W*1.4-cam*.5)%(W*1.4))+W*1.4)%(W*1.4)-60,life=(t*(.07+RN(k+8)*.08)+RN(k+9))%1;
-    if(px<x0)continue;c.globalAlpha=Math.sin(life*3.14)*.7;c.fillRect(px+Math.sin(t+k)*10,H-life*(H+30),2,2);
-  }
-  c.restore();
+  // море коррупции внизу: волнистая поверхность, светящийся край, глитч внутри
+  {const sy=x=>H-64+Math.sin(x*.018+t*1.6)*7+Math.sin(x*.047-t*2.3)*4;
+    c.fillStyle='#14001c';c.beginPath();c.moveTo(x0,H+60);for(let x=x0;x<=W+60;x+=12)c.lineTo(x,sy(x+cam*.6));c.lineTo(W+60,H+60);c.closePath();c.fill();
+    c.save();c.clip();const cols=['#ff3b6b','#7a1fff','#ff1e3c'];for(let k=0;k<22;k++){c.globalAlpha=.25+.4*RN(Math.floor(t*10)+k);c.fillStyle=cols[k%3];c.fillRect(x0+RN(k*3.7+Math.floor(t*6))*(W+60-x0),H-60+RN(k*1.9)*60,10+RN(k)*70,2+RN(k*5)*6)}c.restore();c.globalAlpha=1;
+    c.strokeStyle='#ff2a44';c.lineWidth=2.2;c.shadowColor='#ff1e3c';c.shadowBlur=12;c.beginPath();for(let x=x0;x<=W+60;x+=12){const y=sy(x+cam*.6);x===x0?c.moveTo(x,y):c.lineTo(x,y)}c.stroke();c.shadowBlur=0}
   // край обрыва: кусок пола с оборванной арматурой
   if(cx0>-80&&cx0<W+30){
     c.fillStyle='#1b1f26';c.beginPath();c.moveTo(cx0+1,GY);c.lineTo(cx0+9,GY+16);c.lineTo(cx0+2,GY+32);c.lineTo(cx0+13,GY+55);c.lineTo(cx0+4,GY+74);c.lineTo(cx0+10,H+10);c.lineTo(cx0-40,H+10);c.lineTo(cx0-40,GY);c.closePath();c.fill();
@@ -2519,7 +2524,6 @@ function drawBeacon(c,g,t){ // столб (луч) света вместо ма�
   // расходящиеся кольца у основания
   for(let k=0;k<3;k++){const ph=(t*.7+k/3)%1;c.strokeStyle='rgba(255,240,170,'+(1-ph)*.7+')';c.lineWidth=3;c.beginPath();c.ellipse(x,base,30+ph*130,8+ph*24,0,0,7);c.stroke()}
   c.restore();
-  c.fillStyle='#fff';c.font='bold 14px monospace';c.textAlign='center';c.fillText('ВЫХОД',x,base+34);
 }
 
 /* ===== рельеф: горки и «долины» ===== */
@@ -4577,8 +4581,8 @@ function fxCorrupt(c,g,t){
   }
 }
 
-function drawHUD(c,g,t){
-  c.save();c.scale(HS,HS);const W=hudW(),NAR=W<800;if(NAR)c.translate(0,22);   // на телефоне HUD крупнее; на узком экране полоса прогресса — отдельной строкой сверху
+function drawHUD(c,g,t,ext){
+  c.save();if(!ext)c.scale(HS,HS);const W=ext||hudW(),NAR=W<800;if(NAR)c.translate(0,22);   // на телефоне HUD крупнее; на узком экране полоса прогресса — отдельной строкой сверху
   const f=Math.max(0,g.hp/g.ch.hp);
   c.fillStyle='rgba(0,0,0,.55)';c.fillRect(12,10,212,22);
   c.fillStyle=f>.5?'#35d27e':f>.25?'#ffb300':'#ff3b6b';c.fillRect(14,12,208*f,18);
@@ -4587,9 +4591,9 @@ function drawHUD(c,g,t){
   c.textAlign='left';c.fillStyle='#fff';c.font='bold 13px monospace';c.fillText('❤ '+Math.ceil(g.hp)+' / '+g.ch.hp,20,26);
   c.font='bold 15px monospace';c.fillText('⏱ '+fmtT(g.t),14,52);
   c.fillText(Math.max(0,Math.floor(g.px/100))+' / '+Math.floor(g.total/100)+' м',14,72);
-  const X0=NAR?14:Math.round(W/2-230),WD=NAR?W-64:520,PY=NAR?-14:18;
+  const X0=NAR?14:Math.round(W/2-230),WD=NAR?W-28:520,PY=NAR?-14:18;
   c.fillStyle='rgba(255,255,255,.15)';c.fillRect(X0,PY,WD,8);
-  c.fillStyle='rgba(255,59,59,.4)';c.fillRect(X0+g.endX/g.total*WD,PY,WD-g.endX/g.total*WD,8); // зона пустоты
+  {const vx=X0+g.endX/g.total*WD,vw=WD-g.endX/g.total*WD;c.fillStyle='#2a0018';c.fillRect(vx,PY,vw,8);for(let i=0;i<3;i++){c.fillStyle=i%2?'rgba(255,40,70,.75)':'rgba(122,31,255,.6)';c.fillRect(vx+RN(Math.floor(t*10)+i*5)*vw,PY,1.5+RN(i+Math.floor(t*7))*4,8)}}   // в конце — коррупция
   const mark=(x,col,r)=>{c.fillStyle=col;c.beginPath();c.arc(X0+Math.min(1,Math.max(0,x/g.total))*WD,PY+4,r,0,7);c.fill()};
   {const wf=Math.min(1,Math.max(0,g.wallX/g.total)),wx=X0+wf*WD;   // путь, который прошла коррупция, — красный, из него вылетают цифры
    if(wf>0){const gr=c.createLinearGradient(X0,0,wx,0);gr.addColorStop(0,'#4a0012');gr.addColorStop(.7,'#c8102e');gr.addColorStop(1,'#ff3b52');c.fillStyle=gr;c.fillRect(X0,PY,wx-X0,8);
@@ -4600,8 +4604,7 @@ function drawHUD(c,g,t){
    c.font='bold 9px monospace';c.textAlign='center';for(const d of g.hudD){d.l-=hdt*1.1;d.x+=d.vx*hdt;d.y+=d.vy*hdt;c.globalAlpha=Math.max(0,d.l);c.fillStyle=d.l>.6?'#ffb0bc':'#ff3b52';c.fillText(d.ch,d.x,d.y)}c.globalAlpha=1;
    g.hudD=g.hudD.filter(d=>d.l>0)}
   mark(g.wallX,'#ff3b6b',6);g.ghosts.forEach(o=>mark(o.dx,CH[o.char].color,4));mark(g.px,'#fff',6);
-  c.fillStyle='#ffe9a0';c.font='bold 12px monospace';c.textAlign='center';c.fillText('СВЕТ',X0+WD+(NAR?28:34),PY+8);c.textAlign='left';
-  if(g.shield>0){c.fillStyle='#4fc3f7';c.font='bold 16px monospace';c.fillText('🛡 '+g.shield,NAR?170:X0+WD+66,NAR?72:28)}
+  if(g.shield>0){c.fillStyle='#4fc3f7';c.font='bold 16px monospace';c.fillText('🛡 '+g.shield,NAR?170:X0+WD+14,NAR?72:28)}
   const BH=NAR?22:26,BW=NAR?176:230,BX=W-BW-14-HRM;const bar=(x,y,w,txt,frac,ready,col)=>{c.fillStyle='rgba(0,0,0,.55)';c.fillRect(x,y,w,BH);c.fillStyle=ready?col:'#3a4a5a';c.fillRect(x,y,w*(ready?1:frac),BH);c.fillStyle='#fff';c.font=NAR?'bold 10px monospace':'bold 12px monospace';c.textAlign='left';c.fillText(txt,x+(NAR?6:8),y+(NAR?15:17))};
   const ab=g.ch,ready=g.abCd<=0,st=ready?'[E] ГОТОВО':(g.abCd<10?g.abCd.toFixed(1):Math.ceil(g.abCd))+' с';
   if(g.isImp)bar(BX,38,BW,'🗡 Меч импостера · '+st,ready?1:1-g.abCd/.9,ready,'#a8123f');
@@ -4648,11 +4651,28 @@ function drawHUD(c,g,t){
    RS — во сколько раз холст больше 960×540 (до 2×, по экрану). Если устройство не тянет — RS снижается само,
    а на самом слабом уровне отключаются тяжёлые эффекты (FXLOW). */
 let RS=1,RQ=1,FXLOW=false,_ft=[],_lastTs=0;
+// вертикальный телефон: над игрой — продолжение неба и HUD, под игрой — продолжение земли (цвета берутся с краёв кадра), HUD не закрывает игру
+const XS=document.createElement('canvas');XS.width=24;XS.height=1;const XSC=XS.getContext('2d');
+function drawExt(g,t){
+  const cx2=$('#cvx'),vw=innerWidth,vh=innerHeight,dpr=Math.min(2,window.devicePixelRatio||1);
+  if(cx2.width!==Math.round(vw*dpr)||cx2.height!==Math.round(vh*dpr)){cx2.width=Math.round(vw*dpr);cx2.height=Math.round(vh*dpr)}
+  const c=cx2.getContext('2d'),top=PL.top,bot=top+PL.bh;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);c.imageSmoothingEnabled=true;
+  const strip=(sy,dy,dh)=>{XSC.globalCompositeOperation='copy';XSC.drawImage(cv,0,sy,cv.width,Math.max(1,Math.round(RS*4)),0,0,24,1);c.drawImage(XS,0,0,24,1,0,dy,vw,dh)};
+  strip(0,0,top+1);   // небо вверх
+  {const gr=c.createLinearGradient(0,0,0,top);gr.addColorStop(0,'rgba(4,0,6,.9)');gr.addColorStop(.75,'rgba(4,0,6,.25)');gr.addColorStop(1,'rgba(4,0,6,0)');c.fillStyle=gr;c.fillRect(0,0,vw,top+1)}
+  strip(cv.height-Math.round(RS*4),bot-1,vh-bot+1);   // земля вниз
+  {const gr=c.createLinearGradient(0,bot,0,vh);gr.addColorStop(0,'rgba(4,0,6,.15)');gr.addColorStop(.35,'rgba(4,0,6,.7)');gr.addColorStop(1,'rgba(2,0,3,.96)');c.fillStyle=gr;c.fillRect(0,bot-1,vw,vh-bot+1)}
+  // тлеющие частицы коррупции в продолжениях
+  c.save();c.globalCompositeOperation='lighter';
+  for(let k=0;k<26;k++){const up=k%2,u=(t*(.05+RN(k)*.06)+RN(k+3))%1,x=RN(k*7.1)*vw+Math.sin(t*.8+k)*8,y=up?top*(1-u):bot+(vh-bot)*u;c.globalAlpha=Math.sin(u*3.14)*.55;c.fillStyle=k%3?'#ff2a44':'#ffb0bc';c.fillRect(x,y,1.6,1.6)}
+  c.restore();
+  c.save();c.scale(PL.s,PL.s);drawHUD(c,g,t,440);c.restore();
+}
 function gameLayout(){   // экран телефона: в горизонтали игра на весь экран без чёрных полос, в вертикали — сверху, кнопки снизу
   const vw=innerWidth||960,vh=innerHeight||540;PORT=vh>vw;document.body.classList.toggle('port',PORT);
   let cw;
-  if(PORT){const ctrl=Math.min(270,Math.max(240,vh*.3)),avail=vh-ctrl-12;W=Math.max(640,Math.min(780,Math.round(H*vw/(avail*.8))));
-    const ch=vw*H/W;cw=vw;cv.style.top=Math.max(8,Math.round((avail-ch)*.4))+'px';cv.style.height=Math.round(ch)+'px'}
+  if(PORT){const s=vw/440,top=Math.round(176*s)+4,ctrl=Math.min(270,Math.max(240,vh*.3)),avail=Math.max(200,vh-ctrl-top-8);   // сверху место под HUD, снизу — под кнопки
+    W=Math.max(620,Math.min(780,Math.round(H*vw/avail)));const ch=vw*H/W;cw=vw;PL={top,bh:ch,s};cv.style.top=top+'px';cv.style.height=Math.round(ch)+'px'}
   else{W=Math.max(960,Math.min(1280,Math.round(H*vw/vh)));cv.style.top='';cv.style.height='';cw=W*Math.min(vw/W,vh/H)}
   CAMX=W<=960?Math.round(260*W/960):Math.round(260+(W-960)*.4);
   HS=Math.max(1,Math.min(1.8,11.5/(13*cw/W)));   // текст HUD не мельче ~11 px на экране
@@ -5043,7 +5063,7 @@ function drawGame(ts){
   postBloom(c,.42);
   postGrade(c,g,t);
   fxCorrupt(c,g,t);
-  drawHUD(c,g,t);
+  if(PORT)drawExt(g,t);else drawHUD(c,g,t);
   drawColMsg(c,g,t);
   postFate(c,g,t);
   if(g.fin&&!g.isImp&&g.finAt){const fa=Math.min(1,(performance.now()-g.finAt)/2300);if(fa>.85){c.fillStyle='rgba(255,250,225,'+((fa-.85)/.15*.8).toFixed(3)+')';c.fillRect(0,0,W,H)}}
