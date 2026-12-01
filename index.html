@@ -2915,7 +2915,11 @@ const AUD=(()=>{
   /* карта «Руины»: вместо синтеза играет загруженный трек */
   const FILES={ruins:['the_collapsed_midway.mp3','ruins.mp3'],menu:['160DEA17-85C5-479C-91C4-4CFF9BE787F3.mp3','menu.mp3']};   // файлы из папки public/
   const FST={ruins:{buf:null,loading:false,fail:false},menu:{buf:null,loading:false,fail:false}};
-  let fileSrc=null,fileG=null,fileKey='';
+  let fileSrc=null,fileG=null,fileKey='',hush=false;
+  // Take Your Fate: вся музыка (синтез, mp3-треки, фон карты, гул коррупции) плавно уходит в тишину; звуки окна судьбы остаются
+  function hushSet(v){v=!!v;if(v===hush)return;hush=v;if(!hush)st.duck=false;if(!ctx)return;const now=ctx.currentTime,k=hush?0:1,dur=hush?.35:1.4;
+    const ramp=(g,val)=>{if(!g)return;try{const v0=g.gain.value;g.gain.cancelScheduledValues(now);g.gain.setValueAtTime(v0,now);g.gain.setTargetAtTime(val,now,dur/3.5)}catch(e){}};
+    ramp(mus,.22*k);if(fileSrc)ramp(fileG,.75*k);ramp(ambG,.55*k);if(cor&&hush)ramp(cor.g,0)}
   const keyOf=tr=>tr==='ruins'?'ruins':(tr==='menu'||tr==='lobby')?'menu':'';
   function decodeAB(ab){return new Promise(res=>{try{const p=ctx.decodeAudioData(ab,b=>res(b),()=>res(null));if(p&&p.catch)p.catch(()=>res(null))}catch(e){res(null)}})}
   // Воркер на любой незнакомый адрес отдаёт страницу игры (HTML, статус 200) — такой ответ пропускаем
@@ -2934,7 +2938,7 @@ const AUD=(()=>{
     if(fileSrc)stopFile();
     fileG=ctx.createGain();fileG.gain.value=0;fileG.connect(master);
     const s=ctx.createBufferSource();s.buffer=FST[k].buf;s.loop=true;s.connect(fileG);s.start();fileSrc=s;fileKey=k;
-    fileG.gain.linearRampToValueAtTime(.75,ctx.currentTime+.8);
+    fileG.gain.linearRampToValueAtTime(hush?0:.75,ctx.currentTime+.8);
   }
   const fileActive=()=>{const k=keyOf(st.track);return !!k&&(FST[k].buf||FST[k].loading)};
   function pickTrack(){
@@ -2955,7 +2959,7 @@ const AUD=(()=>{
     const T=TRK[st.track];if(!T||fileActive())return;   // пока/если есть файл — играет он, иначе синтез
     try{
       const sp=60/T.bpm/4;
-      while(st.next<ctx.currentTime+.18){if(!st.duck)playStep(T,st.step,st.next-ctx.currentTime);st.step++;st.next+=sp}
+      while(st.next<ctx.currentTime+.18){if(!st.duck&&!hush)playStep(T,st.step,st.next-ctx.currentTime);st.step++;st.next+=sp}
     }catch(e){st.step++;st.next=ctx.currentTime+.1}
   }
   function playStep(T,s,d){
@@ -3041,7 +3045,7 @@ const AUD=(()=>{
       o1.start();o2.start();lf.start();n.start();cor={g,nf,lf,o1,o2};
     }
     const now=ctx.currentTime;
-    cor.g.gain.setTargetAtTime(L>.12?Math.pow(L,1.4)*.55:0,now,.2);
+    cor.g.gain.setTargetAtTime(!hush&&L>.12?Math.pow(L,1.4)*.55:0,now,.2);
     cor.nf.frequency.setTargetAtTime(250+L*1800,now,.2);
     cor.lf.frequency.setTargetAtTime(4+L*9,now,.2);
     cor.o1.frequency.setTargetAtTime(43+L*14,now,.3);
@@ -3051,7 +3055,7 @@ const AUD=(()=>{
   const unlock=()=>init();
   ['pointerdown','touchend','keydown','click'].forEach(e=>document.addEventListener(e,unlock,{passive:true}));
   document.addEventListener('visibilitychange',()=>{if(ctx){if(document.hidden)ctx.suspend();else ctx.resume()}});
-  return {corrupt,_test:()=>{const r=[];for(const n in TRK)for(let s=0;s<64;s++){try{playStep(TRK[n],s,0)}catch(e){r.push(n+s+': '+e.message)}}return r},tick:(p)=>{if(ctx&&!muted)tone(420+p*700,.06,'square',.13,0,0)},duck:v=>{st.duck=!!v},sfx,init,refresh,setMuted,isMuted:()=>muted,setScreen:s=>{st.screen=s;if(s!=='game')corrupt(0,0);refresh()},setTheme:t=>{st.theme=t;refresh()}};
+  return {corrupt,_test:()=>{const r=[];for(const n in TRK)for(let s=0;s<64;s++){try{playStep(TRK[n],s,0)}catch(e){r.push(n+s+': '+e.message)}}return r},tick:(p)=>{if(ctx&&!muted)tone(420+p*700,.06,'square',.13,0,0)},duck:v=>{st.duck=!!v},hush:hushSet,_mix:()=>({mus:mus?+mus.gain.value.toFixed(3):null,file:fileG?+fileG.gain.value.toFixed(3):null,amb:ambG?+ambG.gain.value.toFixed(3):null,hush}),sfx,init,refresh,setMuted,isMuted:()=>muted,setScreen:s=>{st.screen=s;if(s!=='game')corrupt(0,0);refresh()},setTheme:t=>{st.theme=t;refresh()}};
 })();
 const sfx=(n,g)=>AUD.sfx(n,g);
 /* кнопка звука + щелчок кнопок */
@@ -5078,7 +5082,7 @@ function fateSeq(done){
   const r=cv.getBoundingClientRect(),snap=document.createElement('canvas');snap.width=cv.width;snap.height=cv.height;
   try{snap.getContext('2d').drawImage(cv,0,0)}catch(e){}
   Object.assign(FS,{on:true,t0:performance.now(),done,snap,R:{x:r.left,y:r.top,w:r.width||innerWidth,h:r.height||innerHeight},sel:-1,cards:[],lock:false,burst:-9,close:0,s:{}});
-  $('#fCards').innerHTML='';$('#fGo').className='';$('#fate').className='on';AUD.duck(true);sfx('glitch',0);
+  $('#fCards').innerHTML='';$('#fGo').className='';$('#fate').className='on';AUD.duck(true);AUD.hush(true);sfx('glitch',0);
   requestAnimationFrame(fateLoop);
 }
 function fSnow(x,vw,vh,a,fr,big){
@@ -5138,7 +5142,7 @@ function fateLoop(ts){
     const vg=x.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.35,vw/2,vh/2,Math.max(vw,vh)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.75)');x.fillStyle=vg;x.fillRect(0,0,vw,vh);
     drawFateCards(T);
     if(FS.close){const u=(ts-FS.close)/550;x.fillStyle='rgba(255,255,255,'+Math.max(0,1-Math.abs(u-.35)*3)+')';x.fillRect(0,0,vw,vh);
-      if(u>=1){FS.on=false;el.className='';$('#fateUI').style.transform='';$('#fateUI').style.filter='';AUD.duck(false);const d=FS.done;FS.done=null;d&&d();return}}
+      if(u>=1){FS.on=false;el.className='';$('#fateUI').style.transform='';$('#fateUI').style.filter='';AUD.duck(false);AUD.hush(false);const d=FS.done;FS.done=null;d&&d();return}}
   }
   requestAnimationFrame(fateLoop);
 }
@@ -5162,6 +5166,7 @@ function fatePick(i){const f=FS.cards[i];if(FS.lock||!f)return;
 function fateCommit(){
   if(FS.sel<0||FS.lock||!FS.on)return;FS.lock=true;const f=FS.cards[FS.sel],ids=[f.id].concat(FS.cards.filter(q=>q.forced&&q!==f).map(q=>q.id));
   profile.fate=(profile.fate||[]).filter(q=>!ids.includes(q)).concat(ids);profile.fateT=(profile.fateT|0)+1;saveProfile();
+  if(!fatePending())AUD.hush(false);   // судьба выбрана (и окон больше нет) — музыка возвращается
   sfx('fatepick',0);FS.burst=performance.now();$('#fGo').className='';
   $('#fCards').querySelectorAll('.fcard').forEach((q,j)=>q.classList.add(j===FS.sel||FS.cards[j].forced?'burn':'gone'));
   setTimeout(()=>{if(!FS.on)return;if(fatePending()){FS.lock=false;FS.burst=performance.now();sfx('crton',0);buildFate()}else FS.close=performance.now()},1300);
