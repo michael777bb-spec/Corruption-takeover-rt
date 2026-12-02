@@ -46,7 +46,7 @@ input{font:inherit;background:#0b0f14;color:var(--txt);border:1px solid var(--li
 .df.on{background:#10283d;box-shadow:0 0 14px var(--c,#4fc3f7)66;border-color:var(--c,#4fc3f7);color:#fff}
 .small{font-size:12px;color:var(--dim)}
 .cl{margin-top:8px}.cl .bar{height:8px;border-radius:5px;background:#10151c;border:1px solid #233044;overflow:hidden;margin:4px 0}.cl .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff2a2a,#ffb0b0)}.msl{display:grid;gap:5px;margin-top:6px}
-.ms{border:1px solid #3a2a2e;border-radius:8px;padding:5px 8px;opacity:.55;font-size:12px;cursor:pointer;background:rgba(255,255,255,.02)}
+.ms{border:1px solid #3a2a2e;border-radius:8px;padding:5px 8px;opacity:.55;font-size:12px;cursor:default;background:rgba(255,255,255,.02)}.sk.msk{border-color:rgba(255,70,90,.45)}
 .ms.on{opacity:1;border-color:#ff2a2a;background:rgba(255,40,40,.08)}.ms.pk{outline:2px solid #ff6a6a}.ms b{color:#ff4a4a}
 .skr{display:flex;gap:8px;flex-wrap:wrap}.sk{border:1px solid #2a3340;border-radius:10px;padding:4px 6px;text-align:center;cursor:pointer;min-width:84px;background:rgba(255,255,255,.03)}
 .sk.eq{border-color:#39ff88}.msd{margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,70,90,.35);background:rgba(255,40,60,.07);font-size:13px;line-height:1.35;text-align:left}.sk.pk{outline:2px solid #ffd54f}.sk.lock canvas{opacity:.6}.sk .pr{font-size:11px}
@@ -312,6 +312,7 @@ button.tile .ic{width:22px;height:22px;flex:none}
 .ms.on::before{background:#ff2a3a;box-shadow:0 0 12px #ff2a3a}
 .ms.pk{outline:0!important;box-shadow:0 0 22px rgba(255,60,80,.55)}
 .ms b{font-size:15px;letter-spacing:.1em}
+@media (max-height:620px){#wBody .msl{gap:5px!important}#wBody .ms{padding:5px 10px!important;font-size:11px;line-height:1.25}#wBody .ms b{font-size:12px}#wBody .ms::before{top:9px}}   /* низкий экран: блок-схема майлстоунов компактнее */
 @media(max-width:860px){#sCards .card{width:92px}}
 /* ===== всё помещается на экран без прокрутки ===== */
 html,body{height:100%}
@@ -1119,6 +1120,9 @@ const skinOf=id=>{const k=(profile.skinSel||{})[id]||0;return (k===0||((profile.
 const lvXp=L=>Math.pow(L-1,2)*50;
 const MSXC=id=>[lvXp(25),lvXp(50),lvXp(75),lvXp(100)];   // M1–M4 открываются на уровнях персонажа 25/50/75/100
 const cLvl=id=>Math.floor(Math.sqrt(((profile.cx||{})[id]||0)/50))+1;
+/* майлстоун — это скин: надет либо обычный скин, либо открытый майлстоун (вид M1–M4), не вместе. Если ещё не выбирал — на обычном образе виден последний открытый майлстоун */
+const msLook=id=>{const sel=(profile.msSel||{})[id],m=msOf(id);if(sel===undefined||sel===null)return ((profile.skinSel||{})[id]||0)===0?m:-1;return sel>=0&&sel<=m?sel:-1};
+const skLook=id=>msLook(id)>=0?0:skinOf(id);
 const msOf=id=>{const x=((profile.cx||{})[id])||0,T=MSXC(id);return x>=T[3]?3:x>=T[2]?2:x>=T[1]?1:x>=T[0]?0:-1};   // -1 = обычный образ (Мэллиот до M1)
 const MSD=[
  ['Новый образ: большой термокороб со светоотражающей полосой. Второе дыхание лечит 50 ХП вместо 40.','Срочный заказ: жилет со светоотражающими полосами. После Второго дыхания 3 с бежишь на 20% быстрее; перезарядка 45 → 38 с.','Посылка (кнопка Q): гарнитура и посылки на коробе. Бросаешь посылку назад — дата-коррупция отброшена на 260 и замедлена на 3 с (перезарядка 35 с).','Легенда доставки: короб горит оранжевым неоном, за тобой тянется шлейф. Скорость +4%, рывок 3 → 2,5 с.'],
@@ -1200,8 +1204,8 @@ const fmtT=s=>{const m=Math.floor(s/60),r=s-m*60;return String(m).padStart(2,'0'
 /* ============ СОСТОЯНИЕ ============ */
 const uid=localStorage.uid||(localStorage.uid=rid());
 const myName=localStorage.pname||(localStorage.pname='Игрок'+Math.floor(10+Math.random()*90));
-let profile=Object.assign({xp:0,money:0,owned:[0],sel:0,wins:0,cx:{},skins:{},skinSel:{}},JSON.parse(localStorage.profile2||'null')||{});
-profile.cx=profile.cx||{};profile.skins=profile.skins||{};profile.skinSel=profile.skinSel||{};
+let profile=Object.assign({xp:0,money:0,owned:[0],sel:0,wins:0,cx:{},skins:{},skinSel:{},msSel:{}},JSON.parse(localStorage.profile2||'null')||{});
+profile.cx=profile.cx||{};profile.skins=profile.skins||{};profile.skinSel=profile.skinSel||{};profile.msSel=profile.msSel||{};
 profile.owned=(profile.owned||[0]).filter(i=>Number.isInteger(i)&&i>=0&&i<CH.length);if(!profile.owned.includes(0))profile.owned.push(0);
 if(!profile.owned.includes(profile.sel))profile.sel=0;
 const S={screen:'menu',prev:profile.sel,code:'',meta:null,players:[],diff:1,isHost:true,offline:false,lastSeed:0,desc:null,doorO:1,busy:false,pzSeen:{},killSeen:{},mode:0,imp:""};
@@ -2861,7 +2865,7 @@ function drawNaNBeacon(c,g,t,b,x,base){   // глючащий маяк: луч �
   c.save();c.font='bold 12px monospace';c.textAlign='center';for(let i=0;i<10;i++){const u=(t*.5+i*.1)%1;c.globalAlpha=Math.sin(u*3.14)*.85;c.fillStyle=i%2?'#ff2a44':'#ffffff';c.fillText(i%3?'NaN':(i%2?'1':'0'),x+Math.sin(i*2.1+t)*30,base-u*base)}c.restore();
 }
 function drawNaNExit(c,g,t,fa,x,y){   // новый выход NaN_Run: тело рвётся на вертикальные полосы и «выгружается» вверх потоком цифр
-  if(!g.exitSnap){const sc=document.createElement('canvas');sc.width=200;sc.height=220;try{drawChar(sc.getContext('2d'),profile.sel,100,204,2,t,false,false,1,{ms:msOf(profile.sel),sk:skinOf(profile.sel),ft:myFate()})}catch(e){}g.exitSnap=sc}
+  if(!g.exitSnap){const sc=document.createElement('canvas');sc.width=200;sc.height=220;try{drawChar(sc.getContext('2d'),profile.sel,100,204,2,t,false,false,1,{ms:msLook(profile.sel),sk:skLook(profile.sel),ft:myFate()})}catch(e){}g.exitSnap=sc}
   const sn=g.exitSnap,e=fa*fa;c.save();
   for(let i=0;i<200;i+=6){const k=Math.max(0,e*1.4-RN(i*.37)*.4),up=k*(260+RN(i)*420),st=1+k*4,a=Math.max(0,1-k*1.1);if(a<=0)continue;
     c.globalAlpha=a;c.drawImage(sn,i,0,6,220,x+(i-100)*.5,y-102-up-(st-1)*110,3,110*st)}
@@ -3461,7 +3465,7 @@ function fitMeasure(root){   // самый нижний/правый край в
     let clip=false;for(let a=el.parentElement;a&&a!==root;a=a.parentElement){const o=getComputedStyle(a).overflow;if(o!=='visible'){clip=true;break}}
     if(clip)continue;const cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.position==='fixed')continue;
     mb=Math.max(mb,r.bottom);mr=Math.max(mr,r.right)}
-  const wb=root.querySelector('#wBody');if(wb&&wb.offsetParent){const r=wb.getBoundingClientRect(),k=r.height/Math.max(1,wb.clientHeight);mb=Math.max(mb,r.bottom+(wb.scrollHeight-wb.clientHeight)*k)}
+  const wb=root.querySelector('#wBody');if(wb&&wb.offsetParent){const r=wb.getBoundingClientRect(),k=r.height/Math.max(1,wb.clientHeight),ov=wb.scrollHeight-wb.clientHeight;mb=Math.max(mb,r.bottom+ov*k);if(ov>1)mb=Math.max(mb,innerHeight+ov*k+4)}   // содержимое вкладки не влезло в свою область — экран уменьшается, пока не влезет
   return Math.max(mb/innerHeight,mr/innerWidth);
 }
 function fitScreen(){
@@ -3498,58 +3502,56 @@ mkCards(sCardsEl,i=>{S.shop=i;renderShop()});
 $('#pL').onclick=()=>stepOwned(-1);
 $('#pR').onclick=()=>stepOwned(1);
 function abHTML(ch){return '<b>Способность «'+ch.abn+'»</b> <span class="small">(кнопка E или на экране)</span><br>'+ch.abd+(ch.abn2?'<br><b>Способность «'+ch.abn2+'»</b> <span class="small">(кнопка Q или на экране)</span><br>'+ch.abd2:'')+(ch.pas?'<br><span class="pas">'+(ch.n==='Алина'?'✦':'👻')+' '+ch.pas+'</span>':'')}
-function drawCard(el,i,own){const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,56,70);drawChar(c,i,28,64,.85,0,false,false,1,{ms:msOf(i),sk:skinOf(i)})}
+function drawCard(el,i,own){const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,56,70);drawChar(c,i,28,64,.85,0,false,false,1,{ms:msLook(i),sk:skLook(i)})}
 /* уровень персонажа + майлстоуны */
 function msHTML(id,pick){
   const cx=profile.cx[id]||0,lv=cLvl(id),ms=msOf(id),a=Math.pow(lv-1,2)*50,b=Math.pow(lv,2)*50;
   let h='<div class="cl"><b>Уровень персонажа '+lv+'</b> <span class="small">'+(cx-a)+' / '+(b-a)+' XP · растёт, когда играешь за него</span><div class="bar"><i style="width:'+Math.min(100,(cx-a)/(b-a)*100)+'%"></i></div></div><div class="msl">';
   const TT=MSXC(id);
-  for(let m=-1;m<4;m++){const on=ms>=m,sel=pick&&S.prevMs===id&&S.prevMsV===m;
+  for(let m=-1;m<4;m++){const on=ms>=m,sel=false;   // в схеме ничего не выбирается — только видно, что открыто и что даёт
     h+='<div class="ms'+(on?' on':'')+(sel?' pk':'')+'" data-m="'+m+'"><b>'+(m<0?'Обычный':'M'+(m+1))+'</b> <span class="small">'+(m<0?'с начала':(on?'открыт':'нужен уровень персонажа '+(Math.round(Math.sqrt(TT[m]/50))+1)))+'</span><br>'+(m<0?(id===1?'Обычный образ: красная повязка в точках и красная футболка.':'Обычный образ.'):MSD[id][m])+'</div>'}
   return (pick?h.replace(/^<div class="cl">.*?<\/div><\/div>/,''):h)+'</div>'}
-function wireMs(root,id,re){root.querySelectorAll('.ms').forEach(el=>el.onclick=()=>{S.prevMs=id;S.prevMsV=+el.dataset.m;re()})}
 /* ===== гардероб: скины и майлстоуны персонажа ===== */
 S.ward=0;S.wTab='sk';
 function renderWard(){
-  const id=S.ward,ch=CH[id],sk=SKINS[id],owned=profile.skins[id]||[],cur=skinOf(id),pv=(S.skinPrev&&S.skinPrev.id===id)?S.skinPrev.k:null;
+  const id=S.ward,ch=CH[id],sk=SKINS[id],owned=profile.skins[id]||[],cur=skinOf(id),mL=msLook(id),pvo=(S.skinPrev&&S.skinPrev.id===id)?S.skinPrev:null,pv=pvo&&pvo.m===undefined?pvo.k:null,pvm=pvo&&pvo.m!==undefined?pvo.m:null;
   $('#wMoney').textContent='💰 '+profile.money;
   $('#wName').textContent=ch.n;$('#ward .stage').style.setProperty('--cc',ch.color);
   const lv=cLvl(id),cx=profile.cx[id]||0,a=Math.pow(lv-1,2)*50,b=Math.pow(lv,2)*50;
   $('#wLvl').innerHTML='<b>Уровень персонажа '+lv+'</b> <span class="small">'+(cx-a)+' / '+(b-a)+' XP · растёт, когда играешь за него</span><div class="bar"><i style="width:'+Math.min(100,(cx-a)/(b-a)*100)+'%"></i></div>';
   $('#wTabSk').classList.toggle('on',S.wTab==='sk');$('#wTabMs').classList.toggle('on',S.wTab==='ms');
   const box=$('#wBody');
-  if(S.wTab==='ms'){   // майлстоуны — карточки с картинкой, как скины; тап — примерить на сцене и прочитать, что даёт
-    const ms=msOf(id),TT=MSXC(id),sel=(S.prevMs===id)?S.prevMsV:ms;
-    box.innerHTML='<div class="small" style="margin-bottom:4px">Майлстоуны открываются сами на уровнях персонажа 25 / 50 / 75 / 100 и меняют его вид. Тапни, чтобы посмотреть</div><div class="skr msr"></div><div class="msd"></div>';
-    const row=box.querySelector('.skr');
-    for(let m=-1;m<4;m++){
-      const on=ms>=m,el=document.createElement('div'),need=m<0?0:Math.round(Math.sqrt(TT[m]/50))+1;
-      el.className='sk'+(m===ms?' eq':'')+(m===sel&&m!==ms?' pk':'')+(on?'':' lock');
-      el.innerHTML='<canvas width="56" height="70"></canvas><div class="small"><b style="color:#ff6a6a">'+(m<0?'Обычный':'M'+(m+1))+'</b> '+(m<0?'':MSN[id][m])+'</div><div class="pr">'+(m===ms?'✔ сейчас':on?'✓ открыт':'🔒 ур. '+need)+'</div>';
-      const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);drawChar(c,id,28,64,.85,0,false,false,1,{ms:m,sk:cur});
-      el.onclick=()=>{S.prevMs=id;S.prevMsV=m;renderWard()};
-      row.appendChild(el)}
-    box.querySelector('.msd').innerHTML='<b style="color:#ff6a6a">'+(sel<0?'Обычный образ':'M'+(sel+1)+' · '+MSN[id][sel])+'</b><br>'+(sel<0?(id===1?'Обычный образ: красная повязка в точках и красная футболка.':'Обычный образ, без улучшений.'):MSD[id][sel]);
+  if(S.wTab==='ms'){   // блок-схема майлстоунов: что открыто и что даёт; выбрать здесь нельзя — открытый майлстоун надевается как скин во вкладке «Скины»
+    box.innerHTML='<div class="small" style="margin-bottom:4px">Майлстоуны открываются сами на уровнях персонажа и улучшают способности. Открытый майлстоун надевается как скин — во вкладке «Скины»</div>'+msHTML(id,true);
     return;
   }
-  box.innerHTML='<div class="small" style="margin-bottom:4px">Скины: тапни, чтобы примерить. Для покупки нужен уровень персонажа и монеты</div><div class="skr"></div><button id="bSkin" class="gold" style="display:none"></button>';
+  box.innerHTML='<div class="small" style="margin-bottom:4px">Скины: тапни, чтобы примерить. Для покупки нужен уровень персонажа и монеты. Майлстоуны M1–M4 — тоже скины: открываются уровнем персонажа</div><div class="skr"></div><button id="bSkin" class="gold" style="display:none"></button>';
   const row=box.querySelector('.skr');
   sk.forEach((s,k)=>{
     const has=k===0||owned.includes(k),el=document.createElement('div');
-    el.className='sk'+(k===cur?' eq':'')+(k===pv?' pk':'')+(has?'':' lock');
-    el.innerHTML='<canvas width="56" height="70"></canvas><div class="small">'+s.n+'</div><div class="pr">'+(k===cur?'✔ надет':has?'✓ куплен':'💰'+s.price+(s.lv>lv?' · ур.'+s.lv:''))+'</div>';
-    const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);drawChar(c,id,28,64,.85,0,false,false,1,{ms:msOf(id),sk:k});
-    el.onclick=()=>{if(has){profile.skinSel[id]=k;S.skinPrev=null;saveProfile();renderWard()}else{S.skinPrev={id,k};renderWard()}};
+    const on=mL<0&&k===cur;
+    el.className='sk'+(on?' eq':'')+(k===pv?' pk':'')+(has?'':' lock');
+    el.innerHTML='<canvas width="56" height="70"></canvas><div class="small">'+s.n+'</div><div class="pr">'+(on?'✔ надет':has?'✓ куплен':'💰'+s.price+(s.lv>lv?' · ур.'+s.lv:''))+'</div>';
+    const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);drawChar(c,id,28,64,.85,0,false,false,1,{ms:-1,sk:k});
+    el.onclick=()=>{if(has){profile.skinSel[id]=k;profile.msSel[id]=-1;S.skinPrev=null;saveProfile();renderWard()}else{S.skinPrev={id,k};renderWard()}};
     row.appendChild(el)});
+  {const ms=msOf(id),TT=MSXC(id);   // майлстоуны как скины
+    for(let m=0;m<4;m++){const has=ms>=m,on=mL===m,el=document.createElement('div'),need=Math.round(Math.sqrt(TT[m]/50))+1;
+      el.className='sk msk'+(on?' eq':'')+(m===pvm?' pk':'')+(has?'':' lock');
+      el.innerHTML='<canvas width="56" height="70"></canvas><div class="small"><b style="color:#ff6a6a">M'+(m+1)+'</b> '+MSN[id][m]+'</div><div class="pr">'+(on?'✔ надет':has?'✓ открыт':'🔒 ур. '+need)+'</div>';
+      const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);drawChar(c,id,28,64,.85,0,false,false,1,{ms:m,sk:0});
+      el.onclick=()=>{if(has){profile.msSel[id]=m;S.skinPrev=null;saveProfile();renderWard()}else{S.skinPrev={id,m};renderWard()}};
+      row.appendChild(el)}}
   const bt=box.querySelector('#bSkin');
-  if(pv!==null&&pv>0&&!owned.includes(pv)){
+  if(pvm!==null&&msOf(id)<pvm){bt.style.display='';bt.disabled=true;bt.textContent='🔒 M'+(pvm+1)+' «'+MSN[id][pvm]+'» откроется на уровне персонажа '+(Math.round(Math.sqrt(MSXC(id)[pvm]/50))+1)}
+  else if(pv!==null&&pv>0&&!owned.includes(pv)){
     const s=sk[pv],okLv=lv>=s.lv,okM=profile.money>=s.price;
     bt.style.display='';bt.textContent=!okLv?'🔒 Нужен уровень персонажа '+s.lv:!okM?'Не хватает 💰 ('+profile.money+'/'+s.price+')':'Купить скин «'+s.n+'» за 💰'+s.price;
     bt.disabled=!(okLv&&okM);
     bt.onclick=()=>{if(bt.disabled)return;profile.money-=s.price;(profile.skins[id]=profile.skins[id]||[]).push(pv);profile.skinSel[id]=pv;S.skinPrev=null;saveProfile();S.buyFx=performance.now();sfx('buy');renderWard()};
   }
 }
-function stepWard(d){const l=ownedList(),k=Math.max(0,l.indexOf(S.ward));S.ward=l[(k+d+l.length)%l.length];S.skinPrev=null;S.prevMs=null;renderWard()}
+function stepWard(d){const l=ownedList(),k=Math.max(0,l.indexOf(S.ward));S.ward=l[(k+d+l.length)%l.length];S.skinPrev=null;renderWard()}
 function statsHTML(ch){
   const fm=myFate(),hp=fm&32?Math.round(ch.hp*.75):ch.hp,dc=fm&1?Math.max(.8,(ch.dcd||3)-1.2):(ch.dcd||3),spd=ch.speed*(fm&128?1.15:1);   // с учётом карточек судьбы
   const st=[['ЗДОРОВЬЕ',hp,hp/140,fm&32],['СКОРОСТЬ','×'+spd.toFixed(2),(spd-.8)/.5,fm&128],['ПРЫЖОК','×'+ch.jump.toFixed(2),(ch.jump-.8)/.5],['РЫВОК',(+dc.toFixed(1))+' с',1-(dc-2)/3,fm&1]];
@@ -3665,10 +3667,10 @@ $('#bBuy').onclick=()=>{
 };
 $('#sL').onclick=()=>{S.shop=(S.shop+CH.length-1)%CH.length;renderShop()};
 $('#sR').onclick=()=>{S.shop=(S.shop+1)%CH.length;renderShop()};
-$('#bWard').onclick=()=>{S.ward=profile.owned.includes(S.prev)?S.prev:profile.sel;S.skinPrev=null;S.prevMs=null;show('ward');renderWard()};
+$('#bWard').onclick=()=>{S.ward=profile.owned.includes(S.prev)?S.prev:profile.sel;S.skinPrev=null;show('ward');renderWard()};
 $('#wL').onclick=()=>stepWard(-1);$('#wR').onclick=()=>stepWard(1);
-$('#wTabSk').onclick=()=>{S.wTab='sk';renderWard()};$('#wTabMs').onclick=()=>{S.wTab='ms';renderWard()};
-$('#wBack').onclick=()=>{S.skinPrev=null;S.prevMs=null;show('menu');renderMenu()};
+$('#wTabSk').onclick=()=>{S.wTab='sk';renderWard();fitSoon()};$('#wTabMs').onclick=()=>{S.wTab='ms';renderWard();fitSoon()};   // вкладки разной высоты — экран заново подгоняется без прокрутки
+$('#wBack').onclick=()=>{S.skinPrev=null;show('menu');renderMenu()};
 $('#bShop').onclick=()=>{S.shop=profile.owned.includes(S.prev)?CH.findIndex((c,i)=>!profile.owned.includes(i)):S.prev;if(S.shop<0)S.shop=S.prev;show('shop');renderShop()};
 $('#sBack').onclick=()=>{show('menu');renderMenu()};
 $('#bStart').onclick=()=>teleport(enterLobby);
@@ -3684,7 +3686,7 @@ DIFF.forEach((D,i)=>{
   };
   dfEl.appendChild(b);
 });
-const me=()=>({id:uid,name:myName,char:profile.sel,ms:msOf(profile.sel),sk:skinOf(profile.sel),lv:lvlOf(profile.xp),ft:myFate()});
+const me=()=>({id:uid,name:myName,char:profile.sel,ms:msLook(profile.sel),sk:skLook(profile.sel),lv:lvlOf(profile.xp),ft:myFate()});
 
 async function enterLobby(){
   show('lobby');AUD.duck(false);sfx('ding');S.desc=null;S.doorO=1;S.players=[me()];S.isHost=true;S.meta=null;S.rolling=false;S.rollSeen=undefined;$('#modeBox').style.display='none';
@@ -3845,7 +3847,7 @@ function stopLobbyTimers(){clearInterval(lobTimer);lobTimer=null}
 async function pollRoom(){
   if(!S.code||S.busy||(S.screen!=='lobby'&&S.screen!=='game'))return;
   S.busy=true;
-  if(S.screen==='lobby')await api('/api/room/'+S.code+'/set','POST',{id:uid,action:'player',name:myName,char:profile.sel,ms:msOf(profile.sel),sk:skinOf(profile.sel),lv:lvlOf(profile.xp),ft:myFate()});
+  if(S.screen==='lobby')await api('/api/room/'+S.code+'/set','POST',{id:uid,action:'player',name:myName,char:profile.sel,ms:msLook(profile.sel),sk:skLook(profile.sel),lv:lvlOf(profile.xp),ft:myFate()});
   const r=await api('/api/room/'+S.code);
   S.busy=false;
   if(!r){S.offline=true;return}
@@ -4010,7 +4012,7 @@ function drawLobby(ts){
   pl.forEach((p,i)=>{
     const x=480+(i-(pl.length-1)/2)*112,y=488;
     c.fillStyle='rgba(0,0,0,.4)';c.beginPath();c.ellipse(x,y+2,26,7,0,0,7);c.fill();
-    const mine=p.id===uid;drawChar(c,p.char||0,x,y,1.5,t+i,false,false,1,{ms:mine?msOf(profile.sel):(p.ms===undefined?-1:p.ms),sk:mine?skinOf(profile.sel):(p.sk|0),ft:mine?myFate():(p.ft|0)});
+    const mine=p.id===uid;drawChar(c,p.char||0,x,y,1.5,t+i,false,false,1,{ms:mine?msLook(profile.sel):(p.ms===undefined?-1:p.ms),sk:mine?skLook(profile.sel):(p.sk|0),ft:mine?myFate():(p.ft|0)});
     c.fillStyle='#fff';c.font='13px monospace';c.textAlign='center';c.fillText(CH[p.char||0].n,x,y-106);
     drawRankTag(c,x,y-130+Math.sin(t*2+i)*2,mine?lvlOf(profile.xp):(p.lv||1),t);
   });
@@ -4785,7 +4787,7 @@ document.addEventListener('contextmenu',e=>{if(S.screen==='game')e.preventDefaul
 
 function sendState(){
   if(!S.code||!G)return;
-  const b={id:uid,action:'player',name:myName,char:profile.sel,ms:msOf(profile.sel),sk:skinOf(profile.sel),lv:lvlOf(profile.xp),ft:myFate(),x:Math.round(G.px),y:Math.round(G.py),alive:!G.dead,finished:G.fin,hp:Math.max(0,Math.round(G.hp/G.ch.hp*100))};
+  const b={id:uid,action:'player',name:myName,char:profile.sel,ms:msLook(profile.sel),sk:skLook(profile.sel),lv:lvlOf(profile.xp),ft:myFate(),x:Math.round(G.px),y:Math.round(G.py),alive:!G.dead,finished:G.fin,hp:Math.max(0,Math.round(G.hp/G.ch.hp*100))};
   if(G.pz)b.pz=G.pz;
   if(G.kill)b.kill=G.kill;
   api('/api/room/'+S.code+'/set','POST',b);
@@ -5679,7 +5681,7 @@ function drawGame(ts){
   if(g.sils&&g.sils.length)drawSils(c,g,t);
   if(g.decoy){const d=g.decoy,dxs=d.x-g.cam;
     if(dxs>-80&&dxs<W+80){
-      drawChar(c,profile.sel,dxs,d.y,1,t,true,!!d.air&&!d.sl,.5+.15*Math.sin(t*20),{ms:msOf(profile.sel),sk:skinOf(profile.sel),slide:!!d.sl,spin:d.spin||0,vy:d.vy});
+      drawChar(c,profile.sel,dxs,d.y,1,t,true,!!d.air&&!d.sl,.5+.15*Math.sin(t*20),{ms:msLook(profile.sel),sk:skLook(profile.sel),slide:!!d.sl,spin:d.spin||0,vy:d.vy});
       c.fillStyle='#b388ff';c.font='bold 11px monospace';c.textAlign='center';
       for(let i=0;i<4;i++){c.globalAlpha=.4+.4*Math.random();c.fillText(Math.random()<.5?'0':'1',dxs+(Math.random()-.5)*40,d.y-70*Math.random())}
       c.globalAlpha=1;
@@ -5702,7 +5704,7 @@ function drawGame(ts){
     drawChar(c,o.char,x,o.dy,1,t,o.alive&&!o.fin,o.dy<GY-2,isI?.9:(o.alive?.55:.2),Object.assign(ge,{ms:o.ms===undefined?-1:o.ms,sk:o.sk||0,ft:o.ft|0,ftBoost:1.7}));
     c.fillStyle=isI?'#ff6b8a':'rgba(255,255,255,.7)';c.font='12px monospace';c.textAlign='center';c.fillText((isI?'☠ ':'')+o.name,x,o.dy-82);
   });
-  if(g.trail.length){BXFLAT=true;c.globalCompositeOperation='lighter';g.trail.forEach(q=>drawChar(c,profile.sel,q.x-g.cam,q.y,1,t,true,q.y<GY-2,q.l/.28*.5,{dash:true,ms:msOf(profile.sel),sk:skinOf(profile.sel)}));c.globalCompositeOperation='source-over';BXFLAT=false}
+  if(g.trail.length){BXFLAT=true;c.globalCompositeOperation='lighter';g.trail.forEach(q=>drawChar(c,profile.sel,q.x-g.cam,q.y,1,t,true,q.y<GY-2,q.l/.28*.5,{dash:true,ms:msLook(profile.sel),sk:skLook(profile.sel)}));c.globalCompositeOperation='source-over';BXFLAT=false}
   if(!g.fin&&g.py<H){   // тень и световое пятно игрока на полу
     charShadow(c,g,pxs,g.px,g.py,.6);
   }
@@ -5719,7 +5721,7 @@ function drawGame(ts){
     let ddx=pxs,ddy=g.py,dal=g.dead&&!g.fell?.5:1;
     if(fa>0&&g.nan){drawNaNExit(c,g,t,fa,pxs+(g.beaconX-g.px)*Math.min(1,fa*3),g.py);dal=0}   // NaN_Run: свой выход
     else if(fa>0){const ee=fa*fa*(3-2*fa);ddx=pxs+(g.beaconX-g.px)*Math.min(1,fa*3);ddy=g.py-ee*640;dal=1-Math.max(0,(fa-.6)/.4);e.carry=true;e.spin=0}
-    e.ms=msOf(profile.sel);e.sk=skinOf(profile.sel);e.ft=myFate();e.shellDown=g.twinCd>0;e.glide=g.glide;e.frozen=g.frzT>0;e.cramp=g.crampT>0;e.nthK=g.nthFx?Math.min(1,g.nthFx.t/.5):0;drawChar(c,profile.sel,ddx,ddy,1,t,!g.dead&&!g.fin,!g.ground||fa>0,dal,e);drawEyeGlow(c,g,ddx,ddy,t);
+    e.ms=msLook(profile.sel);e.sk=skLook(profile.sel);e.ft=myFate();e.shellDown=g.twinCd>0;e.glide=g.glide;e.frozen=g.frzT>0;e.cramp=g.crampT>0;e.nthK=g.nthFx?Math.min(1,g.nthFx.t/.5):0;drawChar(c,profile.sel,ddx,ddy,1,t,!g.dead&&!g.fin,!g.ground||fa>0,dal,e);drawEyeGlow(c,g,ddx,ddy,t);
     if(fa>0){
       c.globalCompositeOperation='lighter';
       for(let k=0;k<16;k++){const u=(fa*1.3+k*.0625)%1,sxp=ddx+Math.sin(k*5+t*4)*20,syp=ddy+30-u*140;c.globalAlpha=(1-u)*.9*dal;c.fillStyle='#fffbe0';c.fillRect(sxp,syp,2.5,7)}
@@ -5919,8 +5921,8 @@ function drawFateCards(T){
     const P=FCV[f.id]||{s:2,y:206},sc=P.s*LH/226,fy=f.id==='eye'?LH*.5+58*sc:P.y*LH/226,dashOn=f.id==='arm'&&(T%3.4)>2.1;
     c.save();c.translate(LW/2,fy);c.scale(1,.18);const sh=c.createRadialGradient(0,0,0,0,0,60);sh.addColorStop(0,'rgba(0,0,0,.65)');sh.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=sh;c.fillRect(-60,-60,120,120);c.restore();
     const ft=myFate()|f.bit;
-    if(dashOn)drawChar(c,profile.sel,(P.x||130)-20,fy-20,sc*.92,T,true,true,1,{ft,dash:true,ms:msOf(profile.sel),sk:skinOf(profile.sel)});
-    else drawChar(c,profile.sel,P.x||130,fy,sc,T,!!P.run,false,1,{ft,idle:!P.run,ms:msOf(profile.sel),sk:skinOf(profile.sel)});
+    if(dashOn)drawChar(c,profile.sel,(P.x||130)-20,fy-20,sc*.92,T,true,true,1,{ft,dash:true,ms:msLook(profile.sel),sk:skLook(profile.sel)});
+    else drawChar(c,profile.sel,P.x||130,fy,sc,T,!!P.run,false,1,{ft,idle:!P.run,ms:msLook(profile.sel),sk:skLook(profile.sel)});
     c.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<LH;y+=3)c.fillRect(0,y,LW,1);
     if(RN(Math.floor(T*12)+i*9)>.9){c.drawImage(cn,0,0,pw,ph*.3,(RN(T)-.5)*16,LH*.1+RN(T*3)*LH*.6,LW,LH*.3)}
   });
@@ -5936,7 +5938,7 @@ function startDeath(g,type){
   const fx={type,t:0,x:g.px,y:Math.min(g.py,GY),wx:g.wallX,parts:null,snap:null,dg:0};
   if(type!=='fell'){
     const sc=document.createElement('canvas');sc.width=200;sc.height=220;const x=sc.getContext('2d');
-    try{drawChar(x,profile.sel,100,204,2,performance.now()/1000,false,false,1,{hurt:true,ms:msOf(profile.sel),sk:skinOf(profile.sel),ft:myFate()})}catch(e){}
+    try{drawChar(x,profile.sel,100,204,2,performance.now()/1000,false,false,1,{hurt:true,ms:msLook(profile.sel),sk:skLook(profile.sel),ft:myFate()})}catch(e){}
     fx.snap=sc;
   }
   g.deathFx=fx;g.near=Math.min(g.near||0,.3);g.shake=Math.max(g.shake,type==='slain'?.5:.4);   // экран успокаивается, чтобы смерть было видно
@@ -5988,7 +5990,7 @@ function drawDeath(c,g,t){
     c.restore();return;
   }
   const pose=(ox,oy,rot,lift,ko,al,vy)=>{c.save();c.globalAlpha=al;c.translate(sx+ox,y+oy-lift);c.rotate(rot);
-    drawChar(c,profile.sel,0,0,1,t,false,ko<.5,1,{hurt:true,ko,vy,ms:msOf(profile.sel),sk:skinOf(profile.sel),ft:myFate()});c.restore()};
+    drawChar(c,profile.sel,0,0,1,t,false,ko<.5,1,{hurt:true,ko,vy,ms:msLook(profile.sel),sk:skLook(profile.sel),ft:myFate()});c.restore()};
   const eat=(ox,oy,rot,lift,k)=>{if(k<=0||FXLOW)return;c.save();c.translate(sx+ox,y+oy-lift);c.rotate(rot);   // красные пиксели коррупции ползут по телу
     for(let i=0;i<Math.round(6+k*26);i++){const r=RN(i*2.7+Math.floor(t*8));c.globalAlpha=Math.min(1,k*1.4)*(.5+.5*r);c.fillStyle=r>.6?'#ff2a3a':r>.3?'#5a0016':'#14001c';c.fillRect(-14+RN(i*1.3)*28,-92+RN(i*3.1)*94,3+r*6,3+r*5)}
     c.restore()};
@@ -6081,7 +6083,7 @@ function showResult(r){
   const ttl=g.isImp?(win?'ТЫ ПОГЛОТИЛ ВСЕХ':'ОНИ СБЕЖАЛИ'):win?'ТЫ СБЕЖАЛ':g.slain?'ТЕБЯ УБИЛ ИМПОСТЕР':(g.fell?'ТЫ УПАЛ В ПУСТОТУ':'ДАННЫЕ УНИЧТОЖЕНЫ');
   $('#oTitle').textContent=ttl;$('#oTitle').dataset.t=ttl;
   $('#oTag').textContent=v==='win'?'✔ ВЫХОД НАЙДЕН':v==='imp'?'☠ КОРРУПЦИЯ ПОБЕДИЛА':g.isImp?'✖ ОНИ УШЛИ К СВЕТУ':g.slain?'✖ УДАР ИМПОСТЕРА':g.fell?'✖ ПАДЕНИЕ В ПУСТОТУ':'✖ ПОГЛОЩЁН КОРРУПЦИЕЙ';
-  S.ov={v,sub:g.slain?'slain':g.fell?'fell':'corrupt',id:sid,ms:msOf(sid),sk:skinOf(sid),t0:performance.now(),parts:[]};
+  S.ov={v,sub:g.slain?'slain':g.fell?'fell':'corrupt',id:sid,ms:msLook(sid),sk:skLook(sid),t0:performance.now(),parts:[]};
   $('#oSub').textContent=(g.L.n+' · '+g.L.D.n+' · '+MODES[g.mode]).toUpperCase();
   const card=(l,v)=>'<div class="os"><small>'+l+'</small><b>'+v+'</b></div>';
   $('#oStat').innerHTML=
@@ -6212,7 +6214,7 @@ function drawStage(c,el,id,ts,owned){
     if(S.screen==='menu'){c.font='bold 12px monospace';c.textAlign='center';for(let i=0;i<9;i++){const u=(t*.35+i*.113)%1;c.globalAlpha=(1-u)*.8;c.fillStyle=col;c.fillText((i+Math.floor(t*2))%2?'1':'0',60+((i*37)%200)+Math.sin(t+i)*8,290-u*230)}c.globalAlpha=1}
   }
   let fx=0;if(S.buyFx&&owned&&S.screen==='shop'&&performance.now()-S.buyFx<1400){fx=1-(performance.now()-S.buyFx)/1400}
-  drawChar(c,id,160,282,3.7,t,false,false,owned?1:.5,{idle:true,scared:id===1,ready:id===2,ms:(S.screen==='ward'&&id===S.prevMs)?S.prevMsV:msOf(id),sk:(S.screen==='ward'&&S.skinPrev&&S.skinPrev.id===id)?S.skinPrev.k:skinOf(id)});
+  drawChar(c,id,160,282,3.7,t,false,false,owned?1:.5,{idle:true,scared:id===1,ready:id===2,ms:(S.screen==='ward'&&S.skinPrev&&S.skinPrev.id===id)?(S.skinPrev.m===undefined?-1:S.skinPrev.m):msLook(id),sk:(S.screen==='ward'&&S.skinPrev&&S.skinPrev.id===id)?(S.skinPrev.m===undefined?S.skinPrev.k:0):skLook(id)});
   if(fx>0){c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,230,140,'+fx+')';c.lineWidth=4;c.beginPath();c.arc(160,200,40+(1-fx)*130,0,7);c.stroke();c.globalCompositeOperation='source-over'}
   if(!owned){c.fillStyle='#fff';c.font='bold 40px monospace';c.textAlign='center';c.fillText('🔒',160,150)}
 }

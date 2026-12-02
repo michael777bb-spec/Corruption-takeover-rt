@@ -207,6 +207,7 @@ export default {
             cx: {},
             skins: {},
             skinSel: {},
+            msSel: {}, // надетый майлстоун-скин персонажа: -1 обычный скин, 0..3 — M1..M4
             // Take Your Fate: выбранные карточки (навсегда) и сколько окон уже пройдено
             fate: [...new Set((Array.isArray(b.profile.fate) ? b.profile.fate : []).filter((f) => FATE_IDS.includes(f)))].slice(0, 8),
             fateT: clampInt(b.profile.fateT, 0, 8),
@@ -215,6 +216,7 @@ export default {
             profile.cx[i] = clampInt((b.profile.cx || {})[i], 0, 1e9);
             profile.skins[i] = [...new Set(((b.profile.skins || {})[i] || []).filter((k) => Number.isInteger(k) && k >= 1 && k <= 9))];
             profile.skinSel[i] = clampInt((b.profile.skinSel || {})[i], 0, 9);
+            { const v = (b.profile.msSel || {})[i]; if (Number.isInteger(v) && v >= -1 && v <= 3) profile.msSel[i] = v; }
           }
           await env.KV.put(`user:${id}`, JSON.stringify(profile));
           return json({ ok: true });
