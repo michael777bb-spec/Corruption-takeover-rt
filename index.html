@@ -161,6 +161,8 @@ body.ingame,body.inover{overflow:hidden}
   word-break:break-word}
 #oSub{color:var(--neon,#39ff88);font-size:clamp(13px,2.4vw,20px);letter-spacing:.25em;opacity:.85;margin-bottom:22px}
 .ostats{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;text-align:left}
+#over .ostats.two{grid-template-columns:repeat(2,1fr)!important;max-width:560px!important}
+#over .os small.osm{margin-top:2px;font-size:12px!important;letter-spacing:.04em!important;color:#ffe08a;text-transform:none}
 .os{border:1px solid color-mix(in srgb,var(--neon,#39ff88) 50%,#000);border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.03)}
 .os small{display:block;color:var(--dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .os b{font-size:20px;color:#fff}
@@ -4874,7 +4876,7 @@ function update(dt){
     // --- коррупция ---
     g.endF=Math.max(0,Math.min(1,((g.px-g.st0)/(g.stB-g.st0)-.55)/.45));   // приближаемся к концу: коррупция ускоряется и охватывает карту
     if(g.endF>.03&&!g.endWarn){g.endWarn=true;toast(g,'ДАТА-КОРРУПЦИЯ ОХВАТЫВАЕТ КАРТУ!','#ff3b6b');g.shake=.8;sfx('engulf')}
-    const wf=.95*(g.nanK||1)*(g.ringAir?1.35:1)*(g.decoy?.3:1)*(g.wallSlowT>0?.35:1)*(g.wallFrzT>0?0:1)*(g.fm&8?1+.1*g.sev:1)*(g.mWall||1);   // копия отвлекает, ЭМИ замедляет; панцирь — коррупция быстрее (сильнее с каждой карточкой)
+    const wf=.95*(g.nanK||1)*(g.ringAir?1.15:1)*(g.decoy?.3:1)*(g.wallSlowT>0?.35:1)*(g.wallFrzT>0?0:1)*(g.fm&8?1+.1*g.sev:1)*(g.mWall||1);   // копия отвлекает, ЭМИ замедляет; панцирь — коррупция быстрее (сильнее с каждой карточкой)
     g.wallX=Math.min(g.wallX+(L.sp*1.1+Math.min(g.t*2.8,L.sp*L.chase*1.4)+g.endF*L.sp*(.12+L.chase*.6))*dt*wf,g.wallMax);   // коррупция замедлена на 20%
     const gap=g.px-g.wallX;
     g.near=Math.max(0,Math.min(1,1-(gap-30)/(ch.stealth?250:300)));
@@ -6086,11 +6088,11 @@ function showResult(r){
   S.ov={v,sub:g.slain?'slain':g.fell?'fell':'corrupt',id:sid,ms:msLook(sid),sk:skLook(sid),t0:performance.now(),parts:[]};
   $('#oSub').textContent=(g.L.n+' · '+g.L.D.n+' · '+MODES[g.mode]).toUpperCase();
   const card=(l,v)=>'<div class="os"><small>'+l+'</small><b>'+v+'</b></div>';
-  $('#oStat').innerHTML=
-    card('Время',fmtT(g.t))+card('Дистанция',Math.floor(dist/100)+' / '+Math.floor(g.total/100)+' м')+
-    card('Опыт','+'+xp+' XP')+card('Монеты','+'+money+' 💰')+
-    card('За время','+'+xpTime)+card(win&&!g.isImp?'За скорость':'За дистанцию','+'+(win&&!g.isImp?xpSpeed:(win?0:xpWin)))+
-    (win?card(g.isImp?'За победу':'За побег','+'+xpWin):'')+(g.isImp?card('Убито',g.kills):'')+card('Побегов',(profile.wins||0));
+  // итоги — только два бонуса: за побег (вместе с опытом за время и монетами) и за скорость; у импостера — за победу и убитых
+  $('#oStat').classList.add('two');
+  $('#oStat').innerHTML=g.isImp
+    ?card('За победу','+'+(xpWin+xpTime)+' XP').replace('</b></div>','</b><small class="osm">+'+money+' 💰</small></div>')+card('Убито',g.kills)
+    :card('За побег','+'+(xpWin+xpTime)+' XP').replace('</b></div>','</b><small class="osm">+'+money+' 💰</small></div>')+card('За скорость','+'+xpSpeed+' XP');
   const l0=lvlOf(before.xp),l1=lvlOf(profile.xp),a=xpFor(l1),b=xpFor(l1+1);
   let nextTxt='';
   const nx=CH.findIndex((c,i)=>!profile.owned.includes(i));
