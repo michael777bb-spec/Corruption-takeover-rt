@@ -150,7 +150,7 @@ body.port #bJump{right:14px;bottom:24px;width:120px;height:120px}
 body.port #bAbil{right:146px;bottom:146px;width:76px;height:76px}
 body.port #bAbil2{right:50px;bottom:160px;width:66px;height:66px}
 body.port #hint{display:none}
-#hint{position:absolute;left:0;right:0;bottom:62px;text-align:center;font-size:12px;color:rgba(255,255,255,.55);pointer-events:none}
+#hint{position:absolute;left:0;right:0;bottom:62px;text-align:center;font-size:11px;line-height:1.45;color:rgba(255,255,255,.62);pointer-events:none;background:rgba(6,8,14,.42);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:4px 10px;box-sizing:border-box}
 @media (hover:none){#hint{display:none}}
 body.ingame,body.inover{overflow:hidden}
 
@@ -4850,6 +4850,9 @@ function gameLayout(){   // экран телефона: в горизонтал
   CAMX=W<=960?Math.round(260*W/960):Math.round(260+(W-960)*.4);
   HS=Math.max(1,Math.min(1.8,11.5/(13*cw/W)));   // текст HUD не мельче ~11 px на экране
   HRM=PORT?0:Math.max(0,60/(cw/W*HS)-14);   // полоски способностей не залезают под кнопку звука
+  {const hn=$('#hint');if(hn){if(PORT)hn.style.cssText='';else{   // подсказка по клавишам — наверху под полосой пути, между левой колонкой и полоской способности
+    const k0=Math.min(vw/W,vh/H),ox=(vw-W*k0)/2,oy=(vh-H*k0)/2,k=k0*HS,hw=W/HS,l=244,r=hw-230-14-HRM-12;
+    hn.style.cssText='top:'+Math.round(oy+36*k)+'px;left:'+Math.round(ox+l*k)+'px;width:'+Math.max(160,Math.round((r-l)*k))+'px;right:auto;bottom:auto'}}}
 }
 function fitRS(){
   gameLayout();
