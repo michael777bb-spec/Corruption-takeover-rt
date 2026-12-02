@@ -4008,6 +4008,7 @@ function startGame(diff,seed,mode,imp){
    if(fm&128)ch.speed*=1.15;   // Runaway Legs
    const r0=mb(seed*7+13);G.fr=r0;G.beamT=(12+r0()*10)/sev;G.silT=(6+r0()*5)/sev;G.frzT=0;G.frzN=(16+r0()*10)/sev;G.gustN=(14+r0()*10)/sev;
    G.col=(fm&128)?{x:-1e9,sp:L.sp*.9,n:0,last:-99,msgT:0,deb:[],snapX:-1e9,slabX:-1e9,R:150*Math.sqrt(sev)}:null;G.glT=0;G.glareCd=4;G.twinCd=0;G.sils=[];G.beam=null;G.gust=null;G.revived=false;G.jHeld=false;G.glide=false;G.crampT=0;G.crampN=14+r0()*10}
+  G.hints=lvlOf(profile.xp)<30?makeHints():[];   // ранги F–B: мини-подсказки управления в мире
   G.dark=mode===3?1:0;G.grav=1;G.jm=1;G.mSp=1;G.mWall=1;G.jx=2;
   if(mode===3)G.bo={next:5,fl:0,bx:0,seed:0,R:mb(seed*13+7)};
   if(mode===5)G.chaos={next:6,ev:null,t:0,dur:1,last:-1,fx:0,R:mb(seed*31+5)};
@@ -4941,6 +4942,39 @@ function drawPizza(c,x,y,rot){
   c.restore();
 }
 
+/* ===== мини-подсказки на рангах F–B: крупные надписи в мире («SPACE TO / JUMP»), под устройство — клавиши или кнопки на экране ===== */
+const HINT_FONT='"Arial Black",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const HINT_STY={
+  grey:{o:'#1d1e23',o2:null,f0:'#868a96',f1:'#5c6069',tf:'#7a7e8a',gl:null},
+  gold:{o:'#ffd21a',o2:'#fff6b0',f0:'#ffffff',f1:'#fff4b8',tf:'#ffffff',gl:'rgba(255,214,40,.75)'},
+  red:{o:'#e01a2a',o2:'#ff6a74',f0:'#ffffff',f1:'#ffd6da',tf:'#ffffff',gl:'rgba(255,40,60,.6)'}};
+function makeHints(){
+  const touch=matchMedia('(hover:none) and (pointer:coarse)').matches;
+  const L=touch
+    ?[['TAP ⬆ TO','JUMP','gold'],['TAP ⬆ TWICE TO','DOUBLE JUMP','grey'],['TAP ⬇ TO','SLIDE','grey'],['TAP ⚡ TO','DASH','gold'],['⬇ THEN ⬆ TO','LAUNCH','red'],['TAP ✦ TO USE','ABILITY','gold']]
+    :[['SPACE TO','JUMP','gold'],['SPACE ×2 TO','DOUBLE JUMP','grey'],['S TO','SLIDE','grey'],['SHIFT TO','DASH','gold'],['SLIDE, THEN SPACE TO','LAUNCH','red'],['E TO USE','ABILITY','gold']];
+  return L.map((q,i)=>({x:1300+i*760,top:q[0],big:q[1],s:q[2],t0:null}));
+}
+function drawHints(c,g,t){
+  if(!g.hints||!g.hints.length)return;
+  for(const h of g.hints){
+    const x=h.x-g.cam;if(x<-420||x>W+320)continue;
+    if(h.t0==null&&x<W-40&&g.t>2.6)h.t0=g.t;if(h.t0==null)continue;   // появляются, когда название карты уже погасло
+    const a=Math.min(1,(g.t-h.t0)/.42),k=a<1?(1-Math.pow(1-a,3))*(1+.22*Math.sin(a*Math.PI)):1;   // выскакивает с пружинкой
+    const st=HINT_STY[h.s];c.save();c.translate(x,GY-196+Math.sin(t*1.5+h.x*.01)*3);c.rotate(-.055);c.transform(1,0,-.14,1,0,0);c.scale(k,k);
+    c.textAlign='center';c.textBaseline='alphabetic';c.lineJoin='round';c.miterLimit=2;
+    let fs=66;c.font='900 '+fs+'px '+HINT_FONT;const bw=c.measureText(h.big).width;if(bw>Math.min(380,W*.62)){fs*=Math.min(380,W*.62)/bw;c.font='900 '+fs+'px '+HINT_FONT}
+    const ts=Math.max(15,fs*.34),ty=-fs*.8;
+    const draw=(txt,y,size,fill)=>{c.font='900 '+size+'px '+HINT_FONT;
+      if(st.gl){c.shadowColor=st.gl;c.shadowBlur=size*.35}
+      if(st.o2){const og=c.createLinearGradient(0,y-size,0,y+size*.15);og.addColorStop(0,st.o2);og.addColorStop(1,st.o);c.strokeStyle=og}else c.strokeStyle=st.o;
+      c.lineWidth=size*.3;c.strokeText(txt,0,y);c.shadowBlur=0;
+      c.fillStyle=fill;c.fillText(txt,0,y)};
+    const fg=c.createLinearGradient(0,-fs*.78,0,0);fg.addColorStop(0,st.f0);fg.addColorStop(1,st.f1);
+    draw(h.big,0,fs,fg);draw(h.top,ty,ts,st.tf);
+    c.restore();
+  }
+}
 /* ===== режимы БЛЭКАУТ · ФОРСАЖ · ХАОС ===== */
 const CHAOS=[
   {id:'heavy',n:'ТЯЖЁЛАЯ ГРАВИТАЦИЯ',col:'#9fb3c8',d:6},
@@ -5115,6 +5149,7 @@ function drawGame(ts){
   if(dk>0){const z=1+dk*.07;c.translate(pxs,GY-40);c.scale(z,z);c.translate(-pxs,-(GY-40))}
   drawBG(c,g,t);
   drawAtmos(c,g,t);
+  drawHints(c,g,t);
   if(g.col)drawColVoid(c,g,t);
   const colClip=g.col&&g.col.x>-1e8&&g.col.x-g.cam>-80;
   if(colClip){const fs=g.col.x-g.cam;c.save();c.beginPath();c.moveTo(W+80,-80);for(let y=-80;y<=H+80;y+=12)c.lineTo(fs+colJag(g.col,y,t),y);c.lineTo(W+80,H+80);c.closePath();c.clip()}
