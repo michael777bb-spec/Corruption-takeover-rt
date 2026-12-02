@@ -389,6 +389,8 @@ button.tile{padding:clamp(9px,1.8dvh,13px) 14px}
 .lp .small::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,70,90,.5),transparent)}
 .lp #lNet,.lp #lHostNote{letter-spacing:normal;text-transform:none;color:#8d99b5!important}
 .lp #lNet::after{display:none}
+#bCopy{display:flex;align-items:center;justify-content:center;gap:8px}
+#bCopy .shIco{width:18px;height:18px;flex:none;margin-top:-2px}
 .lp .code{font-size:26px!important;text-align:center;padding:6px 8px;border-radius:10px;background:rgba(8,10,18,.8);border:1px dashed rgba(255,213,79,.55);color:#ffd54f;text-shadow:0 0 16px rgba(255,200,60,.55);letter-spacing:.3em}
 .lp button{border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
 .lp button:hover{background:rgba(255,40,60,.22);border-color:#ff3b52}
@@ -795,7 +797,7 @@ button{transition:filter .15s,background .15s,border-color .15s}
     <button id="bBack">← Меню</button>
     <div class="small">Код комнаты</div>
     <div class="code" id="lCode">----</div>
-    <button id="bCopy">📋 Ссылка</button>
+    <button id="bCopy"><svg class="shIco" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Поделиться</button>
     <div class="jrow"><input id="joinIn" placeholder="Код друга" maxlength="4" style="text-transform:uppercase"><button id="bJoin">Войти</button></div>
     <div class="small" id="lNet"></div>
   </div>
@@ -3298,10 +3300,15 @@ async function joinRoom(code){
   }else{$('#lNet').textContent='Комната не найдена или заполнена';}
 }
 $('#bJoin').onclick=()=>joinRoom($('#joinIn').value);
+// «Поделиться»: системное окно «Поделиться» (iOS, Android, Windows, macOS); где его нет — ссылка копируется
 $('#bCopy').onclick=async()=>{
   if(!S.code)return;
-  const u=location.origin+location.pathname+'?room='+S.code;
-  try{await navigator.clipboard.writeText(u);$('#lNet').textContent='Ссылка скопирована'}catch(e){$('#lNet').textContent=u}
+  const u=location.origin+location.pathname+'?room='+S.code,data={title:'Corruption Takeover',text:'Заходи ко мне в комнату '+S.code+' в Corruption Takeover!',url:u};
+  if(navigator.share&&(!navigator.canShare||navigator.canShare(data))){
+    try{await navigator.share(data);$('#lNet').textContent='Приглашение отправлено';return}
+    catch(e){if(e&&e.name==='AbortError')return}   // игрок закрыл окно — ничего не делаем
+  }
+  try{await navigator.clipboard.writeText(u);$('#lNet').textContent='Ссылка скопирована — отправь её другу'}catch(e){$('#lNet').textContent=u}
 };
 $('#bBack').onclick=()=>{
   stopLobbyTimers();
