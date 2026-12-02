@@ -1457,7 +1457,8 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   const ph=t*(fast?22:14-5*low),sw=Math.sin(ph);
   const bob=rn?-Math.abs(sw)*2.5*(1-.35*low)+Math.sin(t*9)*1.3*low:e.ready?Math.abs(Math.sin(t*3.2))*-1.8+1.4:e.idle?Math.sin(t*1.8)*-.9:Math.sin(t*(3+low*6))*-(1+low);
   let aB,aF,lB,lF;
-  if(e.slide){aB=1.0;aF=-1.9;lB=.15;lF=.4}
+  if(e.ko!==undefined){const k=e.ko;aB=.25+k*.75+Math.sin(t*14)*.25*(1-k);aF=-.35-k*1.0-Math.sin(t*13+1)*.25*(1-k);lB=.15+k*.25;lF=-.2-k*.2}   // смерть: в полёте руки болтаются, лёжа — раскинуты
+  else if(e.slide){aB=1.0;aF=-1.9;lB=.15;lF=.4}
   else if(e.carry){aB=.35+Math.sin(t*5)*.1;aF=-2.95;lB=.3+Math.sin(t*6)*.15;lF=-.15+Math.sin(t*6+1)*.12}
   else if(fast){if(FT&1){aB=.45;aF=-2.62+Math.sin(t*40)*.03;lB=.75+Math.sin(t*30)*.08;lF=.45}else{aB=1.55;aF=1.55;lB=1.1;lF=.8}}
   else if(air){const k=Math.max(0,Math.min(1,((e.vy||0)+250)/500)),fl=Math.sin(t*17);   // взлёт: рука тянется вверх, нога поджата → падение: руки в стороны для равновесия, ноги вниз
@@ -3686,7 +3687,7 @@ DIFF.forEach((D,i)=>{
 const me=()=>({id:uid,name:myName,char:profile.sel,ms:msOf(profile.sel),sk:skinOf(profile.sel),lv:lvlOf(profile.xp),ft:myFate()});
 
 async function enterLobby(){
-  show('lobby');AUD.duck(false);sfx('ding');S.desc=null;S.doorO=1;S.players=[me()];S.isHost=true;S.meta=null;
+  show('lobby');AUD.duck(false);sfx('ding');S.desc=null;S.doorO=1;S.players=[me()];S.isHost=true;S.meta=null;S.rolling=false;S.rollSeen=undefined;$('#modeBox').style.display='none';
   const urlRoom=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
   if(S.code){await pollRoom()}
   else if(urlRoom){await joinRoom(urlRoom)}
@@ -3776,28 +3777,36 @@ function drawModeArt(cv,m,t){
 $('#bGo').onclick=()=>{
   if(!S.isHost||S.desc||S.rolling)return;
   const np=S.players.length,pool=[0,1,4,5];if(np>=2)pool.push(3);if(np>=3&&np<=4)pool.push(2);pool.sort((a,b)=>a-b);   // ИМПОСТЕР — 3–4 игрока, СВЯЗКА — 2–4
-  const pick=pool[Math.floor(Math.random()*pool.length)];
+  const pick=pool[Math.floor(Math.random()*pool.length)],id=Math.floor(Math.random()*2e9)+1;
+  S.rollSeen=id;
+  if(S.code)api('/api/room/'+S.code+'/set','POST',{id:uid,action:'meta',roll:{id,pick,pool}});   // рулетку видят все в комнате
+  showRoulette(pool,pick,true);
+};
+// окно выбора режима: у хоста по окончании запускает забег, у остальных — та же анимация и тот же результат, забег придёт от хоста
+function showRoulette(pool,pick,host){
+  if(S.rolling||S.desc)return;
   const box=$('#mcards');box.innerHTML='';
   for(const m of [0,1,2,3,4,5]){
     const d=document.createElement('div');d.className='mc'+(pool.includes(m)?'':' off');d.style.setProperty('--mc',MCARD[m][3]);
     d.innerHTML='<i class="mn">0'+(m+1)+'</i><canvas></canvas><div class="mt"><span>'+MCARD[m][0]+'</span><small>'+MCARD[m][1]+'</small><div class="mch">'+MCARD[m][2].map(q=>'<b>'+q+'</b>').join('')+'</div></div>';
     box.appendChild(d);drawModeArt(d.querySelector('canvas'),m);
   }
-  {const t0=performance.now(),anim=()=>{if($('#modeBox').style.display==='none')return;[...box.children].forEach((d,m)=>{if(d.classList.contains('hl')||d.classList.contains('win'))drawModeArt(d.querySelector('canvas'),m,2.3+(performance.now()-t0)/1000)});requestAnimationFrame(anim)};requestAnimationFrame(anim)}   // подсвеченная карточка оживает
+  {const t0=performance.now(),anim=()=>{if($('#modeBox').style.display==='none')return;[...box.children].forEach((d,m)=>{if(d.classList.contains('hl')||d.classList.contains('win'))drawModeArt(d.querySelector('canvas'),m,2.3+(performance.now()-t0)/1000)});requestAnimationFrame(anim)};requestAnimationFrame(anim)}
   const cards=[...box.children];
   $('#mImpS').textContent=[pool.includes(2)?'':'«ИМПОСТЕР» — для 3–4 игроков',pool.includes(3)?'':'«СВЯЗКА» — для 2–4 игроков'].filter(Boolean).join(' · ');
-  $('#mTitle').textContent='Выбираем режим…';
+  $('#mTitle').textContent=host?'Выбираем режим…':'Хост крутит рулетку…';
   $('#modeBox').style.display='flex';S.rolling=true;fitSoon();
   let i=0,delay=80;const steps=pool.length*4+pool.indexOf(pick);
   const tick=()=>{
+    if(!S.rolling)return;
     cards.forEach(k=>k.classList.remove('hl'));
     if(i>=steps){cards[pick].classList.add('win');sfx('win'+pick,0);$('#mTitle').textContent='Режим: '+MODES[pick];
-      setTimeout(()=>{$('#modeBox').style.display='none';S.rolling=false;startRun(pick)},1500);return}
+      setTimeout(()=>{$('#modeBox').style.display='none';S.rolling=false;if(host)startRun(pick)},1500);return}
     cards[pool[i%pool.length]].classList.add('hl');AUD.tick(i/steps);
     i++;delay+=i>steps-8?42:4;setTimeout(tick,delay);
   };
   tick();
-};
+}
 function startRun(mode){
   if(!S.isHost||S.desc)return;
   if(mode===2&&(S.players.length<3||S.players.length>4))mode=0;
@@ -3852,7 +3861,11 @@ function applyRoom(r){
     S.isHost=amHost;
     if(!amHost)S.diff=r.meta.level;
     renderLobby();
+    {const rl=r.meta.roll;if(rl&&rl.id){if(S.rollSeen===undefined)S.rollSeen=rl.id;   // зашёл в комнату — старую рулетку не показываем
+      else if(rl.id!==S.rollSeen){S.rollSeen=rl.id;if(!amHost&&r.meta.state==='lobby'&&Array.isArray(rl.pool)&&rl.pool.includes(rl.pick))showRoulette(rl.pool,rl.pick,false)}}
+      else if(S.rollSeen===undefined)S.rollSeen=0}
     if(r.meta.state==='playing'&&r.meta.seed!==S.lastSeed&&!S.desc){
+      if(S.rolling&&!amHost){S.rolling=false;$('#modeBox').style.display='none'}   // забег от хоста уже начался — окно закрываем
       S.lastSeed=r.meta.seed;S.diff=r.meta.level;S.mode=r.meta.mode|0;S.imp=r.meta.imp||'';startDescent(r.meta.seed);
     }
   }else if(S.screen==='game'&&G){
@@ -4071,6 +4084,14 @@ function updateFlee(g,dt){
   for(const n of g.fl){
     if(n.st==='gone'||n.st==='held')continue;
     if(n.st==='dissolve'){n.t+=dt;if(n.t>.7)n.st='gone';continue}
+    if(n.st==='ko'){n.t+=dt;   // кувыркается, ложится; через ~0,5 с коррупция тащит его к себе
+      if(!n.lay){n.kvy+=1700*dt;n.x+=n.kvx*dt;n.y+=n.kvy*dt;n.rot+=n.vr*dt;
+        if(n.y>=GY&&n.kvy>0){n.y=GY;if(n.bn<2&&n.kvy>200){n.kvy*=-.35;n.kvx*=.55;n.vr*=.6;n.bn++}else{n.lay=n.t;n.rot=-1.57;n.kvx*=.3}}}
+      else{if(n.t-n.lay>.5){n.kvx-=650*dt;n.x+=n.kvx*dt;   // тащит по земле к коррупции
+        if(Math.random()<dt*20)g.particles.push({x:n.x+(Math.random()-.5)*40,y:GY-10-Math.random()*20,vx:-120-Math.random()*160,vy:-40-Math.random()*60,l:.6,l0:.6,col:Math.random()<.5?'#ff2a2a':'#ff8a9a',s:10+Math.random()*5,gr:0,txt:Math.random()<.5?'0':'1'})}
+        else n.x+=n.kvx*dt*Math.max(0,1-(n.t-n.lay)*4)}
+      if(n.x<g.wallX+20||n.t>2.6)npcDissolve(g,n,true);
+      continue}
     if(n.st==='fly'){
       n.t+=dt;const u=Math.min(1,n.t/(n.dur||.7));
       n.x=n.fx+(n.tx-n.fx)*u;n.y=n.fy+(GY-20-n.fy)*u*u-Math.sin(u*3.14)*110;n.rot=(n.rot||0)-dt*22;
@@ -4093,11 +4114,6 @@ function updateFlee(g,dt){
     if(n.y>H+60){n.st='gone';continue}
     if(n.x<g.wallX+20){npcDissolve(g,n)}
   }
-  if(g.debris&&g.debris.length){for(const d of g.debris){d.t+=dt;d.vy+=1500*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.rot+=d.vr*dt;
-      if(d.y>GY-d.h/2&&d.vy>0){d.y=GY-d.h/2;d.vy*=-.35;d.vx*=.6;d.vr*=.6}
-      if(d.t>.35)d.vx-=900*dt;   // коррупция утягивает обломки к себе
-      if(d.x<g.wallX+10||d.t>2.2){d.gone=1;for(let i=0;i<6;i++)g.particles.push({x:d.x,y:d.y,vx:-160-Math.random()*200,vy:(Math.random()-.5)*140,l:.6,l0:.6,col:Math.random()<.5?'#ff2a2a':'#ff6a7a',s:11+Math.random()*5,gr:0,txt:Math.random()<.5?'0':'1'})}}
-    g.debris=g.debris.filter(d=>!d.gone)}
   if(g.thrArm>0){
     g.thrArm-=dt;
     if(!g.thr)for(const n of g.fl){if(n.st!=='run'&&n.st!=='cower'&&n.st!=='idle')continue;const d=n.x-g.px;if(d>-80&&d<170){startThrow(g,n);break}}
@@ -4120,11 +4136,11 @@ function drawFlee(c,g,t){
     if(n.st==='gone')continue;
     const x=n.x-g.cam;if(x<-120||x>W+120)continue;
     let al=1;if(n.st==='dissolve')al=1-n.t/.7;
+    if(n.st==='ko'&&n.lay&&n.t-n.lay>.35){const wx=Math.max(-40,g.wallX-g.cam),k=Math.min(1,(n.t-n.lay-.35)/.3);c.save();c.lineCap='round';   // щупальце коррупции хватает лежащего NPC за ногу
+      for(const [lw,col] of[[8,'rgba(20,0,6,.85)'],[5,'rgba(150,0,30,.95)'],[2,'rgba(255,60,90,.95)']]){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(wx,GY-30);c.quadraticCurveTo((wx+x)/2,GY-60+Math.sin(t*6)*8,wx+(x-52-wx)*k,GY-9);c.stroke()}c.restore()}
     if(n.st!=='fly'&&n.st!=='held')charShadow(c,g,x,n.x,n.y,.45*al);
     drawNoob(c,x,n.y,t+n.ph,n,al,Math.max(0,Math.min(1,1-(n.x-g.wallX-160)/380)));   // чем ближе коррупция — тем сильнее паника
   }
-  for(const d of g.debris||[]){const x=d.x-g.cam;if(x<-60||x>W+60)continue;c.save();c.translate(x,d.y);c.rotate(d.rot);c.fillStyle=d.col;c.beginPath();c.roundRect(-d.w/2,-d.h/2,d.w,d.h,d.w>18?5:2);c.fill();shadeBox(c,-d.w/2,-d.h/2,d.w,d.h);
-    const r=Math.min(1,d.t/.8);if(r>0){c.globalCompositeOperation='source-atop';c.globalAlpha=r*.75;c.fillStyle='#ff1030';c.fillRect(-d.w/2,-d.h/2,d.w,d.h)}c.restore()}   // обломки NPC краснеют
   if(g.thr&&!g.thr.rel){ // рука игрока держит NPC за голову
     const n=g.thr.n,px=g.px-g.cam;
     const hx=n.x-g.cam+Math.sin(n.rot||0)*28,hy=n.y-35-Math.cos(n.rot||0)*28;   // голова NPC (с учётом поворота) — в руке игрока
@@ -4135,9 +4151,10 @@ function drawFlee(c,g,t){
 function drawNoob(c,x,y,t,n,al,panic){
   // безликий нубик (R6): бег с наклоном и отмашкой рук, оглядывается на коррупцию, в панике машет руками над головой;
   // в воздухе — поджатые ноги и руки вверх, на слайде — руки для равновесия; в руке игрока — болтает ногами; в полёте — раскинут и крутится
-  const st=n.st,run=st==='run'||st==='idle',held=st==='held',fly=st==='fly',air=run&&!!n.air&&!n.sl,P=panic||0;
+  const st=n.st,ko=st==='ko',run=st==='run'||st==='idle',held=st==='held',fly=st==='fly'||(ko&&!n.lay),air=run&&!!n.air&&!n.sl,P=panic||0;
   c.save();c.translate(x,y);c.globalAlpha=al;
-  if(fly||held){c.translate(0,-35);c.rotate(n.rot||0);c.translate(0,35)}
+  if(ko&&n.lay){c.translate(0,-11);c.rotate(-1.57)}   // лежит на спине
+  else if(fly||held){c.translate(0,-35);c.rotate(n.rot||0);c.translate(0,35)}
   if(n.spin>0){c.translate(0,-35);c.rotate(-n.spin*6.283);c.translate(0,35)}   // сальто при комбо-запуске
   const slid=!!n.sl&&!fly&&!held;if(slid){c.translate(0,-6);c.rotate(-1.25);c.translate(0,6)}   // едет на слайде
   else if(run&&!air){c.rotate(.11+P*.05)}   // бежит, наклонившись вперёд
@@ -4149,6 +4166,7 @@ function drawNoob(c,x,y,t,n,al,panic){
   let lB,lF,aB,aF;
   if(held){lB=Math.sin(t*22)*.6;lF=-Math.sin(t*22)*.6;aB=2.6+Math.sin(t*18)*.3;aF=-2.6-Math.sin(t*18+1)*.3}   // болтает ногами, руки вверх
   else if(fly){lB=.7;lF=-.7;aB=2.2;aF=-2.2}   // раскинут
+  else if(ko){lB=.25;lF=-.3;aB=1.1+Math.sin(t*3)*.05;aF=-1.5}   // без сознания: руки раскинуты
   else if(slid){lB=.12;lF=.32;aB=1.2;aF=-1.9+Math.sin(t*5)*.1}
   else if(air){const v=(n.vy||0)>0;lB=v?.35:.75;lF=v?-.35:-1.05;aB=2.4+Math.sin(t*16)*.25;aF=-2.4-Math.sin(t*16+.8)*.25}   // прыжок: ноги поджаты, руки вверх
   else if(run){lB=sw*.85;lF=-sw*.85;aB=-sw*1.15;aF=sw*1.15;
@@ -4162,6 +4180,7 @@ function drawNoob(c,x,y,t,n,al,panic){
   const look=run&&!slid&&(((t+n.ph)%2.2)<.42||P>.6),hx=look?-2.2:.6,hb=run&&!slid?Math.sin(ph*2)*.8:Math.sin(t*1.8)*.6;
   rr(-10+hx,-74+bob+hb,20,22,6,HEAD);
   c.fillStyle='rgba(255,255,255,.35)';c.fillRect(look?-8+hx:-1+hx,-72+bob+hb,6,3);
+  if(ko&&n.lay&&!BXFLAT){const k=Math.min(1,(n.t-n.lay)/1.2);for(let i=0;i<Math.round(4+k*14);i++){const r=RN(i*2.1+Math.floor(t*8));c.globalAlpha=al*k*(.5+.5*r);c.fillStyle=r>.6?'#ff2a3a':'#5a0016';c.fillRect(-12+RN(i*1.7)*24,-72+RN(i*3.3)*72,3+r*5,3+r*4)}c.globalAlpha=al}   // коррупция ползёт по лежащему
   if(P>.35&&run&&!BXFLAT){const u=(t*1.8)%1;c.globalAlpha=al*(1-u);c.fillStyle='#bfe8ff';c.beginPath();c.ellipse(-9-u*10,-72+bob-u*4+u*u*14,1.5,2.4,.4,0,7);c.fill();c.globalAlpha=al}   // капли пота
   c.restore();
 }
@@ -4600,12 +4619,9 @@ function supportP(g,x,py){
   for(const p of g.plats){if(p.gone>0)continue;if(x>=p.x0+p.ox-6&&x<=p.x1+p.ox+6)test(p)}
   return best;
 }
-function npcShatter(g,n){   // NPC врезается в коррупцию: стоп-кадр, вспышка, блоки (голова, торс, руки, ноги) разлетаются, и коррупция их утягивает
-  n.st='gone';g.hitStop=.09;g.shake=Math.max(g.shake,.45);g.flash=Math.max(g.flash,.15);sfx('glitch',0);
-  g.debris=g.debris||[];
-  for(const [w,h,cx,cy,col] of[[20,22,0,-63,'#dcdde2'],[26,28,0,-38,'#74767b'],[9,26,-15,-37,'#c8c9ce'],[9,26,15,-37,'#c8c9ce'],[11,26,-6,-13,'#c8c9ce'],[11,26,6,-13,'#c8c9ce']])
-    g.debris.push({x:n.x+cx,y:n.y+cy,w,h,col,vx:(cx*9)+(Math.random()-.5)*260-60,vy:-260-Math.random()*360,rot:0,vr:(Math.random()-.5)*16,t:0});
-  for(let i=0;i<22;i++)g.particles.push({x:n.x+(Math.random()-.5)*30,y:n.y-10-Math.random()*70,vx:-120-Math.random()*300,vy:(Math.random()-.5)*200,l:.8,l0:.8,col:Math.random()<.5?'#ff2a2a':'#ffffff',s:12+Math.random()*6,gr:0,txt:Math.random()<.5?'0':'1'});
+function npcShatter(g,n){   // NPC врезается в землю: стоп-кадр, вспышка, его кувыркает по земле, он остаётся лежать — коррупция утаскивает его к себе и растворяет
+  n.st='ko';n.t=0;n.kvx=-260-Math.random()*120;n.kvy=-300;n.vr=-14;n.lay=0;n.bn=0;g.hitStop=.09;g.shake=Math.max(g.shake,.45);g.flash=Math.max(g.flash,.15);sfx('glitch',0);
+  for(let i=0;i<14;i++)g.particles.push({x:n.x+(Math.random()-.5)*30,y:GY-6,vx:(Math.random()-.5)*300,vy:-80-Math.random()*200,l:.6,l0:.6,col:'rgba(190,190,200,.7)',s:5+Math.random()*5,gr:600});   // пыль
 }
 function npcDissolve(g,n,quiet){
   n.st='dissolve';n.t=0;
@@ -4856,7 +4872,7 @@ function update(dt){
     // --- коррупция ---
     g.endF=Math.max(0,Math.min(1,((g.px-g.st0)/(g.stB-g.st0)-.55)/.45));   // приближаемся к концу: коррупция ускоряется и охватывает карту
     if(g.endF>.03&&!g.endWarn){g.endWarn=true;toast(g,'ДАТА-КОРРУПЦИЯ ОХВАТЫВАЕТ КАРТУ!','#ff3b6b');g.shake=.8;sfx('engulf')}
-    const wf=.95*(g.nanK||1)*(g.decoy?.3:1)*(g.wallSlowT>0?.35:1)*(g.wallFrzT>0?0:1)*(g.fm&8?1+.1*g.sev:1)*(g.mWall||1);   // копия отвлекает, ЭМИ замедляет; панцирь — коррупция быстрее (сильнее с каждой карточкой)
+    const wf=.95*(g.nanK||1)*(g.ringAir?1.35:1)*(g.decoy?.3:1)*(g.wallSlowT>0?.35:1)*(g.wallFrzT>0?0:1)*(g.fm&8?1+.1*g.sev:1)*(g.mWall||1);   // копия отвлекает, ЭМИ замедляет; панцирь — коррупция быстрее (сильнее с каждой карточкой)
     g.wallX=Math.min(g.wallX+(L.sp*1.1+Math.min(g.t*2.8,L.sp*L.chase*1.4)+g.endF*L.sp*(.12+L.chase*.6))*dt*wf,g.wallMax);   // коррупция замедлена на 20%
     const gap=g.px-g.wallX;
     g.near=Math.max(0,Math.min(1,1-(gap-30)/(ch.stealth?250:300)));
@@ -5914,7 +5930,7 @@ function drawFateCards(T){
    corrupt — щупальца коррупции хватают, тело глитчит и рассыпается в 0/1, которые утягивает в коррупцию;
    slain — стоп-кадр, удар меча наискосок, тело разлетается на блоки (как R6); hp — подкашиваются ноги, по телу трещины, распадается на блоки;
    fell — из пустоты снизу бьёт фонтан красных цифр. */
-const R6P=[{x0:-40,y0:-72,x1:-23,y1:-8},{x0:-23,y0:-50,x1:-11,y1:-17},{x0:-12,y0:-24,x1:0,y1:3},{x0:0,y0:-24,x1:12,y1:3},{x0:-12,y0:-50,x1:12,y1:-23},{x0:-16,y0:-102,x1:16,y1:-49},{x0:11,y0:-50,x1:23,y1:-17}];   // сзади, рука, ноги, торс, голова, рука
+/* (распад на блоки убран: тело падает целым) */
 function startDeath(g,type){
   if(g.deathFx||g.isImp)return;
   const fx={type,t:0,x:g.px,y:Math.min(g.py,GY),wx:g.wallX,parts:null,snap:null,dg:0};
@@ -5922,8 +5938,6 @@ function startDeath(g,type){
     const sc=document.createElement('canvas');sc.width=200;sc.height=220;const x=sc.getContext('2d');
     try{drawChar(x,profile.sel,100,204,2,performance.now()/1000,false,false,1,{hurt:true,ms:msOf(profile.sel),sk:skinOf(profile.sel),ft:myFate()})}catch(e){}
     fx.snap=sc;
-    fx.parts=R6P.map((q,i)=>{const cx=(q.x0+q.x1)/2,cy=(q.y0+q.y1)/2,sl=type==='slain',hp=type==='hp';
-      return {q,cx,cy,ox:0,oy:0,rot:0,vx:(cx*(sl?11:5)+(sl?-60:40))+(Math.random()-.5)*(sl?220:90),vy:(sl?-380:-160)-Math.random()*(sl?320:140)+(i===5?-60:0),vr:(Math.random()-.5)*(sl?14:7),gone:0}});
   }
   g.deathFx=fx;g.near=Math.min(g.near||0,.3);g.shake=Math.max(g.shake,type==='slain'?.5:.4);   // экран успокаивается, чтобы смерть было видно
 g.flash=type==='slain'?.35:.2;
@@ -5933,13 +5947,20 @@ function deathTick(g,dt){
   const fx=g.deathFx;fx.t+=dt;
   g.particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.gr*dt;p.l-=dt});g.particles=g.particles.filter(p=>p.l>0);
   g.shake=Math.max(0,g.shake-dt);g.flash=Math.max(0,g.flash-dt);
-  const T=fx.t,brk=fx.type==='slain'?.13:fx.type==='hp'?.5:9;
-  if(fx.parts&&T>=brk){
-    for(const p of fx.parts){if(p.gone)continue;
-      p.vy+=1500*dt;p.ox+=p.vx*dt;p.oy+=p.vy*dt;p.rot+=p.vr*dt;
-      const wy=fx.y+p.cy+p.oy;if(wy>GY-6&&p.vy>0){p.oy=GY-6-fx.y-p.cy;p.vy*=-.32;p.vx*=.55;p.vr*=.5}   // блоки падают и подпрыгивают на земле
-      if(T>brk+.75&&Math.random()<dt*6){const px=fx.x+p.cx+p.ox,py=fx.y+p.cy+p.oy;   // блоки распадаются на красные цифры
-        g.particles.push({x:px+(Math.random()-.5)*14,y:py,vx:-40-Math.random()*90,vy:-60-Math.random()*90,l:.8,l0:.8,col:Math.random()<.5?'#ff2a2a':'#ff6a7a',s:11+Math.random()*5,gr:-30,txt:Math.random()<.5?'0':'1'})}}
+  const T=fx.t;
+  if(fx.type==='slain'||fx.type==='hp'){   // тело целиком: отлетает / подкашивается, падает, бьётся о землю и лежит
+    const b=fx.b||(fx.b={ox:0,oy:0,vx:-150,vy:-380,rot:0,land:0,bounce:0});
+    if(fx.type==='hp'){   // ХП кончилось: шатается, падает на колени, валится лицом вниз
+      if(T<.55){const u=T/.55;b.rot=Math.sin(u*9)*.06*(1-u)+.22*u*u;b.oy=u*u*10}
+      else if(!b.land){const u=Math.min(1,(T-.55)/.32);b.rot=.22+(1.57-.22)*u*u;b.oy=10*(1-u);b.ox=u*8;
+        if(u>=1){b.land=T;g.shake=Math.max(g.shake,.3);for(let i=0;i<14;i++)g.particles.push({x:fx.x+40+(Math.random()-.5)*70,y:GY-4,vx:(Math.random()-.5)*260,vy:-60-Math.random()*160,l:.6,l0:.6,col:'rgba(190,190,200,.7)',s:5+Math.random()*5,gr:500})}}}
+    const go=fx.type==='slain'&&T>.12;
+    if(go&&!b.land){b.vy+=1700*dt;b.ox+=b.vx*dt;b.oy+=b.vy*dt;
+      const tr=fx.type==='slain'?-1.57:1.57,sp=fx.type==='slain'?5.2:3.6;b.rot+=(tr-b.rot)*Math.min(1,dt*sp);
+      if(fx.y+b.oy>=GY&&b.vy>0){b.oy=GY-fx.y;if(b.bounce<1&&Math.abs(b.vy)>220){b.vy*=-.28;b.vx*=.5;b.bounce++}else{b.land=T;b.rot=tr}
+        g.shake=Math.max(g.shake,.28);for(let i=0;i<14;i++)g.particles.push({x:fx.x+b.ox+(fx.type==='slain'?-30:30)+(Math.random()-.5)*60,y:GY-4,vx:(Math.random()-.5)*260,vy:-60-Math.random()*160,l:.6,l0:.6,col:'rgba(190,190,200,.7)',s:5+Math.random()*5,gr:500})}}   // пыль при ударе о землю
+    if(b.land&&T>b.land+.35&&Math.random()<dt*14){const px=fx.x+b.ox+(fx.type==='slain'?-36:36)*Math.random();   // коррупция съедает тело — вверх летят красные 0/1
+      g.particles.push({x:px,y:GY-8-Math.random()*16,vx:-30-Math.random()*60,vy:-70-Math.random()*90,l:.9,l0:.9,col:Math.random()<.5?'#ff2a2a':'#ff8a9a',s:10+Math.random()*5,gr:-40,txt:Math.random()<.5?'0':'1'})}
   }
   if(fx.type==='corrupt'&&T>.45&&T<1.5){const u=(T-.45)/1.05,ex=fx.x-40*u*u;   // кромка распада — цифры утягивает в коррупцию
     for(let i=0;i<3;i++)g.particles.push({x:ex-24+u*48+(Math.random()-.5)*10,y:fx.y-6-Math.random()*90,vx:-260-Math.random()*320,vy:(Math.random()-.5)*80,l:.7,l0:.7,col:Math.random()<.6?'#ff2a2a':'#ffb0b8',s:10+Math.random()*6,gr:0,txt:Math.random()<.5?'0':'1'})}
@@ -5966,24 +5987,26 @@ function drawDeath(c,g,t){
     if(gl>0&&!FXLOW){c.globalCompositeOperation='lighter';c.globalAlpha=.35*gl*(1-ed);c.drawImage(sn,-100*S2+3,-204*S2,200*S2,220*S2)}
     c.restore();return;
   }
-  if(fx.type==='slain'){   // стоп-кадр + удар наискосок
-    if(T<.13){whole(0,0,0,1,1);c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.6;c.fillStyle='#fff';c.fillRect(sx-30,y-95,60,95);c.restore()}
+  const pose=(ox,oy,rot,lift,ko,al,vy)=>{c.save();c.globalAlpha=al;c.translate(sx+ox,y+oy-lift);c.rotate(rot);
+    drawChar(c,profile.sel,0,0,1,t,false,ko<.5,1,{hurt:true,ko,vy,ms:msOf(profile.sel),sk:skinOf(profile.sel),ft:myFate()});c.restore()};
+  const eat=(ox,oy,rot,lift,k)=>{if(k<=0||FXLOW)return;c.save();c.translate(sx+ox,y+oy-lift);c.rotate(rot);   // красные пиксели коррупции ползут по телу
+    for(let i=0;i<Math.round(6+k*26);i++){const r=RN(i*2.7+Math.floor(t*8));c.globalAlpha=Math.min(1,k*1.4)*(.5+.5*r);c.fillStyle=r>.6?'#ff2a3a':r>.3?'#5a0016':'#14001c';c.fillRect(-14+RN(i*1.3)*28,-92+RN(i*3.1)*94,3+r*6,3+r*5)}
+    c.restore()};
+  const b=fx.b||{ox:0,oy:0,rot:0,land:0,vy:0};
+  if(fx.type==='slain'){   // стоп-кадр, удар меча наискосок, тело отбрасывает назад — падает на спину
+    if(T<.12){pose(0,0,0,0,0,1,0);c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.55;c.fillStyle='#fff';c.fillRect(sx-28,y-96,56,96);c.restore()}
     if(T<.35){const k=Math.min(1,T/.08),a=1-Math.max(0,(T-.12)/.23);c.save();c.globalAlpha=a;c.lineCap='round';
       c.strokeStyle='rgba(255,40,70,.9)';c.lineWidth=10*a+2;c.beginPath();c.moveTo(sx-46,y-92);c.lineTo(sx-46+92*k,y-92+86*k);c.stroke();
       c.strokeStyle='#fff';c.lineWidth=3*a+1;c.beginPath();c.moveTo(sx-46,y-92);c.lineTo(sx-46+92*k,y-92+86*k);c.stroke();c.restore()}
-    if(T<.13)return;
+    if(T<.12)return;
   }
-  if(fx.type==='hp'&&T<.5){   // подкашиваются ноги, по телу бегут красные трещины
-    const u=T/.5,e=u*u;whole(0,0,.28*e,1-.16*e,1);
-    c.save();c.translate(sx,y);c.rotate(.28*e);c.scale(1,1-.16*e);c.strokeStyle='rgba(255,40,70,'+(.9*u).toFixed(3)+')';c.lineWidth=1.6;if(!FXLOW){c.shadowColor='#ff2a3a';c.shadowBlur=8}
-    c.beginPath();c.moveTo(-2,-80);c.lineTo(3,-66*u-10);c.lineTo(-4,-52*u);c.lineTo(5,-36*u);c.moveTo(3,-60*u);c.lineTo(10,-50*u);c.stroke();c.restore();return}
-  // блоки R6 разлетаются
-  const fade=Math.max(0,1-Math.max(0,T-1.15)/.6);
-  for(const p of fx.parts){const q=p.q,w=q.x1-q.x0,h=q.y1-q.y0;
-    c.save();c.globalAlpha=fade;c.translate(sx+p.cx+p.ox,y+p.cy+p.oy);c.rotate(p.rot);
-    c.drawImage(sn,100+q.x0*2,204+q.y0*2,w*2,h*2,-w/2,-h/2,w,h);
-    if(!FXLOW&&T>.6){c.globalCompositeOperation='source-atop';c.globalAlpha=fade*Math.min(.7,(T-.6)*1.2);c.fillStyle='#ff1030';c.fillRect(-w/2,-h/2,w,h)}   // блоки краснеют — их поглощает коррупция
-    c.restore()}
+  const lying=b.land?Math.min(1,(T-b.land)/.15):0,ko=fx.type==='hp'&&T<.55?0:Math.max(.35,lying),lift=Math.abs(Math.sin(b.rot))*12;
+  const rot=b.rot,oy=b.oy;
+  const eatK=b.land?Math.max(0,(T-b.land-.3)/1.1):0,al=1-Math.max(0,(T-1.45)/.5);
+  pose(b.ox,oy,rot,lift,fx.type==='hp'&&T<.55?undefined:(fx.type==='hp'&&!b.land?.15:ko),al,b.vy||0);
+  if(fx.type==='hp'&&T<.55){c.save();c.translate(sx,y+oy);c.rotate(rot);c.strokeStyle='rgba(255,40,70,'+(.9*T/.55).toFixed(3)+')';c.lineWidth=1.6;if(!FXLOW){c.shadowColor='#ff2a3a';c.shadowBlur=8}
+    c.beginPath();c.moveTo(-2,-80);c.lineTo(3,-60);c.lineTo(-4,-46);c.lineTo(5,-32);c.moveTo(3,-60);c.lineTo(10,-52);c.stroke();c.restore()}
+  eat(b.ox,oy,rot,lift,eatK*al);
 }
 function passBeacon(g,b){   // проход сквозь маяк: прошлый этап полностью поглощается коррупцией, начинается следующий
   b.passed=true;b.pt=g.t;g.stage++;const nb=g.beacons[g.stage],sg=g.segs[g.stage];
