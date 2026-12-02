@@ -2407,7 +2407,101 @@ function newObstacle(c,th,o,x,t){
     return;
   }
 }
+/* ===== висящее препятствие (тип 3): под ним только слайдом, над ним не перепрыгнуть — подвес уходит в небо. Вид под карту, по 2 варианта (floor(x/97)%2):
+   Город — вертикальная вывеска «АПТЕКА» на тросах / кусок эстакады на арматуре; Руины — табло аттракциона с лампочками / секция горок на цепях;
+   Здание — вентиляционный короб / подвесной экран с красным глитчем. Низ — красная светящаяся кромка, перед ним голограмма «СЛАЙД».
+   Влетел в воздухе (или дашем) — разлетается на куски. ===== */
+const HANG_PB=GY-44,HANG_PT=GY-250;
+function hangTop(c,th,o,x,t){   // подвес до неба (при разрушении обрывается и падает)
+  const v=Math.floor(o.x/97)%2,w=o.w,pt=HANG_PT;c.save();c.lineCap='round';
+  if(th==='city'&&v===1){   // гнутая ржавая арматура
+    c.strokeStyle='#7a4a2a';c.lineWidth=3;for(const [dx,b] of[[12,-6],[w/2,5],[w-12,-4]]){c.beginPath();c.moveTo(x+dx,pt+4);c.lineTo(x+dx+b*.4,pt-40);c.quadraticCurveTo(x+dx+b,pt-120,x+dx+b*.3,-20);c.stroke()}
+    c.strokeStyle='rgba(30,14,6,.6)';c.lineWidth=1;for(const dx of[12,w/2,w-12]){c.beginPath();c.moveTo(x+dx+1,pt);c.lineTo(x+dx+1,pt-38);c.stroke()}
+  }else if(th==='ruins'||th!=='city'&&th!=='bldg'){   // цепи
+    c.lineWidth=2.5;c.strokeStyle=th==='ruins'?'#3d3156':'#4a4844';
+    for(const cx of[x+14,x+w-14]){let i=0;for(let y=pt-2;y>-24;y-=10,i++){c.beginPath();if(i%2)c.ellipse(cx,y-5,3.2,6,0,0,7);else{c.moveTo(cx,y);c.lineTo(cx,y-10)}c.stroke()}}
+  }else{   // стальные тросы (Город — вывеска, Здание)
+    c.strokeStyle=th==='bldg'?'#2a2326':'#1c1c1e';c.lineWidth=2;for(const dx of[10,w-10]){c.beginPath();c.moveTo(x+dx,pt);c.lineTo(x+dx+(dx<w/2?6:-6),-20);c.stroke()}
+    if(th==='bldg'&&v===0){c.save();c.shadowColor='#ff2a4a';c.shadowBlur=8;c.strokeStyle='rgba(255,40,70,'+(.5+.3*Math.sin(t*4+o.x)).toFixed(3)+')';c.lineWidth=3;   // жила коррупции ползёт вверх по тросу
+      c.beginPath();c.moveTo(x+w-10,pt);for(let y=pt;y>-20;y-=18)c.lineTo(x+w-10+(y-pt)/(-pt-20)*-6+Math.sin(y*.09+t*2)*3,y);c.stroke();c.restore()}
+  }
+  c.restore();
+}
+function hangObstacle(c,th,o,x,t,lite){
+  const v=Math.floor(o.x/97)%2,w=o.w,id=Math.floor(o.x/97),pb=HANG_PB,pt=HANG_PT,h=pb-pt,cx=x+w/2;
+  if(!lite)hangTop(c,th,o,x,t);
+  if(th==='city'&&v===0){   // вертикальная вывеска «АПТЕКА» с крестом, неон наполовину мёртвый
+    rb(c,x-2,pt-4,w+4,h+4,3,'#2a2c2e');rb(c,x+3,pt+1,w-6,h-6,2,'#14211a');
+    c.fillStyle='#1c1c1e';c.fillRect(x-6,pt-8,w+12,6);
+    const f=flick(id,t);c.save();c.textAlign='center';c.textBaseline='middle';
+    const cyc=pt+20;c.fillStyle=f>.5?'#3dff8a':'#235a38';c.fillRect(cx-4,cyc-12,8,24);c.fillRect(cx-12,cyc-4,24,8);if(f>.5)glow(c,cx,cyc,34,'#3dff8a',.45);
+    c.font='bold 25px monospace';const L='АПТЕКА';
+    for(let i=0;i<6;i++){const ly=pt+50+i*26.5,on=((i*5+id)%7!==0)&&(i!==3||Math.sin(t*9+id)>-.2);
+      c.fillStyle=on?'#5dffa0':'#1f4a30';if(on){c.shadowColor='#3dff8a';c.shadowBlur=10}c.fillText(L[i],cx,ly);c.shadowBlur=0}
+    c.restore();
+    c.fillStyle='rgba(120,70,40,.45)';c.fillRect(x+6,pt+30,2,60);c.fillRect(x+w-10,pt+110,2,70);   // ржавые потёки
+  }else if(th==='city'){   // кусок обрушенной эстакады: бетон, полоса асфальта с разметкой, граффити, трещины
+    c.fillStyle='#77736b';c.beginPath();c.moveTo(x-3,pt+6);c.lineTo(x+14,pt-4);c.lineTo(x+30,pt+5);c.lineTo(x+48,pt-6);c.lineTo(x+w+3,pt+4);c.lineTo(x+w+2,pb);c.lineTo(x-2,pb);c.closePath();c.fill();
+    c.fillStyle='#5e5a53';c.fillRect(x+w-14,pt+4,16,h-4);
+    c.fillStyle='#2e2e30';c.fillRect(x-2,pt+6,15,h-6);c.fillStyle='#e8e2c8';for(let y=pt+18;y<pb-14;y+=30)c.fillRect(x+4,y,3,16);   // асфальт и разметка
+    c.strokeStyle='#ff5fa8';c.lineWidth=3;c.beginPath();c.moveTo(x+20,pt+120);c.quadraticCurveTo(x+34,pt+96,x+44,pt+126);c.quadraticCurveTo(x+54,pt+150,x+62,pt+118);c.stroke();   // граффити
+    c.strokeStyle='#4fd8ff';c.lineWidth=2.5;c.beginPath();c.arc(x+38,pt+62,10,0,7);c.moveTo(x+52,pt+52);c.lineTo(x+60,pt+72);c.lineTo(x+66,pt+52);c.stroke();
+    c.strokeStyle='#3b3833';c.lineWidth=1.5;c.beginPath();c.moveTo(x+24,pt+20);c.lineTo(x+34,pt+44);c.lineTo(x+28,pt+70);c.moveTo(x+50,pt+160);c.lineTo(x+40,pt+182);c.stroke();
+    c.strokeStyle='#7a4a2a';c.lineWidth=2;for(const dx of[20,40,58]){c.beginPath();c.moveTo(x+dx,pb);c.lineTo(x+dx+(dx%3)-1,pb+5);c.stroke()}
+  }else if(th==='ruins'&&v===0){   // табло аттракциона: лампочки бегут по краю, звёзды и полосы
+    rb(c,x-2,pt-2,w+4,h+2,7,'#3a2d55');rb(c,x+5,pt+5,w-10,h-12,5,'#251b3a');
+    c.save();c.beginPath();c.rect(x+5,pt+5,w-10,h-12);c.clip();c.globalAlpha=.35;for(let k=-2;k<10;k++){c.fillStyle=k%2?'#ff5fa8':'#7bd8ff';c.beginPath();c.moveTo(x,pt+k*34);c.lineTo(x+w,pt+k*34-30);c.lineTo(x+w,pt+k*34-14);c.lineTo(x,pt+k*34+16);c.fill()}c.restore();
+    const star=(sx,sy,r,col)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<10;i++){const a=i*.628-1.571,rr=i%2?r*.45:r;c.lineTo(sx+Math.cos(a)*rr,sy+Math.sin(a)*rr)}c.closePath();c.fill()};
+    star(cx,pt+52,15,'#ffd27a');star(cx-10,pt+108,9,'#ff5fa8');star(cx+12,pt+140,11,'#7bd8ff');star(cx-4,pt+178,8,'#ffd27a');
+    const per=2*(w+h),n=26,ch=Math.floor(t*7);
+    for(let i=0;i<n;i++){let d=i/n*per,bx,by;if(d<w){bx=x+d;by=pt}else if((d-=w)<h){bx=x+w;by=pt+d}else if((d-=h)<w){bx=x+w-d;by=pb}else{bx=x;by=pb-(d-w)}
+      const on=(i+ch)%3===0&&RN(i+id)>.15,col=i%2?'#ff5fa8':'#ffd27a';c.fillStyle=on?col:'#4d4166';c.beginPath();c.arc(bx,Math.min(by,pb-4),3.2,0,7);c.fill();if(on&&!lite)glow(c,bx,by,12,col,.5)}
+  }else if(th==='ruins'){   // секция американских горок: две балки, раскосы, розовая неоновая трубка
+    c.strokeStyle='#3d3156';c.lineWidth=4;for(let y=pt+6;y<pb-20;y+=34){c.beginPath();c.moveTo(x+10,y);c.lineTo(x+w-10,y+34);c.moveTo(x+w-10,y);c.lineTo(x+10,y+34);c.stroke()}
+    c.fillStyle='#2a1f40';for(let y=pt+6;y<pb;y+=34)c.fillRect(x+6,y-2,w-12,5);
+    rb(c,x,pt-4,12,h+4,2,'#6d5d8c');rb(c,x+w-12,pt-4,12,h+4,2,'#6d5d8c');c.fillStyle='#54456f';c.fillRect(x+8,pt-4,4,h+4);c.fillRect(x+w-4,pt-4,4,h+4);
+    c.fillStyle='#1a1428';for(let y=pt+6;y<pb;y+=34){c.beginPath();c.arc(x+6,y,2,0,7);c.arc(x+w-6,y,2,0,7);c.fill()}
+    const f=flick(id+3,t);c.save();c.strokeStyle=f>.5?'#ff7ab8':'#6a2f52';c.lineWidth=3;if(f>.5){c.shadowColor='#ff5fa8';c.shadowBlur=12}c.beginPath();c.moveTo(x+w-6,pt+10);c.lineTo(x+w-6,pb-30);c.stroke();c.restore();
+    rb(c,x-4,pb-12,w+8,12,2,'#2a1f40');
+  }else if(v===0){   // Здание: вентиляционный короб, жилы коррупции, искры из оборванного края
+    const gr=c.createLinearGradient(x,0,x+w,0);gr.addColorStop(0,'#4a4e55');gr.addColorStop(.4,'#8a8f98');gr.addColorStop(1,'#43474e');rb(c,x,pt,w,h,2,gr);
+    c.fillStyle='#3a3d43';for(let y=pt+4;y<pb;y+=42){c.fillRect(x-3,y,w+6,6);c.fillStyle='#22252a';for(const xx of[x+4,x+w-4]){c.beginPath();c.arc(xx,y+3,1.6,0,7);c.fill()}c.fillStyle='#3a3d43'}
+    c.fillStyle='#1d1f23';c.fillRect(x+14,pt+92,w-28,46);c.fillStyle='#6b7078';for(let k=0;k<6;k++)c.fillRect(x+14,pt+95+k*7.5,w-28,3);   // решётка
+    c.save();c.shadowColor='#ff2a4a';c.shadowBlur=8;c.strokeStyle='rgba(255,40,70,'+(.55+.35*Math.sin(t*4+id)).toFixed(3)+')';c.lineWidth=2.5;
+    c.beginPath();c.moveTo(x+w-10,pt);c.lineTo(x+w-16,pt+40);c.lineTo(x+w-8,pt+80);c.lineTo(x+w-20,pt+150);c.lineTo(x+w-12,pb-10);c.moveTo(x+w-16,pt+40);c.lineTo(x+20,pt+66);c.stroke();c.restore();
+    c.fillStyle='#0b0c0e';c.beginPath();c.ellipse(cx,pb-3,w/2-2,5,0,0,7);c.fill();   // оборванный низ
+    if(!lite&&Math.sin(t*7+id)>.2)sparks(c,x+12+RN(Math.floor(t*8))*(w-24),pb,t,id,5,'#ffd27a');
+  }else{   // Здание: подвесной экран с красным глитчем и трещиной на стекле
+    rb(c,x-3,pt,w+6,h,4,'#101012');c.fillStyle='#1c060a';c.fillRect(x+3,pt+6,w-6,h-14);
+    c.save();c.beginPath();c.rect(x+3,pt+6,w-6,h-14);c.clip();c.font='bold 11px monospace';c.textAlign='left';
+    for(let r=0;r<18;r++){const y=pt+16+r*11+((t*30)%11);let sx='';for(let k=0;k<7;k++)sx+=RN(r*7+k+Math.floor(t*6))>.5?'1':'0';c.fillStyle=RN(r+Math.floor(t*4))>.8?'#ffb0b8':'#ff2a4a';c.globalAlpha=.55+.35*RN(r+id);c.fillText(sx,x+7,y)}
+    c.globalAlpha=1;if(RN(Math.floor(t*12)+id)>.7){c.fillStyle='rgba(255,60,90,.55)';c.fillRect(x+3,pt+20+RN(Math.floor(t*12))*(h-40),w-6,6)}
+    c.fillStyle='rgba(0,0,0,.25)';for(let y=pt+6;y<pb;y+=3)c.fillRect(x+3,y,w-6,1);c.restore();
+    c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=1;c.beginPath();c.moveTo(x+18,pt+40);c.lineTo(x+30,pt+70);c.lineTo(x+22,pt+96);c.moveTo(x+30,pt+70);c.lineTo(x+52,pt+82);c.stroke();
+    c.fillStyle='#2a2a2e';c.fillRect(x+w/2-12,pt-6,24,7);
+  }
+  // общая метка: красная светящаяся кромка снизу — «под ней проскользни»
+  const pu=.55+.35*Math.sin(t*6+id);c.fillStyle='rgba(255,42,74,'+pu.toFixed(3)+')';c.fillRect(x+1,pb-1,w-2,3);
+  if(!lite){glow(c,cx,pb+6,70,'#ff2a4a',.3*pu);holo(c,x-34,GY-128,7,7,t,id,HM.down,'СЛАЙД')}
+}
+function breakHang(g,o,ix,iy){
+  if(o.brk!=null)return;
+  const pb=HANG_PB+6,pt=HANG_PT-10,cols=2,rows=6,x0=o.x-8,pw=(o.w+16)/cols,ph=(pb-pt)/rows;o.brk=g.t;o.pcs=[];
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const cx=x0+i*pw+pw/2,cy=pt+j*ph+ph/2,dx=cx-ix,dy=cy-iy,dl=Math.hypot(dx,dy)||1,f=Math.max(.35,1-dl/260);
+    o.pcs.push({x:x0+i*pw,y:pt+j*ph,w:pw,h:ph,vx:dx/dl*360*f+160+Math.random()*200,vy:dy/dl*320*f-120-Math.random()*220,vr:(Math.random()-.5)*10})}
+  sfx('smash');g.shake=Math.max(g.shake,.38);
+  burst(g,ix,iy,28,'#ff2a4a',560,5,.7,900);burst(g,ix,iy,14,'#ffffff',420,3,.45,0);burst(g,o.x+o.w/2,iy,16,'#9a958c',380,4,.8,1100);
+  digits(g,o.x+o.w/2,iy,16,['#ff2a4a','#ff9a9a','#ffffff'],480,.7,180);ring(g,ix,iy,'#ff2a4a',120,.4);
+}
+function drawHangBroken(c,g,o,t){
+  const k=g.t-o.brk;if(k>1.6)return;const a=k>1.1?Math.max(0,1-(k-1.1)/.5):1,th=g.L.theme,ox=o.x-g.cam;
+  c.save();c.globalAlpha=a*Math.max(0,1-k/.9);c.translate(0,520*k*k);hangTop(c,th,o,ox,t);c.restore();   // оборванный подвес падает
+  for(const p of o.pcs){const sx=p.x-g.cam,cx=sx+p.w/2,cy=p.y+p.h/2;
+    c.save();c.globalAlpha=a;c.translate(cx+p.vx*k,cy+p.vy*k+900*k*k);c.rotate(p.vr*k);c.translate(-cx,-cy);
+    c.beginPath();c.rect(sx-.5,p.y-.5,p.w+1,p.h+1);c.clip();hangObstacle(c,th,o,ox,t,true);c.restore()}
+}
 function drawObstacle(c,th,o,x,t){
+  if(o.type===3){hangObstacle(c,th,o,x,t);return}
   if(o.type>=6){newObstacle(c,th,o,x,t);return}
   if(th==='bldg'){bldgObstacle(c,o,x,t);return}
   if(th==='city'&&o.type!==3){cityObstacle(c,o,x,t);return}
@@ -3805,11 +3899,12 @@ function runnerStep(g,r,dt,base){
   let sp=base;
   if(f&&!r.air){const u=r.x-f.x0;sp*=u<f.dn?1.4:u<f.dn+f.fl?1.32:1.15}
   r.sl=!!f&&(!r.air||r.vy>-200)&&!r.lvx;
+  if(!f&&!r.air&&g.obs.some(o=>o.type===3&&!o.cf&&o.x-r.x<95&&o.x+o.w-r.x>-26))r.sl=true;   // под висящей панелью — слайд
   if(!r.air){
     const lf=g.terr.find(f=>f.gap&&r.x>f.xe-50&&r.x<f.xe);
     if(lf){r.vy=-1150;r.lvx=(lf.gap+90)/.96;r.air=true;r.sl=false;r.spin=1;r.fx=1;return}   // комбо-запуск через обрыв
     if(!f){const o=g.obs.find(o=>!o.hit&&!o.cf&&o.x+o.w/2-r.x>0);   // ближайшее препятствие впереди: прыжок рассчитан так, чтобы перелететь его целиком
-      if(o){const dc=o.x+o.w/2-r.x,h=o.type===6?20:o.type===9&&o.st!=='down'?0:o.h,span=o.w+16,s2=sp+(o.roll?g.L.sp*.45:0);let vy=780;
+      if(o&&o.type!==3){const dc=o.x+o.w/2-r.x,h=o.type===6?20:o.type===9&&o.st!=='down'?0:o.h,span=o.w+16,s2=sp+(o.roll?g.L.sp*.45:0);let vy=780;
         if(h>0){while(vy<1500&&(Math.sqrt(Math.max(0,vy*vy-4800*h))/1200*s2<span+10||vy*vy/4800<h+20))vy+=40;
           if(dc<s2*vy/2400+4){r.vy=-vy;r.air=true}}}}
   }
@@ -3943,11 +4038,11 @@ function startGame(diff,seed,mode,imp){
     const blk=terr.find(f=>x>f.x0-300&&x<f.x1+320);
     if(blk){x=blk.x1+320;continue}
     // 0 ящик · 1 колонна · 2 низкое · 5 баррикада · 4 стена (даш) · НОВЫЕ: 6 выброс (по таймингу) · 7 барьер (двойной прыжок) · 8 катится навстречу · 9 падает сверху
-    let r=rnd(),type=r<.20?0:r<.36?1:r<.49?2:r<.61?5:r<.72?4:r<.80?6:r<.87?7:r<.94?8:9;   // висящих «слайд»-препятствий больше нет
-    if(type>=6&&x<1500)type=0;   // начало трассы — только простые
+    let r=rnd(),type=r<.18?0:r<.32?1:r<.43?2:r<.53?5:r<.62?3:r<.72?4:r<.80?6:r<.87?7:r<.94?8:9;   // 3 — висящая панель: под ней только слайдом
+    if((type>=6||type===3)&&x<1500)type=0;   // начало трассы — только простые
     if((type===4||type===7)&&(x<1800||noWall>0))type=5;
     if(type===4||type===7)noWall=2;else if(noWall>0)noWall--;
-    const o={0:{w:40,h:40},1:{w:40,h:85},2:{w:90,h:26},4:{w:34,h:190},5:{w:110,h:58},6:{w:44,h:170},7:{w:36,h:150},8:{w:46,h:38},9:{w:48,h:44}}[type];
+    const o={0:{w:40,h:40},1:{w:40,h:85},2:{w:90,h:26},3:{w:76,h:250},4:{w:34,h:190},5:{w:110,h:58},6:{w:44,h:170},7:{w:36,h:150},8:{w:46,h:38},9:{w:48,h:44}}[type];
     o.x=x;o.type=type;o.hit=false;
     if(type===6)o.ph=rnd()*GEY;
     if(type===9){o.st='wait';o.y=-60;o.vy=0}
@@ -4011,7 +4106,7 @@ function startGame(diff,seed,mode,imp){
    const r0=mb(seed*7+13);G.fr=r0;G.beamT=(12+r0()*10)/sev;G.silT=(6+r0()*5)/sev;G.frzT=0;G.frzN=(16+r0()*10)/sev;G.gustN=(14+r0()*10)/sev;
    G.col=(fm&128)?{x:-1e9,sp:L.sp*.9,n:0,last:-99,msgT:0,deb:[],snapX:-1e9,slabX:-1e9,R:150*Math.sqrt(sev)}:null;G.glT=0;G.glareCd=4;G.twinCd=0;G.sils=[];G.beam=null;G.gust=null;G.revived=false;G.jHeld=false;G.glide=false;G.crampT=0;G.crampN=14+r0()*10}
   G.rings=makeRings(G,seed);G.ringSp=1;G.ringAir=false;G.airDash=0;G.ringHold=0;G.ringTxt=null;
-  G.hints=lvlOf(profile.xp)<30?makeHints(G.rings):[];   // ранги F–B: мини-подсказки управления в мире
+  G.hints=lvlOf(profile.xp)<30?makeHints():[];G.hintCur=G.hintOld=null;G.titleCut=null;   // ранги F–B: мини-подсказки, когда действие нужно
   G.dark=mode===3?1:0;G.grav=1;G.jm=1;G.mSp=1;G.mWall=1;G.jx=2;
   if(mode===3)G.bo={next:5,fl:0,bx:0,seed:0,R:mb(seed*13+7)};
   if(mode===5)G.chaos={next:6,ev:null,t:0,dur:1,last:-1,fx:0,R:mb(seed*31+5)};
@@ -4514,6 +4609,7 @@ function update(dt){
     }
     if(!landed){g.ground=false;g.onP=null}
     ringsUpdate(g,dt);
+    hintsTick(g);
     if(!g.obby&&g.ground&&g.px>L.len-90&&g.check.x<L.len-100)g.check={x:L.len-60,top:GY};
     // периодические чекпоинты на ровной земле (не рядом с рельефом)
     if(g.ground&&g.onP&&g.px-g.check.x>1100&&g.px<g.endX-700&&(g.onP===g.gtmp||(g.obby&&g.onP.kind==='static'&&!g.onP.start))&&Math.abs(slopeAt(g,g.px))<.01&&!g.terr.some(f=>g.px>f.x0-350&&g.px<f.x1+60))
@@ -4544,13 +4640,19 @@ function update(dt){
       const m=o.type===2?6:0;
       const hitX=g.px+12>o.x+m&&g.px-12<o.x+o.w-m;
       const hitY=o.type===6?(geyPh(o,g.t)===2&&g.py>GY-o.h+6):o.type===9?(o.st==='down'?g.py>GY-o.h+6:o.st==='fall'&&o.y>g.py-62&&o.y-o.h<g.py):
-        o.type===3?(g.py-(g.slide>0?22:50)<GY-36&&g.py>GY-300):g.py>GY-o.h+6;
+        o.type===3?(g.py-(g.slide>0?22:50)<GY-40):g.py>GY-o.h+6;   // висящая панель: задевает всё, кроме слайда (над ней не перепрыгнуть — цепи до неба)
       if(!(hitX&&hitY))continue;
       if(o.type===6&&(g.dash>0||g.inv>0||g.grace>0||carry))continue;   // сквозь выброс можно проскочить дашем
       const ox=o.x+o.w/2,oy=GY-o.h/2;
       if(o.type===7&&g.dash>0&&g.superT<=0&&g.inv<=0){   // барьер дашем не пробить
         o.hit=true;g.dash=0;g.trail=[];damage(g,25,ox,oy);g.spd=1;g.spdHold=0;g.stumble=.4;toast(g,'Барьер не пробить — нужен ДВОЙНОЙ ПРЫЖОК','#ff6b8a');continue}
       o.hit=true;
+      if(o.type===3){   // висящая панель: влетел в воздухе или дашем — разлетается на куски
+        const air=!g.ground,safe=g.dash>0||g.inv>0||g.grace>0||carry;
+        if(air||g.dash>0)breakHang(g,o,g.px,g.py-40);
+        if(!safe){damage(g,25,ox,g.py-50);toast(g,air?'Не перепрыгнуть — под ним только СЛАЙД!':'Под ним — только СЛАЙДОМ!','#ff6b8a')}
+        else if(!air&&g.dash<=0)burst(g,ox,GY-60,6,ch.color,150,3,.4,0);
+        continue}
       if(g.dash>0){g.shake=o.type===4?.35:.18;burst(g,ox,oy,26,'#ff6b8a',520,5,.6,900);burst(g,ox,oy,12,'#fff',400,3,.4,0);if(o.type===4){sfx('smash');burst(g,ox,oy,40,L.theme==='bldg'?'#dfeeff':'#c9c9d4',640,6,.8,900);if(L.theme==='bldg')burst(g,ox,oy,24,'#ff3050',420,3,.6,700);toast(g,'СТЕНА РАЗБИТА!','#ffb300')}}
       else if(g.inv>0||g.grace>0||carry){burst(g,ox,oy,o.type===4?20:6,ch.color,150,3,.4,0)}
       else if(o.type===4){damage(g,35,ox,oy);g.spd=1;g.spdHold=0;g.stumble=.4;toast(g,'Стену разбивает только ДАШ!','#ff6b8a')}
@@ -4816,7 +4918,7 @@ function drawHUD(c,g,t,ext){
   if(g.toast){const ty=NAR?212:120;c.globalAlpha=Math.min(1,g.toast.t);c.textAlign='center';c.font=NAR?'bold 17px monospace':'bold 22px monospace';c.fillStyle='rgba(0,0,0,.6)';c.fillText(g.toast.txt,W/2+2,ty+2);c.fillStyle=g.toast.col;c.fillText(g.toast.txt,W/2,ty);c.globalAlpha=1}
   if(g.near>.55&&!g.dead){c.fillStyle='rgba(255,59,107,'+(0.5+0.4*Math.sin(t*12))+')';c.textAlign='center';c.font=NAR?'bold 16px monospace':'bold 22px monospace';c.fillText('⚠ ДАТА-КОРРУПЦИЯ РЯДОМ ⚠',W/2,NAR?190:90)}
   // название карты и сложность в начале забега
-  if(g.t<3.2){const a=Math.min(1,(3.2-g.t)*1.2,g.t*3);c.globalAlpha=a;c.textAlign='center';
+  if(g.t<3.2){const a=Math.min(1,(3.2-g.t)*1.2,g.t*3)*(g.titleCut!=null?Math.max(0,1-(g.t-g.titleCut)/.3):1);c.globalAlpha=a;c.textAlign='center';
     c.font=NAR?'bold 26px monospace':'bold 44px monospace';c.fillStyle='#fff';c.fillText(g.L.n.toUpperCase(),W/2,NAR?178:250);
     c.font=NAR?'bold 12px monospace':'bold 20px monospace';c.fillStyle=g.L.D.col;c.fillText('сложность: '+g.L.D.n+' · режим: '+MODES[g.mode],W/2,NAR?196:282);c.globalAlpha=1}
   c.restore();
@@ -4961,7 +5063,10 @@ function makeRings(g,seed){
   let x=1800+R()*500;
   while(x<end){
     if(clear(x-150,x+150)){const k=R();
-      const n=k<.4?1:k<.65?2:k<.85?3:5;let m=1;   // цепочки: 1, 2, 3 или 5 колец (на 5-й — уже максимальная скорость)
+      let n=k<.4?1:k<.65?2:k<.85?3:5,m=1;   // цепочки: 1, 2, 3 или 5 колец (на 5-й — уже максимальная скорость)
+      const hang=q=>g.obs.some(o=>o.type===3&&o.x+o.w>x-200&&o.x<x+(q-1)*620+1100);   // висящая панель на пути полёта — цепочку короче
+      while(n>0&&hang(n))n--;
+      if(!n){x+=170;continue}
       out.push({x,y:GY-RING_H[0],r:34,cd:0,fl:0});
       while(m<n&&x+m*620+200<end){out.push({x:x+m*620,y:GY-RING_H[m],r:38,cd:0,fl:0});m++}
       x+=1700+R()*1300+(m-1)*620;
@@ -5013,36 +5118,55 @@ function drawRings(c,g,t){
     for(let i=0;i<g.airDash;i++){const xx=x+(i-(g.airDash-1)/2)*12;c.fillStyle='#ff8a8a';c.shadowColor='#ff2a2a';c.shadowBlur=8;c.beginPath();c.moveTo(xx,y-5);c.lineTo(xx+4,y);c.lineTo(xx,y+5);c.lineTo(xx-4,y);c.closePath();c.fill()}c.shadowBlur=0}
   if(g.ringTxt){const k=g.ringTxt.t,x=g.px-g.cam+78,y=Math.max(150,g.py-60-(1-k)*26);c.save();c.globalAlpha=Math.min(1,k*2);c.font='900 22px '+HINT_FONT;c.textAlign='center';c.lineJoin='round';c.lineWidth=6;c.strokeStyle='#3a0808';c.strokeText(g.ringTxt.v,x,y);c.fillStyle='#ff8a8a';c.fillText(g.ringTxt.v,x,y);c.restore()}
 }
-/* ===== мини-подсказки на рангах F–B: крупные надписи на экране («SPACE TO / JUMP»), под устройство — клавиши или кнопки на экране ===== */
+/* ===== мини-подсказки на рангах F–B: крупные надписи на экране, когда действие нужно («SPACE TO / JUMP»), под устройство — клавиши или кнопки на экране ===== */
 const HINT_FONT='"Arial Black",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 const HINT_STY={
   grey:{o:'#1d1e23',o2:null,f0:'#868a96',f1:'#5c6069',tf:'#7a7e8a',gl:null},
   gold:{o:'#ffd21a',o2:'#fff6b0',f0:'#ffffff',f1:'#fff4b8',tf:'#ffffff',gl:'rgba(255,214,40,.75)'},
   red:{o:'#e01a2a',o2:'#ff6a74',f0:'#ffffff',f1:'#ffd6da',tf:'#ffffff',gl:'rgba(255,40,60,.6)'}};
-function makeHints(rings){
+/* подсказка появляется тогда, когда это действие нужно: впереди препятствие под прыжок / двойной прыжок / слайд / даш, слайд-комбо, кольцо;
+   способность — когда она готова и рядом коррупция (или спокойный момент). Каждая — один раз; если на этом месте получил урон — покажется ещё раз в следующий раз. */
+const HINT_KIND={jump:o=>o.type===0||o.type===1||o.type===2||o.type===5||o.type===8,djump:o=>o.type===7,slide:o=>o.type===3,dash:o=>o.type===4};
+function makeHints(){
   const touch=matchMedia('(hover:none) and (pointer:coarse)').matches;
-  const L=touch
-    ?[['TAP ⬆ TO','JUMP','gold'],['TAP ⬆ TWICE TO','DOUBLE JUMP','grey'],['TAP ⬇ TO','SLIDE','grey'],['TAP ⚡ TO','DASH','gold'],['⬇ THEN ⬆ TO','LAUNCH','red'],['TAP ✦ TO USE','ABILITY','gold']]
-    :[['SPACE TO','JUMP','gold'],['SPACE ×2 TO','DOUBLE JUMP','grey'],['S TO','SLIDE','grey'],['SHIFT TO','DASH','gold'],['SLIDE, THEN SPACE TO','LAUNCH','red'],['E TO USE','ABILITY','gold']];
-  const out=L.map((q,i)=>({x:1300+i*760,top:q[0],big:q[1],s:q[2],t0:null}));
-  const r=(rings||[]).find(q=>q.y>GY-100&&q.x>out[out.length-1].x+700);   // перед первым наземным кольцом после остальных подсказок
-  if(r)out.push({x:r.x-330,top:touch?'TAP ⚡ INTO THE RING TO':'SHIFT INTO THE RING TO',big:'FLY',s:'gold',t0:null});
-  return out;
+  const K=touch
+    ?{jump:['TAP ⬆ TO','JUMP','gold'],djump:['TAP ⬆ TWICE TO','DOUBLE JUMP','grey'],slide:['HOLD ⬇ TO','SLIDE','grey'],dash:['TAP ⚡ TO','DASH','gold'],launch:['⬇ THEN ⬆ TO','LAUNCH','red'],fly:['TAP ⚡ INTO THE RING TO','FLY','gold'],abil:['TAP ✦ TO USE','ABILITY','gold']}
+    :{jump:['SPACE TO','JUMP','gold'],djump:['SPACE ×2 TO','DOUBLE JUMP','grey'],slide:['HOLD S TO','SLIDE','grey'],dash:['SHIFT TO','DASH','gold'],launch:['SLIDE, THEN SPACE TO','LAUNCH','red'],fly:['SHIFT INTO THE RING TO','FLY','gold'],abil:['E TO USE','ABILITY','gold']};
+  return Object.keys(K).map(id=>({id,top:K[id][0],big:K[id][1],s:K[id][2],done:false,n:0}));
 }
-// подсказки показываются на экране (поверх игры, по центру), а не в мире: по одной, когда игрок доходит до места подсказки
-const HINT_DUR=2.8;
-function drawHints(c,g,t){
+function hintTarget(g,id){
+  if(HINT_KIND[id]){const o=g.obs.find(o=>!o.hit&&!o.cf&&o.x+o.w>g.px-10&&HINT_KIND[id](o));return o?{x:o.x,x1:o.x+o.w}:null}
+  if(id==='launch'){const f=g.terr.find(f=>f.gap&&f.xe>g.px);return f?{x:f.x0,x1:f.xe+f.gap}:null}
+  if(id==='fly'){const r=(g.rings||[]).find(r=>r.y>GY-100&&r.x+r.r>g.px&&r.cd<=0);return r?{x:r.x-r.r,x1:r.x+r.r}:null}
+  return null;
+}
+function hintsTick(g){
   if(!g.hints||!g.hints.length)return;
-  const act=g.hints.filter(h=>h.t0!=null&&!h.end);
-  for(const h of act){const age=g.t-h.t0;if(age>=HINT_DUR||(h.out!=null&&g.t-h.out>=.25))h.end=true}
-  const cur=g.hints.find(h=>h.t0!=null&&!h.end&&h.out==null);
-  if(g.t>3.2&&(!cur||g.t-cur.t0>=1.5)){   // после названия карты; новая подсказка мягко сменяет старую
-    const nx=g.hints.find(h=>h.t0==null);
-    if(nx&&nx.x-g.cam<W*.9){if(nx.x-g.px<-1400)nx.t0=nx.out=-99;else{if(cur)cur.out=g.t;nx.t0=g.t}}
+  const cur=g.hintCur;
+  if(g.hintOld&&g.t-g.hintOld.out>.3)g.hintOld=null;
+  if(cur&&cur.out==null){const age=g.t-cur.t0;   // текущая гаснет, когда нужное место позади
+    if(age>=4.5||g.dead||g.fin||(cur.h.id==='abil'?(age>=2.8||(g.abCd>0&&age>.6)):g.px>cur.tg.x1+24&&age>=.9)){cur.out=g.t;
+      if(g.hp<cur.hp0-1&&cur.h.n<2)cur.h.done=false}}   // не получилось — покажем ещё раз в следующий раз
+  if(cur&&cur.out!=null&&g.t-cur.out>.3)g.hintCur=null;
+  if(g.dead||g.fin)return;
+  const v=g.L.sp*g.ch.speed*Math.max(.6,g.spd)*(g.ringSp||1);
+  for(const h of g.hints){if(h.done)continue;
+    let tg=null;
+    if(h.id==='abil'){if(g.ch.ab&&g.t>4&&g.abCd<=0&&!g.hintCur&&(g.near>.3||(g.t>15&&!g.obs.some(o=>!o.hit&&o.x>g.px&&o.x-g.px<v*1.4))))tg={x:g.px,x1:g.px}}   // коррупция рядом — самое время для способности
+    else{tg=hintTarget(g,h.id);if(tg){const d=tg.x-g.px;if(!(d>-30&&d<Math.max(230,v*(h.id==='launch'?1.25:1.05))))tg=null}}   // ~1 с бега до нужного места
+    if(!tg)continue;
+    h.done=true;h.n++;
+    if(g.hintCur){g.hintOld=g.hintCur;if(g.hintOld.out==null)g.hintOld.out=g.t}
+    g.hintCur={h,t0:g.t,out:null,tg,hp0:g.hp};
+    if(g.t<3.2&&g.titleCut==null)g.titleCut=g.t;   // название карты уступает место подсказке
+    break;
   }
-  for(const h of g.hints){if(h.t0==null||h.end||h.t0<0)continue;
-    const age=g.t-h.t0,a=Math.min(1,age/.42),k=a<1?(1-Math.pow(1-a,3))*(1+.22*Math.sin(a*Math.PI)):1;   // выскакивает с пружинкой
-    const fo=h.out!=null?Math.max(0,1-(g.t-h.out)/.25):age>HINT_DUR-.45?Math.max(0,(HINT_DUR-age)/.45):1;
+}
+// подсказки показываются на экране (поверх игры, по центру), а не в мире
+function drawHints(c,g,t){
+  for(const q of[g.hintOld,g.hintCur]){if(!q)continue;const h=q.h;
+    const age=g.t-q.t0,a=Math.min(1,age/.42),k=a<1?(1-Math.pow(1-a,3))*(1+.22*Math.sin(a*Math.PI)):1;   // выскакивает с пружинкой
+    const fo=q.out!=null?Math.max(0,1-(g.t-q.out)/.3):1;if(fo<=0)continue;
     const st=HINT_STY[h.s];c.save();c.globalAlpha=Math.min(1,age/.15)*fo;
     let fs=72;c.font='900 '+fs+'px '+HINT_FONT;const mw=Math.min(560,W*.78),bw=c.measureText(h.big).width;if(bw>mw){fs*=mw/bw;c.font='900 '+fs+'px '+HINT_FONT}
     const ts=Math.max(16,fs*.34),ty=-fs*.8,ww=Math.min(mw,bw*fs/72)+fs;
@@ -5247,10 +5371,12 @@ function drawGame(ts){
   for(const o of g.obs){   // мягкие тени под препятствиями
     const x=o.x-g.cam;if(x<-120||x>W+20||o.hit||o.cf)continue;
     if(o.type===9){if(o.st!=='down'){const k=o.st==='wait'?.15:Math.max(.15,Math.min(1,o.y/GY));cshadow(c,x+o.w/2,GY+1,o.w*(.4+.4*k)+8,5,.55*k);continue}}
+    if(o.type===3){cshadow(c,x+o.w/2,GY+1,o.w*.5,3,.22);continue}
     cshadow(c,x+o.w/2,GY+1,o.type===6?o.w*.5:o.w*.62+9,o.type===6?3:5.5,o.type===6?.35:.55);
   }
   for(const o of g.obs){
-    const x=o.x-g.cam;if(x<-120||x>W+20)continue;
+    const x=o.x-g.cam;if(o.brk!=null){if(g.t-o.brk<1.6)drawHangBroken(c,g,o,t);continue}
+    if(x<-120||x>W+20)continue;
     if(o.cf){const k=g.t-o.cf;if(k>1.6)continue;c.save();const cxo=x+o.w/2,top=o.type===9&&o.st!=='down'?(o.y||0):GY-(o.h||40);
       if(o.cv===0){const dir=RN(o.x)>.5?1:-1;c.translate(dir>0?x+o.w:x,GY);c.rotate(dir*Math.min(1.5,k*k*1.6));c.translate(-(dir>0?x+o.w:x),-GY+k*k*260)}   // опрокидывается и падает
       else if(o.cv===1){c.translate((Math.random()-.5)*5,k*k*k*220);c.globalAlpha=Math.max(0,1-k/1.6)}   // дрожит и тонет
