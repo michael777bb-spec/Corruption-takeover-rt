@@ -5013,7 +5013,7 @@ function drawRings(c,g,t){
     for(let i=0;i<g.airDash;i++){const xx=x+(i-(g.airDash-1)/2)*12;c.fillStyle='#ff8a8a';c.shadowColor='#ff2a2a';c.shadowBlur=8;c.beginPath();c.moveTo(xx,y-5);c.lineTo(xx+4,y);c.lineTo(xx,y+5);c.lineTo(xx-4,y);c.closePath();c.fill()}c.shadowBlur=0}
   if(g.ringTxt){const k=g.ringTxt.t,x=g.px-g.cam+78,y=Math.max(150,g.py-60-(1-k)*26);c.save();c.globalAlpha=Math.min(1,k*2);c.font='900 22px '+HINT_FONT;c.textAlign='center';c.lineJoin='round';c.lineWidth=6;c.strokeStyle='#3a0808';c.strokeText(g.ringTxt.v,x,y);c.fillStyle='#ff8a8a';c.fillText(g.ringTxt.v,x,y);c.restore()}
 }
-/* ===== мини-подсказки на рангах F–B: крупные надписи в мире («SPACE TO / JUMP»), под устройство — клавиши или кнопки на экране ===== */
+/* ===== мини-подсказки на рангах F–B: крупные надписи на экране («SPACE TO / JUMP»), под устройство — клавиши или кнопки на экране ===== */
 const HINT_FONT='"Arial Black",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 const HINT_STY={
   grey:{o:'#1d1e23',o2:null,f0:'#868a96',f1:'#5c6069',tf:'#7a7e8a',gl:null},
@@ -5029,16 +5029,29 @@ function makeHints(rings){
   if(r)out.push({x:r.x-330,top:touch?'TAP ⚡ INTO THE RING TO':'SHIFT INTO THE RING TO',big:'FLY',s:'gold',t0:null});
   return out;
 }
+// подсказки показываются на экране (поверх игры, по центру), а не в мире: по одной, когда игрок доходит до места подсказки
+const HINT_DUR=2.8;
 function drawHints(c,g,t){
   if(!g.hints||!g.hints.length)return;
-  for(const h of g.hints){
-    const x=h.x-g.cam;if(x<-420||x>W+320)continue;
-    if(h.t0==null&&x<W-40&&g.t>2.6)h.t0=g.t;if(h.t0==null)continue;   // появляются, когда название карты уже погасло
-    const a=Math.min(1,(g.t-h.t0)/.42),k=a<1?(1-Math.pow(1-a,3))*(1+.22*Math.sin(a*Math.PI)):1;   // выскакивает с пружинкой
-    const st=HINT_STY[h.s];c.save();c.translate(x,GY-196+Math.sin(t*1.5+h.x*.01)*3);c.rotate(-.055);c.transform(1,0,-.14,1,0,0);c.scale(k,k);
+  const act=g.hints.filter(h=>h.t0!=null&&!h.end);
+  for(const h of act){const age=g.t-h.t0;if(age>=HINT_DUR||(h.out!=null&&g.t-h.out>=.25))h.end=true}
+  const cur=g.hints.find(h=>h.t0!=null&&!h.end&&h.out==null);
+  if(g.t>3.2&&(!cur||g.t-cur.t0>=1.5)){   // после названия карты; новая подсказка мягко сменяет старую
+    const nx=g.hints.find(h=>h.t0==null);
+    if(nx&&nx.x-g.cam<W*.9){if(nx.x-g.px<-1400)nx.t0=nx.out=-99;else{if(cur)cur.out=g.t;nx.t0=g.t}}
+  }
+  for(const h of g.hints){if(h.t0==null||h.end||h.t0<0)continue;
+    const age=g.t-h.t0,a=Math.min(1,age/.42),k=a<1?(1-Math.pow(1-a,3))*(1+.22*Math.sin(a*Math.PI)):1;   // выскакивает с пружинкой
+    const fo=h.out!=null?Math.max(0,1-(g.t-h.out)/.25):age>HINT_DUR-.45?Math.max(0,(HINT_DUR-age)/.45):1;
+    const st=HINT_STY[h.s];c.save();c.globalAlpha=Math.min(1,age/.15)*fo;
+    let fs=72;c.font='900 '+fs+'px '+HINT_FONT;const mw=Math.min(560,W*.78),bw=c.measureText(h.big).width;if(bw>mw){fs*=mw/bw;c.font='900 '+fs+'px '+HINT_FONT}
+    const ts=Math.max(16,fs*.34),ty=-fs*.8,ww=Math.min(mw,bw*fs/72)+fs;
+    const y0=Math.max(H*.43,(PORT?0:120*HS+26)+fs*.8+ts);   // ниже строки сообщений HUD (на телефоне HUD крупнее)
+    c.translate(W/2,y0+Math.sin(t*1.5)*3-(1-fo)*18);
+    {const bg=c.createRadialGradient(0,0,0,0,0,1);bg.addColorStop(0,'rgba(0,0,0,.5)');bg.addColorStop(.6,'rgba(0,0,0,.32)');bg.addColorStop(1,'rgba(0,0,0,0)');   // мягкая тень под надписью — видно на любом фоне
+      c.save();c.translate(0,-fs*.42);c.scale(ww*.62,fs*1.25);c.fillStyle=bg;c.beginPath();c.arc(0,0,1,0,7);c.fill();c.restore()}
+    c.rotate(-.055);c.transform(1,0,-.14,1,0,0);c.scale(k,k);
     c.textAlign='center';c.textBaseline='alphabetic';c.lineJoin='round';c.miterLimit=2;
-    let fs=66;c.font='900 '+fs+'px '+HINT_FONT;const bw=c.measureText(h.big).width;if(bw>Math.min(380,W*.62)){fs*=Math.min(380,W*.62)/bw;c.font='900 '+fs+'px '+HINT_FONT}
-    const ts=Math.max(15,fs*.34),ty=-fs*.8;
     const draw=(txt,y,size,fill)=>{c.font='900 '+size+'px '+HINT_FONT;
       if(st.gl){c.shadowColor=st.gl;c.shadowBlur=size*.35}
       if(st.o2){const og=c.createLinearGradient(0,y-size,0,y+size*.15);og.addColorStop(0,st.o2);og.addColorStop(1,st.o);c.strokeStyle=og}else c.strokeStyle=st.o;
@@ -5223,7 +5236,6 @@ function drawGame(ts){
   if(dk>0){const z=1+dk*.07;c.translate(pxs,GY-40);c.scale(z,z);c.translate(-pxs,-(GY-40))}
   drawBG(c,g,t);
   drawAtmos(c,g,t);
-  drawHints(c,g,t);
   if(g.col)drawColVoid(c,g,t);
   const colClip=g.col&&g.col.x>-1e8&&g.col.x-g.cam>-80;
   if(colClip){const fs=g.col.x-g.cam;c.save();c.beginPath();c.moveTo(W+80,-80);for(let y=-80;y<=H+80;y+=12)c.lineTo(fs+colJag(g.col,y,t),y);c.lineTo(W+80,H+80);c.closePath();c.clip()}
@@ -5346,6 +5358,7 @@ function drawGame(ts){
   postGrade(c,g,t);
   fxCorrupt(c,g,t);
   if(PORT)drawExt(g,t);else drawHUD(c,g,t);
+  drawHints(c,g,t);   // мини-подсказки — на экране, поверх всего
   drawColMsg(c,g,t);
   postFate(c,g,t);
   if(g.fin&&!g.isImp&&g.finAt){const fa=Math.min(1,(performance.now()-g.finAt)/2300);if(fa>.85){c.fillStyle='rgba(255,250,225,'+((fa-.85)/.15*.8).toFixed(3)+')';c.fillRect(0,0,W,H)}}
