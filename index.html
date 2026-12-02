@@ -4792,7 +4792,7 @@ function drawHUD(c,g,t,ext){
   {const sf=Math.min(1,g.spd/2.3);c.fillStyle='rgba(0,0,0,.55)';c.fillRect(14,82,150,14);
    c.fillStyle=g.spd>1.05?'#ffd54f':g.spd<.95?'#ff8a3d':'#4fc3f7';c.fillRect(15,83,148*sf,12);
    c.fillStyle='rgba(255,255,255,.7)';c.fillRect(15+148/2.3,80,2,18);
-   if((g.ringSp||1)>1.01){c.fillStyle='#4fe0ff';c.fillRect(15,83,148*Math.min(1,(g.ringSp-1)/(RING_MAX-1)),12)}   // ускорение от колец — голубым
+   if((g.ringSp||1)>1.01){c.fillStyle='#ff3b3b';c.fillRect(15,83,148*Math.min(1,(g.ringSp-1)/(RING_MAX-1)),12)}   // ускорение от колец — красным
    c.fillStyle='#fff';c.font='bold 10px monospace';c.textAlign='left';c.fillText('СКОРОСТЬ ×'+(g.spd*(g.ringSp||1)).toFixed(1),18,93);
    if(g.sliding){c.fillStyle='#ffd54f';c.font='bold 12px monospace';c.fillText('отпусти слайд + ПРЫЖОК = КОМБО',14,112)}
    else if(g.comboT>0&&g.ground){c.fillStyle='rgba(0,0,0,.55)';c.fillRect(14,102,150,16);c.fillStyle='#ffe9a0';c.fillRect(15,103,148*Math.min(1,g.comboT/.5),14);c.fillStyle='#000';c.font='bold 11px monospace';c.fillText('КОМБО: ПРЫЖОК!',20,114)}}
@@ -4952,7 +4952,7 @@ function drawPizza(c,x,y,rot){
   c.restore();
 }
 
-/* ===== кольца данных: круги из 0 и 1 на карте. Даш в кольцо — запуск в воздух со скоростью ×1.8, в воздухе даши без перезарядки (3, с Data Wings — 6);
+/* ===== кольца данных: красные круги из 0 и 1 на карте. Даш в кольцо — запуск в воздух со скоростью ×1.8, в воздухе даши без перезарядки (3, с Data Wings — 6);
    даш в следующее кольцо в воздухе — скорость +0.2 и даши снова полные; на максимальной скорости (×2.6) кольцо ещё и держит в воздухе. Приземлился — бесплатные даши пропадают, скорость плавно возвращается. Кольца не собираются и не исчезают. ===== */
 const RING_MAX=2.4,RING_H=[68,190,262,268,268];   // макс. скорость от колец и высоты колец в цепочке
 function makeRings(g,seed){
@@ -4981,7 +4981,7 @@ function ringLaunch(g,r){
   g.ringHold=atMax?(wings?1.5:.8):0;   // на максимальной скорости кольцо держит в воздухе
   g.airDash=wings?6:3;g.dashCd=0;g.shake=Math.max(g.shake,.18);g.launchT=.35;g.launchP=.6;
   sfx(first?'ring':'ring2',0);
-  ring(g,r.x,r.y,'#9ff3ff',150,.5);ring(g,r.x,r.y,'#fff',85,.35);digits(g,r.x,r.y,18,['#9ff3ff','#ffffff','#4fe0ff'],560,.65,-320);
+  ring(g,r.x,r.y,'#ff8a8a',150,.5);ring(g,r.x,r.y,'#fff',85,.35);digits(g,r.x,r.y,18,['#ff8a8a','#ffffff','#ff2a2a'],560,.65,-320);
   if(!first)g.ringTxt={v:'×'+g.ringSp.toFixed(1),t:1};else g.ringTxt={v:'×1.8',t:1};
 }
 function ringsUpdate(g,dt){
@@ -4997,21 +4997,21 @@ function drawRings(c,g,t){
   if(!g.rings)return;
   for(const r of g.rings){const x=r.x-g.cam;if(x<-90||x>W+90)continue;
     const used=r.cd>0,pul=1+.05*Math.sin(t*4+r.x*.01)+r.fl*.3,R=r.r*pul;
-    glow(c,x,r.y,R*2,'#4fe0ff',(used?.2:.38)+.35*r.fl);
+    glow(c,x,r.y,R*2,'#ff2a2a',(used?.2:.38)+.35*r.fl);
     c.save();c.translate(x,r.y);c.globalAlpha=used?.55:1;
-    c.strokeStyle='rgba(159,243,255,'+(.3+.45*r.fl).toFixed(3)+')';c.lineWidth=2;c.beginPath();c.arc(0,0,R*.8,0,7);c.stroke();
+    c.strokeStyle='rgba(255,110,110,'+(.3+.45*r.fl).toFixed(3)+')';c.lineWidth=2;c.beginPath();c.arc(0,0,R*.8,0,7);c.stroke();
     c.textAlign='center';c.textBaseline='middle';
-    const sp=t*(.9+r.fl*5);c.font='bold 13px monospace';
-    for(let i=0;i<16;i++){c.save();c.rotate(i/16*6.283+sp);c.translate(0,-R);c.fillStyle=i%2?'#ffffff':'#9ff3ff';c.fillText(((i*7+Math.floor(t*2.5+r.x*.013))%3)?'1':'0',0,0);c.restore()}
+    const sp=t*(.9+r.fl*5);c.font='bold 14px monospace';c.strokeStyle='#2a0404';c.lineWidth=3;c.lineJoin='round';   // красные цифры с тёмной обводкой — видно на любом фоне
+    for(let i=0;i<16;i++){c.save();c.rotate(i/16*6.283+sp);c.translate(0,-R);const d=((i*7+Math.floor(t*2.5+r.x*.013))%3)?'1':'0';c.strokeText(d,0,0);c.fillStyle=i%2?'#ff2d2d':'#ff6a5a';c.fillText(d,0,0);c.restore()}
     c.font='bold 9px monospace';c.globalAlpha*=.65;
-    for(let i=0;i<10;i++){c.save();c.rotate(-i/10*6.283-sp*1.3);c.translate(0,-R*.55);c.fillStyle='#4fe0ff';c.fillText(((i+Math.floor(t*3))%2)?'0':'1',0,0);c.restore()}
-    c.globalAlpha=used?.55:1;c.fillStyle='#e8fdff';c.beginPath();c.moveTo(3,-10);c.lineTo(-5,1);c.lineTo(0,1);c.lineTo(-3,10);c.lineTo(6,-2);c.lineTo(1,-2);c.closePath();c.fill();   // молния — «сюда дашем»
+    for(let i=0;i<10;i++){c.save();c.rotate(-i/10*6.283-sp*1.3);c.translate(0,-R*.55);c.fillStyle='#ff2a2a';c.fillText(((i+Math.floor(t*3))%2)?'0':'1',0,0);c.restore()}
+    c.globalAlpha=used?.55:1;c.fillStyle='#fff0f0';c.beginPath();c.moveTo(3,-10);c.lineTo(-5,1);c.lineTo(0,1);c.lineTo(-3,10);c.lineTo(6,-2);c.lineTo(1,-2);c.closePath();c.fill();   // молния — «сюда дашем»
     c.restore();
   }
   // бесплатные даши в воздухе — ромбики над персонажем, скорость от колец — цифра рядом
   if(g.ringAir&&g.airDash>0&&!g.dead){const x=g.px-g.cam,y=g.py-96;
-    for(let i=0;i<g.airDash;i++){const xx=x+(i-(g.airDash-1)/2)*12;c.fillStyle='#9ff3ff';c.shadowColor='#4fe0ff';c.shadowBlur=8;c.beginPath();c.moveTo(xx,y-5);c.lineTo(xx+4,y);c.lineTo(xx,y+5);c.lineTo(xx-4,y);c.closePath();c.fill()}c.shadowBlur=0}
-  if(g.ringTxt){const k=g.ringTxt.t,x=g.px-g.cam+78,y=Math.max(150,g.py-60-(1-k)*26);c.save();c.globalAlpha=Math.min(1,k*2);c.font='900 22px '+HINT_FONT;c.textAlign='center';c.lineJoin='round';c.lineWidth=6;c.strokeStyle='#0a3a48';c.strokeText(g.ringTxt.v,x,y);c.fillStyle='#9ff3ff';c.fillText(g.ringTxt.v,x,y);c.restore()}
+    for(let i=0;i<g.airDash;i++){const xx=x+(i-(g.airDash-1)/2)*12;c.fillStyle='#ff8a8a';c.shadowColor='#ff2a2a';c.shadowBlur=8;c.beginPath();c.moveTo(xx,y-5);c.lineTo(xx+4,y);c.lineTo(xx,y+5);c.lineTo(xx-4,y);c.closePath();c.fill()}c.shadowBlur=0}
+  if(g.ringTxt){const k=g.ringTxt.t,x=g.px-g.cam+78,y=Math.max(150,g.py-60-(1-k)*26);c.save();c.globalAlpha=Math.min(1,k*2);c.font='900 22px '+HINT_FONT;c.textAlign='center';c.lineJoin='round';c.lineWidth=6;c.strokeStyle='#3a0808';c.strokeText(g.ringTxt.v,x,y);c.fillStyle='#ff8a8a';c.fillText(g.ringTxt.v,x,y);c.restore()}
 }
 /* ===== мини-подсказки на рангах F–B: крупные надписи в мире («SPACE TO / JUMP»), под устройство — клавиши или кнопки на экране ===== */
 const HINT_FONT='"Arial Black",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
