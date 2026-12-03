@@ -4491,7 +4491,7 @@ function startGame(diff,seed,mode,imp){
   G.nan=!isImp&&(profile.fate||[]).length>=4;G.nanK=G.nan?1.2:1;   // NaN_Run: с 4 судьбами — карты в коррупции, игрок и коррупция ×1.2
   G.rings=makeRings(G,seed);G.ringSp=1;G.ringAir=false;G.airDash=0;G.ringHold=0;G.ringTxt=null;
   G.starOK=!!(G.fm&16)&&!isImp&&!L.obby&&lvlOf(profile.xp)>=68;G.star=null;G.starFx=null;   // красная звезда сверхскорости: Data Wings + ранг SSS
-  G.rmp=rmp;G.rmpV={m:new Map(),next:2.5,req:0,mode:'fly'};   // Corruption Rampage: всё в коррупции, предметы карты исчезают в 0/1 или улетают
+  G.rmp=rmp;G.rmpV={m:new Map(),next:2.5,req:0,mode:'fly'};G.rmpFin=false;G.rmpF=0;if(rmp&&!L.obby&&!G.col)G.col=Object.assign(colBase(),{told:true});   // в Rampage пол на финальном этапе отрывается и без проклятия   // Corruption Rampage: всё в коррупции, предметы карты исчезают в 0/1 или улетают
   G.hints=lvlOf(profile.xp)<30?makeHints():[];G.hintCur=G.hintOld=null;G.titleCut=null;   // ранги F–B: мини-подсказки, когда действие нужно
   G.dark=0;G.grav=1;G.jm=1;G.mSp=1;G.mWall=1;G.jx=2;G.tie={near:0,far:0,k:0,lone:0,lt:0};
   if(mode===5)G.chaos={next:6,ev:null,t:0,dur:1,last:-1,fx:0,R:mb(seed*31+5)};
@@ -4613,16 +4613,21 @@ function makeBreak(g,sev){
   while(x<last){const u=R(),run=u<.35?1:u<.65?2:u<.85?3:4;
     if(flat(x,x+run*BTW))for(let k=0;k<run;k++)T.push({x0:x+k*BTW,x1:x+(k+1)*BTW,hp:1,st:0,t:0,cr:R()});
     x+=run*BTW+(650+R()*750)/Math.min(1.5,sev)}
-  return {tiles:T,holes:[],ruins:[],deb:[],msgT:0,msg:'',told:false,acc:1,n:0,farT:0}}
+  return Object.assign(colBase(),{tiles:T})}
+function colBase(){return {tiles:[],holes:[],ruins:[],deb:[],lifts:[],msgT:0,msg:'',told:false,acc:1,n:0,farT:0}}   // lifts — оторвавшиеся плиты Rampage, по ним можно бегать
 function inHole(g,x){const C=g.col;if(!C||!C.holes.length)return false;for(const h of C.holes)if(x>=h.x0&&x<h.x1)return true;return false}
 function fateCollapse(g,dt){
   const C=g.col;if(!C)return;
   // убежал далеко от коррупции — разрушение ускоряется (надпись внизу «РАЗРУШЕНИЕ УСКОРИЛОСЬ!»)
-  if(!g.dead&&!g.fin){const gap=g.px-g.wallX;C.farT=gap>1500?C.farT+dt:Math.max(0,C.farT-dt*.5);
+  if(!g.dead&&!g.fin&&(g.fm&128)){const gap=g.px-g.wallX;C.farT=gap>1500?C.farT+dt:Math.max(0,C.farT-dt*.5);
     if(C.farT>3){C.farT=0;C.acc=Math.min(3.5,C.acc+.4);C.n++;C.msgT=2.4;C.msg='РАЗРУШЕНИЕ УСКОРИЛОСЬ!'+(C.n>1?' ×'+C.n:'');g.shake=Math.max(g.shake,.2);sfx('beamhit',0)}}
   const fast=g.rmp?2.2:1,crack=g.rmp?.3:.6;   // в Corruption Rampage обвал быстрый
   for(const p of C.tiles){if(p.st>=2)continue;
     if(g.wallX>p.x1+40){p.st=3;continue}   // уже в коррупции
+    if(p.ft){if(g.fin)continue;   // финальный этап Rampage: пол отрывается, когда игрок подбегает (или коррупция подходит)
+      if(p.st===0){if((p.armT===undefined||g.t>p.armT)&&(p.x0-g.px<p.trig||g.wallX>p.x0-260)){p.st=1;p.t=g.t}}
+      else{if(Math.random()<dt*14)g.particles.push({x:p.x0+Math.random()*BTW,y:GY+2,vx:(Math.random()-.5)*20,vy:20+Math.random()*30,l:.5,l0:.5,col:Math.random()<.5?'rgba(170,170,180,.75)':'#ff2a3a',s:2+Math.random()*2,gr:500});if(g.t-p.t>=.22)breakTile(g,p)}
+      continue}
     if(p.st===0){const d=p.x0-g.wallX,pr=Math.max(0,Math.min(1,1-d/1700)),ah=p.x0-g.px,seen=ah>120&&ah<950;   // чем ближе коррупция — тем быстрее; на экране впереди — рушится у тебя на глазах
       p.hp-=(.06+1.5*pr*pr+(seen?.38:0))*Math.min(1.5,g.sev)*C.acc*fast*dt;
       if(p.hp<=0&&!g.fin){p.st=1;p.t=g.t;const sx=p.x0-g.cam;
@@ -4631,13 +4636,48 @@ function fateCollapse(g,dt){
       if(g.t-p.t>=crack)breakTile(g,p)}}
   for(const d of C.deb){if(d.dl>0){d.dl-=dt;continue}d.l-=dt;d.age=(d.age||0)+dt;d.vy+=(d.gr===undefined?900:d.gr)*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=d.vr*dt}
   C.deb=C.deb.filter(d=>d.l>0&&d.y<H+160&&d.y>-260);if(C.deb.length>380)C.deb.splice(0,C.deb.length-380);
+  liftTick(g,dt);
   C.msgT=Math.max(0,C.msgT-dt);
 }
+/* Corruption Rampage: оторвавшаяся плита — платформа. Рывком отрывается (−14 px) и парит невысоко (до 34 px — на неё можно забежать без прыжка),
+   медленно поднимаясь и покачиваясь; встал на неё — она поднимает тебя выше (до 110 px). Когда игрок пробежал её (или подошла коррупция, или прошло много времени),
+   плита дрожит, разгоняется вверх в коррупцию и рассыпается в 0/1. */
+function liftTick(g,dt){
+  const C=g.col;if(!C.lifts.length)return;
+  for(const L of C.lifts){const a=g.t-L.t0,on=g.onP===L&&g.ground;
+    if(L.ph===0){const u=Math.min(1,a/.22);L.b=-14*(1-(1-u)*(1-u));if(u>=1)L.ph=1}
+    else if(L.ph===1){const h=-L.b;if(h<(on?110:34))L.b-=(L.rv+(on?24:0))*dt;
+      const wall=g.wallX>L.x0-40;
+      if(L.x1<g.px-90||wall||(a>L.life&&!on)){if(L.wt===undefined)L.wt=g.t;if(g.t-L.wt>(wall?.1:.35)){L.ph=2;L.dt0=g.t;L.vy=-60}}else L.wt=undefined}   // перед уходом дрожит
+    else{L.vy-=760*dt;L.b+=L.vy*dt;const k=g.t-L.dt0;
+      if(Math.random()<dt*26)g.particles.push({x:L.x0+Math.random()*(L.x1-L.x0),y:GY+L.oy+Math.random()*20,vx:(Math.random()-.5)*60,vy:-40-Math.random()*90,l:.7,l0:.7,col:Math.random()<.6?'#ff2a3a':'#ffd0d8',s:Math.random()<.6?10+Math.random()*4:3,gr:-30,txt:Math.random()<.6?(Math.random()<.5?'0':'1'):undefined});
+      if(k>1.1||GY+L.oy<-80)L.gone=1}
+    L.oy=L.b+(L.ph===1?Math.sin(a*2.4+L.sd)*1.5:0)}   // плита чуть покачивается
+  C.lifts=C.lifts.filter(L=>!L.gone);
+}
+/* Corruption Rampage — финальный этап: почти весь пол отрывается (рандомно), карта очень сильно в дата-коррупции */
+function rmpIsFinal(g){return g.multi?g.stage>=g.beacons.length-1:g.px>g.L.len*.55}
+function rmpStartFinal(g){
+  g.rmpFin=true;g.rmpFT=g.t;g.shake=Math.max(g.shake,.7);g.flash=Math.max(g.flash,.22);sfx('thunder',0);
+  const C=g.col;if(!C)return;
+  const sg=g.multi?g.segs[g.segs.length-1]:{x0:g.L.len*.55,x1:g.L.len},R=mb(g.seed*97+31),ex=C.tiles.map(p=>[p.x0,p.x1]);
+  const ok=x=>{for(let u=x;u<=x+BTW;u+=16)if(groundH(g,u)!==GY)return false;
+    return !g.terr.some(f=>x+BTW>f.x0-60&&x<f.x1+60)&&!ex.some(([a,b])=>x+BTW>a-4&&x<b+4)&&!g.plats.some(p=>ptop(p)>=GY-6&&x+BTW>p.x0&&x<p.x1)&&!g.beacons.some(b=>x+BTW>b.x-320&&x<b.x+220)};
+  let x=Math.max(sg.x0+300,g.px+260),gl=0,gt=0,prevH=false;const end=sg.x1-260;
+  while(x+BTW<=end){
+    if(!ok(x)){x+=BTW;gl=0;continue}
+    if(R()<.14){x+=BTW;gl=0;prevH=false;continue}   // этот кусок пола остаётся
+    if(gl<=0){gl=2+Math.floor(R()*5);gt=200+R()*640}gl--;   // соседние плиты отрываются почти одновременно — получается «мост» из плит
+    let fan=R()<.87?'rise':R()<.5?'shat':'dis';if(fan!=='rise'&&prevH)fan='rise';prevH=fan!=='rise';   // провал — не шире одной плитки
+    C.tiles.push({x0:x,x1:x+BTW,hp:1,st:0,t:0,cr:R(),ft:1,fan,trig:gt+(R()-.5)*70});x+=BTW}
+  C.tiles.sort((a,b)=>a.x0-b.x0);
+  C.msgT=2.6;C.msg='ПОЛ ОТРЫВАЕТСЯ!';
+}
 function breakTile(g,p){   // плитка рушится по-разному: в обычном забеге падает, разлетается осколками или рассыпается в 0/1; в Corruption Rampage чаще всего поднимается вверх, в коррупцию
-  const C=g.col;p.st=2;p.t=g.t;C.holes.push({x0:p.x0,x1:p.x1});const sx=p.x0-g.cam,vis=sx>-80&&sx<W+80;
-  const an=g.rmp?(p.cr<.75?'rise':p.cr<.88?'shat':'dis'):(p.cr<.45?'fall':p.cr<.72?'shat':'dis');p.an=an;   // подъём плиток вверх, в коррупцию, — это Corruption Rampage; в обычном забеге — падение, осколки или 0/1
-  if(an==='rise'){   // плиты отрываются и поднимаются вверх, в коррупцию: снизу светятся красным, за ними тянутся 0/1
-    for(const h of [0,1])C.deb.push({k:'slab',up:1,x:p.x0+BTW*(.25+h*.5),y:GY+8,w:BTW*.5-2,h:18+Math.random()*6,vx:(h?14:-14)+(Math.random()-.5)*20,vy:-40-Math.random()*50,gr:-300-Math.random()*120,r:0,vr:(h?1:-1)*(.4+Math.random()*1.2),l:2.2,dl:h*.08});
+  const C=g.col;p.st=2;p.t=g.t;p.hole={x0:p.x0,x1:p.x1};C.holes.push(p.hole);const sx=p.x0-g.cam,vis=sx>-80&&sx<W+80;
+  const an=p.fan||(g.rmp?(p.cr<.75?'rise':p.cr<.88?'shat':'dis'):(p.cr<.45?'fall':p.cr<.72?'shat':'dis'));p.an=an;   // подъём плиток вверх, в коррупцию, — это Corruption Rampage; в обычном забеге — падение, осколки или 0/1
+  if(an==='rise'){   // плита отрывается и поднимается вверх, в коррупцию — это платформа: по ней можно бежать и прыгать; снизу красный свет, за ней тянутся 0/1
+    C.lifts.push({x0:p.x0,x1:p.x1,top:GY,oy:0,ox:0,dx:0,kind:'lift',lift:1,gone:0,stand:0,t0:g.t,ph:0,vy:0,b:0,rv:p.ft?4+Math.random()*6:6+Math.random()*6,life:p.ft?6+Math.random()*3:7+Math.random()*3,sd:Math.random()*99,tile:p});
     if(vis)for(let i=0;i<14;i++)g.particles.push({x:p.x0+Math.random()*BTW,y:GY+4-Math.random()*10,vx:(Math.random()-.5)*40,vy:-120-Math.random()*200,l:.9,l0:.9,col:Math.random()<.6?'#ff2a3a':'#ffd0d8',s:10+Math.random()*4,gr:-60,txt:Math.random()<.5?'0':'1'})}
   else if(an==='fall'){   // плиты проваливаются в пропасть
     for(const h of [0,1])C.deb.push({k:'slab',x:p.x0+BTW*(.25+h*.5),y:GY+10,w:BTW*.5-2,h:18+Math.random()*6,vx:(h?40:-40)+(Math.random()-.5)*40,vy:-30-Math.random()*60,r:0,vr:(h?1:-1)*(1+Math.random()*2.5),l:2.4,dl:0});
@@ -4650,9 +4690,10 @@ function breakTile(g,p){   // плитка рушится по-разному: �
     if(vis)for(let i=0;i<26;i++)g.particles.push({x:p.x0+Math.random()*BTW,y:GY+2+Math.random()*20,vx:(Math.random()-.5)*70,vy:-60-Math.random()*170,l:.9,l0:.9,col:Math.random()<.6?'#ff2a3a':'#ffd0d8',s:i%3?10+Math.random()*4:3+Math.random()*3,gr:-40,txt:i%3?(Math.random()<.5?'0':'1'):undefined})}
   if(vis){for(let i=0;i<10;i++)g.particles.push({x:p.x0+Math.random()*BTW,y:GY-2,vx:(Math.random()-.5)*160,vy:-40-Math.random()*120,l:.7,l0:.7,col:'rgba(160,160,170,.55)',s:6+Math.random()*7,gr:-30});
     g.shake=Math.max(g.shake,Math.abs(p.x0-g.px)<300?.28:.12);sfx('beamhit',0)}
-  for(const o of g.obs){if(o.cf||o.hit||o.type===3||(o.type===9&&o.st!=='down'))continue;const cx=o.x+o.w/2;if(cx>=p.x0-4&&cx<=p.x1+4){o.cf=g.t;o.cv=RN(o.x*.37)<.5?0:2}}   // препятствие на рухнувшем полу — в пропасть
+  for(const o of g.obs){if(o.cf||o.hit||o.type===3||(o.type===9&&o.st!=='down'))continue;const cx=o.x+o.w/2;if(cx>=p.x0-4&&cx<=p.x1+4){o.cf=g.t;o.cv=an==='rise'?3:RN(o.x*.37)<.5?0:2}}   // препятствие на рухнувшем полу — в пропасть (на взлетающей плите — уходит вверх и рассыпается)
   // 3 плитки подряд — над ними рушится карта
-  const ts=C.tiles,i=ts.indexOf(p);let a=i,b=i;while(a>0&&ts[a-1].st===2&&ts[a-1].x1===ts[a].x0)a--;while(b<ts.length-1&&ts[b+1].st===2&&ts[b+1].x0===ts[b].x1)b++;
+  if(p.ft)return;   // финальный этап Rampage: карта и так вся в дата-коррупции — обвалы карты не считаем
+  const ts=C.tiles,i=ts.indexOf(p);let a=i,b=i;while(a>0&&ts[a-1].st===2&&!ts[a-1].ft&&ts[a-1].x1===ts[a].x0)a--;while(b<ts.length-1&&ts[b+1].st===2&&!ts[b+1].ft&&ts[b+1].x0===ts[b].x1)b++;
   if(b-a+1>=3){const x0=ts[a].x0,x1=ts[b].x1;let r=C.ruins.find(r=>r.x1>=x0&&r.x0<=x1);
     const add=r?[[Math.min(x0,r.x0)===x0&&x0<r.x0?x0:r.x1,Math.max(x1,r.x1)]]:[[x0,x1]];
     if(r){r.x0=Math.min(r.x0,x0);r.x1=Math.max(r.x1,x1);if(add[0][1]>add[0][0])r.pend.push(add[0])}else C.ruins.push({x0,x1,t:g.t,pend:[[x0,x1]],an:g.rmp?'rise':'fall'});
@@ -4696,7 +4737,13 @@ function drawBreakBG(c,g,t){
 // пропасти на месте рухнувших плиток (там — коррупция) и трещины на плитках, которые вот-вот рухнут
 function drawBreakHoles(c,g,t){
   const C=g.col;if(!C)return;const cam=g.cam;
+  if(C.lifts.length){const m=c.getTransform();   // плита Rampage берёт с собой настоящий кусок пола: снимок земли, пока пустота ещё не нарисована
+    for(const L of C.lifts){if(L.img!==undefined)continue;const sa=L.x0-cam,w=L.x1-L.x0;if(sa<-w||sa>W)continue;
+      const sw=w*m.a,sh=26*m.d,cn=document.createElement('canvas');cn.width=Math.max(1,Math.round(sw));cn.height=Math.max(1,Math.round(sh));
+      try{cn.getContext('2d').drawImage(cv,sa*m.a+m.e,(GY-2)*m.d+m.f,sw,sh,0,0,cn.width,cn.height);L.img=cn}catch(e){L.img=null}}}
   for(const p of C.tiles){if(p.st===3)continue;const x0=p.x0-cam;if(x0>W+20||x0+BTW<-20)continue;
+    if(p.ft&&p.st===0){const d=p.x0-g.px,k=Math.max(0,Math.min(1,1-(d-p.trig)/500)),a=(.18+.5*k)*(.7+.3*Math.sin(t*7+p.cr*9));   // финальный этап: пол расчерчен на плиты, швы светятся сильнее, когда плита вот-вот оторвётся
+      c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,40,70,'+a.toFixed(3)+')';c.fillRect(x0-1,GY,2,10+8*k);c.fillRect(x0,GY,BTW,1+k);if(k>.6&&!FXLOW)glow(c,x0,GY+3,14,'#ff2a3a',.4*k);c.restore()}
     if(p.st===0&&p.hp<.5||p.st===1){const k=p.st===1?1:(.5-p.hp)/.5,jit=p.st===1?(Math.random()-.5)*2:0;c.save();c.translate(jit,0);   // трещины по плитке, из них пробивается красный
       c.strokeStyle='rgba(15,12,14,'+(.4+.5*k).toFixed(3)+')';c.lineWidth=1.4+k;c.beginPath();
       const n=2+Math.round(k*3);for(let i=0;i<n;i++){let x=x0+RN(i*3.1+p.cr*9)*BTW,y=GY+1;c.moveTo(x,y);for(let s2=0;s2<3;s2++){x+=(RN(i*5+s2+p.cr)-.5)*22;y+=3+RN(i+s2*2)*4;c.lineTo(x,y)}}
@@ -4707,6 +4754,32 @@ function drawBreakHoles(c,g,t){
     corruptVoid(c,x0,x1,GY-1,H,t,r.x0*.01,false);
     voidEdge(c,x0,GY-1,H,1,t,r.x0);voidEdge(c,x1,GY-1,H,-1,t,r.x1);
     c.save();c.globalCompositeOperation='lighter';c.fillStyle='rgba(255,50,80,.75)';c.fillRect(x0,GY-1,x1-x0,2);if(!FXLOW)glow(c,(x0+x1)/2,GY,(x1-x0)*.7,'#ff2a3a',.35);c.restore()}   // светящийся край пропасти
+}
+// плиты Rampage в полёте: кусок настоящего пола с рваным низом, снизу поднимающий их красный свет из коррупции, к концу краснеют; перед уходом дрожат, уходя — стираются сверху и рассыпаются
+function drawLifts(c,g,t){
+  const C=g.col;if(!C.lifts.length)return;const cam=g.cam;
+  for(const L of C.lifts){const w=L.x1-L.x0,x0=L.x0-cam;if(x0>W+20||x0+w<-20)continue;
+    const a=g.t-L.t0,top=Math.round(GY+L.oy),dk=L.ph===2?Math.min(1,(g.t-L.dt0)/1.1):0,warn=L.ph===1&&L.wt!==undefined,jx=warn?(Math.random()-.5)*3:0,red=Math.min(.5,a*.07)+dk*.4;
+    c.save();c.translate(jx,0);
+    const gap=GY+20-(top+18);if(gap>6){c.save();c.globalCompositeOperation='lighter';   // плиту тянут вверх тонкие красные нити данных из коррупции, по ним бегут 0/1
+      if(!FXLOW)glow(c,x0+w/2,top+20,w*.55,'#ff2a3a',.32*(1-dk));
+      c.font='bold 9px monospace';c.textAlign='center';
+      for(let q=0;q<3;q++){const xx=x0+w*(.22+q*.28)+Math.sin(t*3+q+L.sd)*1.5,al=(.28+.22*Math.sin(t*5+q*2+L.sd))*(1-dk);
+        const gr=c.createLinearGradient(0,top+18,0,GY+20);gr.addColorStop(0,'rgba(255,60,90,'+al.toFixed(3)+')');gr.addColorStop(1,'rgba(255,60,90,0)');c.fillStyle=gr;c.fillRect(xx-.75,top+18,1.5,gap);
+        if(gap>24){const u=(t*.9+q*.37+L.sd)%1;c.fillStyle='rgba(255,190,200,'+(.75*(1-dk)*Math.sin(u*3.14)).toFixed(3)+')';c.fillText((q+Math.floor(t*4))%2?'1':'0',xx,GY+16-u*(gap-6))}}
+      c.restore()}
+    const bot=[];for(let xx=w;xx>=0;xx-=8)bot.push([x0+xx,top+15+Math.floor(RN(L.sd+xx*.7)*3)*3]);
+    c.save();c.beginPath();c.moveTo(x0,top-2+dk*30);c.lineTo(x0+w,top-2+dk*30);for(const [bx,by] of bot)c.lineTo(bx,by);c.closePath();c.clip();   // рваный низ; уходя — стирается сверху
+    if(L.img)c.drawImage(L.img,x0,top-2,w,26);else{c.fillStyle='#3a3b42';c.fillRect(x0,top-2,w,26);c.fillStyle='#55565e';c.fillRect(x0,top-2,w,4)}
+    const sh=c.createLinearGradient(0,top+4,0,top+24);sh.addColorStop(0,'rgba(10,0,6,0)');sh.addColorStop(1,'rgba(10,0,6,.8)');c.fillStyle=sh;c.fillRect(x0,top+4,w,20);
+    c.globalAlpha=red;c.fillStyle='#ff1e3c';c.fillRect(x0,top-2,w,28);c.globalAlpha=1;
+    c.strokeStyle='rgba(15,10,14,.7)';c.lineWidth=1.2;c.beginPath();for(let i=0;i<3;i++){let x=x0+RN(L.sd+i*3.1)*w,y=top-1;c.moveTo(x,y);for(let q=0;q<3;q++){x+=(RN(L.sd+i*5+q)-.5)*18;y+=4+RN(L.sd+i+q*2)*4;c.lineTo(x,y)}}c.stroke();   // трещины
+    if(warn||dk>0){c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,50,80,'+(.5+.4*Math.random()).toFixed(3)+')';c.stroke()}
+    c.restore();
+    c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,50,80,'+(.75*(1-dk)).toFixed(3)+')';c.lineWidth=2;c.beginPath();bot.forEach(([bx,by],i)=>i?c.lineTo(bx,by):c.moveTo(bx,by));c.stroke();   // светящийся рваный край снизу
+    c.fillStyle='rgba(255,215,225,'+(.85*(1-dk)).toFixed(3)+')';c.fillRect(x0,top-2+dk*30,w,2);if(!FXLOW&&dk<=0){c.globalAlpha=.5;c.fillStyle='rgba(255,60,90,.6)';c.fillRect(x0,top-5,w,3);c.globalAlpha=1}   // яркая верхняя кромка — видно, что по плите можно бежать
+    if(dk>0){c.fillStyle='rgba(255,60,90,.9)';c.fillRect(x0-2,top-3+dk*30,w+4,2)}
+    c.restore()}
 }
 // обломки разрушения: плиты пола (падают или поднимаются в коррупцию), осколки, камни, куски фона
 function drawBreakDebris(c,g,t){
@@ -4831,6 +4904,8 @@ function supportP(g,x,py){
   if(g.obby){if(x<g.L.len)test(g.base)}
   else{const h=groundH(g,x);if(h!==null){g.gtmp.top=h;test(g.gtmp)}}
   for(const p of g.plats){if(p.gone>0)continue;if(x>=p.x0+p.ox-6&&x<=p.x1+p.ox+6)test(p)}
+  if(g.col&&g.col.lifts.length){const tol=g.wasG?40:22;   // плиты Rampage: на бегу заступаем на плиту до 40 px выше, в падении цепляемся за край до 22 px
+    for(const p of g.col.lifts){if(p.gone||x<p.x0-8||x>p.x1+8)continue;const tp=ptop(p);if(tp<py-tol||tp>=bt)continue;best=p;bt=tp}}
   return best;
 }
 function npcShatter(g,n){   // NPC врезается в землю: стоп-кадр, вспышка, его кувыркает по земле, он остаётся лежать — коррупция утаскивает его к себе и растворяет
@@ -4852,6 +4927,12 @@ function respawn(g){g.dashFx=null;
   if(!g.isImp)g.hp-=25;
   if(g.hp<=0&&!fateRevive(g)){g.hp=0;g.dead=true;g.fell=true;g.vy=0;startDeath(g,'fell');return}
   const c=g.check;
+  if(g.col){const C=g.col;let fx=0;   // финальный этап Rampage: пол впереди чекпоинта собирается обратно из 0/1 и снова начнёт отрываться, когда подбежишь
+    for(const p of C.tiles){if(!p.ft||p.st<1||p.x0<c.x-300)continue;
+      if(p.hole){const i=C.holes.indexOf(p.hole);if(i>=0)C.holes.splice(i,1);p.hole=null}
+      for(const L of C.lifts)if(L.tile===p)L.gone=1;p.st=0;p.t=0;p.an=null;p.armT=g.t+1.3;
+      if(fx++<14&&p.x0-c.x<1400)for(let i=0;i<5;i++)g.particles.push({x:p.x0+Math.random()*BTW,y:GY+6+Math.random()*14,vx:(Math.random()-.5)*30,vy:-20-Math.random()*60,l:.7,l0:.7,col:Math.random()<.6?'#ff2a3a':'#ffd0d8',s:10+Math.random()*3,gr:-20,txt:Math.random()<.5?'0':'1'})}
+    C.lifts=C.lifts.filter(L=>!L.gone)}
   if(!c.p&&g.col&&inHole(g,c.x)){let x=c.x;for(let k=0;k<20&&inHole(g,x);k++)x+=BTW;c.x=x+20}   // чекпоинт над пропастью — ставим за её край
   g.px=c.x;g.py=c.top;g.vy=0;g.ground=true;g.onP=c.p||null;g.grace=1.4;g.stumble=0;g.slide=0;g.dash=0;g.trail=[];
   g.wallX=Math.min(g.wallX,g.px-260);g.cam=g.px-CAMX;g.hurt=g.isImp?0:.4;g.shake=.3;
@@ -5052,6 +5133,7 @@ function update(dt){
     }
     // --- движение ---
     const mul=(g.inv>0?1.5:1)*(runBoost?(g.obby?1.2:1.35):1)*(carry?(g.obby?1:2.1):1)*(g.surviveT>0?(ch.instBoost||1.15):1)*(g.rushT>0?1.2:1)*(g.dash>0?(g.superT>0?3.9:(g.fm&1?3.3:2.6)):g.spd)*(g.stumble>0&&g.dash<=0?.35:1)*(g.crampT>0&&g.dash<=0?.55:1)*(g.isImp?1.1:1)*(g.mSp||1)*(g.nanK||1)*(g.dash>0?1:(g.ringSp||1));
+    g.wasG=g.ground;
     if(g.ground&&g.onP&&!g.onP.start&&g.onP.gone<=0){g.px+=g.onP.dx||0;g.py=ptop(g.onP)}
     g.px+=L.sp*ch.speed*mul*dt;
     if(g.ground&&g.onP===g.gtmp&&!carry){const h=groundH(g,g.px);if(h===null){g.ground=false;g.onP=null}else g.py=h}   // идём по склону
@@ -5064,7 +5146,7 @@ function update(dt){
       const p=supportP(g,g.px,prev);
       if(p){
         const top=ptop(p);
-        if(g.vy>=0&&g.py>=top&&prev<=top+8){
+        if(g.vy>=0&&g.py>=top&&prev<=top+(p.lift?(g.wasG?40:22):8)){
           if(!g.ground&&g.vy>350){g.land=1;sfx('land');burst(g,g.px,top,8,'#9aa8b8',180,3,.4,300)}
           g.py=top;g.vy=0;landed=true;g.ground=true;g.coy=.1;g.jumps=0;g.onP=p;
           if(g.afterCombo){g.afterCombo=false;g.comboT=0;g.slideQ=false;g.slideCd=Math.max(g.slideCd,.8)}   // после приземления с комбо нового комбо/слайда сразу нет
@@ -5080,7 +5162,8 @@ function update(dt){
     }
     if(!landed){g.ground=false;g.onP=null}
     starTick(g,dt,landed);
-    if(g.rmp){const V=g.rmpV;V.next-=dt;if(V.next<=0){V.req=1;V.mode=Math.random()<.5?'fly':'dis';V.next=1.6+Math.random()*2.4}}
+    if(g.rmp){const V=g.rmpV;if(!g.rmpFin&&!g.dead&&rmpIsFinal(g))rmpStartFinal(g);if(g.rmpFin)g.rmpF=Math.min(1,g.rmpF+dt*.5);
+      V.next-=dt;if(V.next<=0){V.req=1;V.mode=Math.random()<.5?'fly':'dis';V.next=g.rmpFin?.45+Math.random()*.7:1.6+Math.random()*2.4}}   // на финальном этапе предметы карты исчезают намного чаще
     ringsUpdate(g,dt);
     hintsTick(g);
     if(!g.obby&&g.ground&&g.px>g.endX-90&&g.px<g.endX&&g.check.x<g.endX-100)g.check={x:g.endX-60,top:GY};
@@ -5589,6 +5672,7 @@ function shadowY(g,x,py){   // высота опоры под точкой (бе
   if(g.obby){if(x<g.L.len&&g.base&&ptop(g.base)>=py-14)best=ptop(g.base)}
   else{const h=groundH(g,x);if(h!==null&&h>=py-14)best=h}
   for(const p of g.plats){if(p.gone>0)continue;if(x>=p.x0+p.ox-6&&x<=p.x1+p.ox+6){const tp=ptop(p);if(tp>=py-14&&(best===null||tp<best))best=tp}}
+  if(g.col)for(const p of g.col.lifts){if(x>=p.x0&&x<=p.x1){const tp=ptop(p);if(tp>=py-14&&(best===null||tp<best))best=tp}}
   return best;
 }
 function charShadow(c,g,x,wx,py,a){const y0=shadowY(g,wx,py);if(y0===null)return;const k=Math.max(0,1-(y0-py)/260);cshadow(c,x,y0+1,(13+7*k),(3+2*k),a*k*1.35);if(k>.9)cshadow(c,x,y0+1,10,2,a*.9)}
@@ -5981,7 +6065,7 @@ function drawGame(ts){
   if(g.col)drawBreakBG(c,g,t);   // разрушение: пустота там, где обвалилась карта
   if(!g.obby)drawTerrain(c,g,t);
   if(g.obby)drawPlat(c,g.base,g,t);else drawVoids(c,g,t);
-  if(g.col){drawBreakHoles(c,g,t);drawBreakDebris(c,g,t)}   // пропасти на месте рухнувших плиток, обломки
+  if(g.col){drawBreakHoles(c,g,t);drawLifts(c,g,t);drawBreakDebris(c,g,t)}   // + плиты Rampage, по которым можно бегать   // пропасти на месте рухнувших плиток, обломки
   for(const p of g.plats)drawPlat(c,p,g,t);
   drawBeacons(c,g,t);
   for(const o of g.obs){   // мягкие тени под препятствиями
@@ -5996,6 +6080,8 @@ function drawGame(ts){
     if(o.cf){const k=g.t-o.cf;if(k>1.6)continue;c.save();const cxo=x+o.w/2,top=o.type===9&&o.st!=='down'?(o.y||0):GY-(o.h||40);
       if(o.cv===0){const dir=RN(o.x)>.5?1:-1;c.translate(dir>0?x+o.w:x,GY);c.rotate(dir*Math.min(1.5,k*k*1.6));c.translate(-(dir>0?x+o.w:x),-GY+k*k*260)}   // опрокидывается и падает
       else if(o.cv===1){c.translate((Math.random()-.5)*5,k*k*k*220);c.globalAlpha=Math.max(0,1-k/1.6)}   // дрожит и тонет
+      else if(o.cv===3){c.translate((Math.random()-.5)*3,-12*Math.min(1,k/.22)-30*k-k*k*90);c.globalAlpha=Math.max(0,1-k/1.4);   // Rampage: уходит вверх вместе с плитой и рассыпается в 0/1
+        if(Math.random()<.4)g.particles.push({x:o.x+Math.random()*o.w,y:GY-(o.h||40)*Math.random()-30*k-k*k*90,vx:(Math.random()-.5)*50,vy:-40-Math.random()*80,l:.7,l0:.7,col:Math.random()<.6?'#ff2a3a':'#ffd0d8',s:10+Math.random()*3,gr:-30,txt:Math.random()<.5?'0':'1'})}
       else{c.translate(0,k*k*230)}   // раскалывается надвое
       if(o.cv===2){for(const sd of[-1,1]){c.save();c.beginPath();c.rect(sd<0?x-40:cxo,top-40,o.w/2+40,(o.h||40)+400);c.clip();c.translate(cxo,GY);c.rotate(sd*k*.9);c.translate(-cxo+sd*k*30,-GY);drawObstacle(c,L.theme,o,x,t);c.restore()}}
       else drawObstacle(c,L.theme,o,x,t);
@@ -6132,6 +6218,7 @@ function drawGame(ts){
   if(g.py>GY+60&&!g.fin){c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;for(let i=0;i<10;i++){const x=Math.random()*W,y=Math.random()*H;c.beginPath();c.moveTo(x,y);c.lineTo(x,y-60-Math.random()*80);c.stroke()}}
   c.restore();
   if(g.rmp)drawRmpPulse(c,g,t);   // Rampage: волна коррупции прокатывается по экрану
+  if(g.rmpF>0)drawRmpFinalFx(c,g,t);   // финальный этап Rampage: коррупция ползёт с краёв экрана, картинку рвёт полосами
   postBloom(c,.42);
   postGrade(c,g,t);
   drawLowHp(c,g,t);
@@ -6537,10 +6624,54 @@ function drawRampageWorld(c,g,t){
   tile(cam,1,170,(x,i)=>{if(!onSeg(g,x+cam))return;const gl=.55+.4*Math.sin(t*3+i);c.fillStyle='rgba(20,0,10,.55)';c.beginPath();c.ellipse(x+60,GY+10+RN(i)*8,40+RN(i*2)*40,6,0,0,7);c.fill();
     c.strokeStyle='rgba(255,40,70,'+gl.toFixed(3)+')';c.lineWidth=2;c.beginPath();c.moveTo(x,GY+1);c.lineTo(x+18,GY+9);c.lineTo(x+10,GY+22);c.lineTo(x+34,GY+34);c.moveTo(x+18,GY+9);c.lineTo(x+44,GY+5);c.stroke();if(!FXLOW)glow(c,x+18,GY+8,40,'#ff2a3a',.3*gl)});
   {const mg=c.createLinearGradient(0,GY-60,0,GY+20);mg.addColorStop(0,'rgba(255,30,60,0)');mg.addColorStop(1,'rgba(255,30,60,.28)');c.fillStyle=mg;c.fillRect(0,GY-60,W,80)}   // красный туман у земли
+  if(g.rmpF>0)drawRmpFinalWorld(c,g,t,g.rmpF);   // финальный этап: карта очень сильно в дата-коррупции
   // строки развёртки и частые глитч-сдвиги
   c.fillStyle='rgba(0,0,0,.12)';for(let y=(t*40)%4;y<H;y+=4)c.fillRect(0,y,W,1);
   if(!FXLOW&&RN(fr*.37)>.7){for(let i=0;i<4;i++){const y=RN(i+fr)*H,h=3+RN(i*3+fr)*18;c.drawImage(cv,0,y*RS,W*RS,h*RS,(RN(i*7+fr)-.5)*44,y,W,h)}}
   c.restore();RMPS.on=true;
+}
+/* финальный этап Rampage — карта очень сильно в дата-коррупции: небо рвут новые разломы, из них льются водопады 0/1, на карте мигают блоки «битой текстуры»,
+   пиксели тянутся вниз полосами, слова-ошибки, картинку сдвигает и инвертирует полосами, по кромке пола бегут красные пиксели */
+const CHK=(()=>{const k=document.createElement('canvas');k.width=k.height=12;const q=k.getContext('2d');q.fillStyle='#0a0004';q.fillRect(0,0,12,12);q.fillStyle='#ff1e3c';q.fillRect(0,0,6,6);q.fillRect(6,6,6,6);return k})();let CHKP=null;
+const FSN=document.createElement('canvas'),FSX=FSN.getContext('2d');
+function frameSnap(){if(FSN.width!==cv.width||FSN.height!==cv.height){FSN.width=cv.width;FSN.height=cv.height}FSX.globalCompositeOperation='copy';FSX.drawImage(cv,0,0);FSX.globalCompositeOperation='source-over';return FSN}   // один снимок кадра вместо многих копий холста самого в себя
+const RMPW=['NaN','0x00','ERR','NULL','0xFF','404','#REF!','undefined','∅','−∞'];
+function drawRmpFinalWorld(c,g,t,K){
+  const cam=g.cam,fr=Math.floor(t*14);c.save();
+  c.fillStyle='rgba(25,0,8,'+(.3*K).toFixed(3)+')';c.fillRect(0,0,W,GY+4);
+  // разрывы неба: рваные щели, которые раскрываются, внутри — раскалённое красно-белое ядро, от краёв бегут тонкие трещины
+  tile(cam,.12,420,(x,i)=>{if(RN(i*2.7)<.25)return;const len=180+RN(i*1.3)*220,x0=x+RN(i*3.9)*(420-len*.5),y0=95+RN(i*5.1)*150,op=K*(.8+.2*Math.sin(t*1.3+i)),n=Math.max(6,Math.round(len/12)),P=[];
+    for(let q=0;q<=n;q++){const u=q/n;P.push([x0+u*len,y0+Math.sin(u*4+i)*9+(RN(i*7+q)-.5)*6,(1.2+9*op*Math.pow(Math.sin(u*3.14),.8))*(.85+.3*RN(i+q*1.7))])}
+    const shape=e=>{c.beginPath();P.forEach(([a,b2,hw],q)=>q?c.lineTo(a,b2-hw-e):c.moveTo(a,b2-hw-e));for(let q=P.length-1;q>=0;q--)c.lineTo(P[q][0],P[q][1]+P[q][2]+e);c.closePath()};
+    c.save();c.globalAlpha=Math.min(1,op);c.fillStyle='rgba(18,0,9,.9)';shape(3);c.fill();   // тёмный ободок
+    c.strokeStyle='rgba(255,50,80,.7)';c.lineWidth=1;c.beginPath();for(let q=0;q<3;q++){const s0=P[1+Math.floor(RN(i*3+q)*(n-2))],dir=q%2?1:-1;let xx=s0[0],yy=s0[1]+dir*s0[2];c.moveTo(xx,yy);for(let k=0;k<3;k++){xx+=(RN(i+q*5+k)-.5)*26;yy+=dir*(6+RN(i*2+q+k)*10);c.lineTo(xx,yy)}}c.stroke();   // трещины от краёв
+    c.globalCompositeOperation='lighter';const gr=c.createLinearGradient(0,y0-14,0,y0+14);gr.addColorStop(0,'#ff1e3c');gr.addColorStop(.5,'#ffe6ea');gr.addColorStop(1,'#ff1e3c');c.fillStyle=gr;shape(0);c.fill();
+    if(!FXLOW)glow(c,x0+len/2,y0,len*.45,'#ff1e3c',.35*op);c.restore()});
+  c.font='bold 12px monospace';c.textAlign='center';   // водопады 0/1 из разломов
+  tile(cam,.3,250,(x,i)=>{if(RN(i*4.3)<.3)return;const cx2=x+RN(i*1.7)*190,y0=60+RN(i*2.9)*120,hh=GY-y0;
+    if(!FXLOW){const gr=c.createLinearGradient(0,y0,0,GY);gr.addColorStop(0,'rgba(255,30,60,0)');gr.addColorStop(.3,'rgba(255,30,60,'+(.22*K).toFixed(3)+')');gr.addColorStop(1,'rgba(255,30,60,'+(.08*K).toFixed(3)+')');c.fillStyle=gr;c.fillRect(cx2-11,y0,22,hh)}
+    for(let q=0;q<(FXLOW?6:11);q++){const u=(t*(.45+RN(i+q)*.4)+q/11)%1;c.globalAlpha=K*(1-u*.55);c.fillStyle=q%3?'#ff2a44':'#ffd0d8';c.fillText((q+i+Math.floor(t*5))%2?'1':'0',cx2+(RN(q*1.3+i)-.5)*12,y0+u*hh)}c.globalAlpha=1});
+  if(!CHKP)CHKP=c.createPattern(CHK,'repeat');   // блоки «битой текстуры»: красно-чёрная шахматка
+  tile(cam,.5,210,(x,i)=>{if(RN(i*6.1)<.35)return;if(RN(i+Math.floor(t*(2+RN(i)*5)))<.3)return;const bx=x+RN(i*2.2)*140,by=26+RN(i*3.9)*(GY-170),bw=(2+Math.floor(RN(i*5.5)*5))*12,bh=(2+Math.floor(RN(i*7.1)*4))*12;
+    c.globalAlpha=.8*K;c.fillStyle=CHKP;c.fillRect(Math.round(bx),Math.round(by),bw,bh);c.globalAlpha=K;c.fillStyle='rgba(255,220,228,.8)';c.fillRect(Math.round(bx),Math.round(by),bw,1.5);c.globalAlpha=1});
+  c.font='bold 13px ui-monospace,monospace';c.textAlign='left';   // слова-ошибки
+  for(let k=0;k<(FXLOW?4:8);k++){const sd=k*7.7+Math.floor(t*(1.2+RN(k)*1.5)),px=RN(sd)*(W-90),py=30+RN(sd*1.7)*(GY-120);if(RN(sd*2.3)<.3)continue;
+    c.globalAlpha=K*(.55+.4*RN(fr+k));c.fillStyle=k%3?'#ff3b4a':'#ffd8de';c.fillText(RMPW[Math.floor(RN(sd*3.1)*RMPW.length)],px+(RN(fr+k*2)>.8?(RN(fr*k)-.5)*14:0),py)}c.globalAlpha=1;
+  if(!FXLOW){const SN=frameSnap();for(let i=0;i<Math.round(6*K);i++){const sd=i*3.7+Math.floor(t*5),sx=RN(sd)*W,sy=30+RN(sd*1.3)*(GY-220),sw=3+RN(i*2.1)*9;c.drawImage(SN,sx*RS,sy*RS,sw*RS,4*RS,sx,sy,sw,50+RN(sd*9.1)*150)}   // пиксели тянутся вниз
+    for(let i=0;i<Math.round(2+5*K);i++){if(RN(i*1.3+fr)>.55)continue;const y=RN(i+fr*.7)*GY,h=3+RN(i*3+fr)*26;c.drawImage(SN,0,y*RS,W*RS,h*RS,(RN(i*7+fr)-.5)*90*K,y,W,h)}   // сильные сдвиги полос
+    if(RN(fr*.53)>.72){const y=RN(fr*1.9)*(GY-20),h=6+RN(fr*2.3)*26;c.globalCompositeOperation='difference';c.fillStyle='rgba(255,70,100,'+(.55*K).toFixed(3)+')';c.fillRect(0,y,W,h);c.globalCompositeOperation='source-over'}}   // инверсия полосы
+  for(let i=0;i<Math.round(34*K);i++){const x=RN(i*2.7+fr)*W,w=4+RN(i+fr)*26;c.fillStyle=i%3?'rgba(255,40,70,.65)':'rgba(255,220,228,.5)';c.fillRect(x,GY-3+RN(i*5+fr)*7,w,2)}   // кромка пола
+  c.restore();
+}
+function drawRmpFinalFx(c,g,t){
+  const K=g.rmpF,fr=Math.floor(t*20);c.save();
+  for(let i=0;i<Math.round((FXLOW?16:30)*K);i++){const top=i%2===0,x=Math.floor(RN(i*3.1)*W/6)*6,hh=(6+RN(i*1.7+Math.floor(t*3+i))*(top?34:46))*K,bw=6+Math.floor(RN(i*4.3)*4)*6;   // коррупция ползёт с краёв экрана
+    c.fillStyle=RN(i+fr*.2)>.85?'rgba(255,40,70,.8)':'rgba(8,0,4,.85)';c.fillRect(x,top?0:H-hh,bw,hh)}
+  if(!FXLOW){const vg=c.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(80,0,16,0)');vg.addColorStop(1,'rgba(80,0,16,'+(.45*K).toFixed(3)+')');c.fillStyle=vg;c.fillRect(0,0,W,H);
+    const tr=RN(fr*.31)>.62,gh=QL>=2&&RN(fr*.77)>.82,SN=tr||gh?frameSnap():null;
+    if(tr){for(let i=0;i<2+Math.floor(RN(fr)*3);i++){const y=RN(i*5+fr)*H,h=2+RN(i*3.3+fr)*12;c.drawImage(SN,0,y*RS,W*RS,h*RS,(RN(i*7.7+fr)-.5)*60*K,y,W,h)}}   // картинку рвёт полосами
+    if(gh){c.globalAlpha=.16*K;c.globalCompositeOperation='lighter';c.drawImage(SN,0,0,W*RS,H*RS,5+RN(fr)*6,0,W,H);c.globalCompositeOperation='source-over';c.globalAlpha=1}}   // двоение картинки
+  c.restore();
 }
 function drawRmpBeacon(c,g,t,b,x,base){   // красный маяк Rampage: луч крови-данных, из него вылетают 0 и 1
   const pu=.85+.15*Math.sin(t*3+RN(Math.floor(t*8))*.6);c.save();c.globalCompositeOperation='lighter';
