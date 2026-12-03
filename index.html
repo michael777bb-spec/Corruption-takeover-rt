@@ -6289,24 +6289,24 @@ function drawStarFx(c,g,t){
     if(k<.4){c.globalAlpha=(1-k/.4)*.8;const lg=c.createLinearGradient(0,y-220,0,y);lg.addColorStop(0,'rgba(255,40,70,0)');lg.addColorStop(1,'rgba(255,210,220,.9)');c.fillStyle=lg;c.fillRect(x-26*(1-k),y-220,52*(1-k),220)}
     c.globalCompositeOperation='source-over';c.globalAlpha=(1-k)*.9;c.strokeStyle='rgba(20,0,8,.9)';c.lineWidth=2;c.beginPath();for(let i=0;i<6;i++){const a=(i/6)*3.14+.2;c.moveTo(x,y+1);c.lineTo(x+Math.cos(a)*(30+RN(i)*40)*(i<3?1:-1),y+3+RN(i*2)*6)}c.stroke();c.restore()}
 }
-function drawStarHUD(c,g,t,cx,cy,R){   // объёмная звезда: грани светлые/тёмные (свет сверху слева), блик, кромка; истекает линией от центра по часовой, пройденное — серое
-  const S=g.star,v=Math.max(0,Math.min(1,S.v)),ri=R*.47,P=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?ri:R;P.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r,a])}
-  const path=()=>{c.beginPath();for(const q of P)c.lineTo(q[0],q[1]);c.closePath()};
-  const mix=(A,B,u)=>'rgb('+A.map((x,k)=>Math.round(x+(B[k]-x)*u)).join(',')+')';
-  const facets=(dark,mid,light)=>{for(let i=0;i<10;i+=2){const tip=P[i];for(const n of [P[(i+9)%10],P[(i+1)%10]]){
-      const ma=(tip[2]+n[2]+(Math.abs(tip[2]-n[2])>Math.PI?Math.PI*2:0))/2,sh=.5+.5*Math.cos(ma-(-2.36));   // грань, повёрнутая к свету, — светлее
-      c.fillStyle=sh>.5?mix(mid,light,(sh-.5)*2):mix(dark,mid,sh*2);c.beginPath();c.moveTo(cx,cy);c.lineTo(tip[0],tip[1]);c.lineTo(n[0],n[1]);c.closePath();c.fill()}}};
+function drawStarHUD(c,g,t,cx,cy,R){   // сияющая звезда: четыре длинных луча с вогнутыми краями + четыре коротких по диагонали, раскалённое белое ядро, красное сияние и мерцание;
+  // истекает линией от центра по часовой стрелке, пройденная часть становится серой
+  const S=g.star,v=Math.max(0,Math.min(1,S.v)),tw=1+.06*Math.sin(t*9)+.03*Math.sin(t*23),Rl=R*1.15*tw,Rs=R*.66*tw,ri=R*.34,rot=Math.sin(t*1.3)*.06;
+  const path=()=>{c.beginPath();for(let k=0;k<8;k++){const a=-Math.PI/2+rot+k*Math.PI/4,r=k%2?Rs:Rl,an=a+Math.PI/8;   // луч → вогнутый край → следующий луч
+      const tx=cx+Math.cos(a)*r,ty=cy+Math.sin(a)*r;if(k===0)c.moveTo(tx,ty);const nx=cx+Math.cos(a+Math.PI/4)*((k+1)%2?Rs:Rl),ny=cy+Math.sin(a+Math.PI/4)*((k+1)%2?Rs:Rl);
+      c.quadraticCurveTo(cx+Math.cos(an)*ri,cy+Math.sin(an)*ri,nx,ny)}c.closePath()};
+  const body=(hot,mid,edge)=>{const gr=c.createRadialGradient(cx,cy,0,cx,cy,Rl);gr.addColorStop(0,hot);gr.addColorStop(.22,mid);gr.addColorStop(1,edge);path();c.fillStyle=gr;c.fill()};
   c.save();
-  if(!FXLOW)glow(c,cx,cy,R*2.3,'#ff2a3a',.4+.2*Math.sin(t*7)+.45*(S.fill||0));
-  c.save();c.translate(2,3);path();c.fillStyle='rgba(0,0,0,.45)';c.fill();c.restore();   // тень
-  facets([90,0,14],[214,14,40],[255,120,130]);   // красные грани
+  if(!FXLOW){glow(c,cx,cy,R*2.6,'#ff2a3a',.35+.15*Math.sin(t*7)+.4*(S.fill||0));glow(c,cx,cy,R*1.1,'#ffd0d8',.35)}
+  body('#ffffff','#ff8a96','#d0102a');   // красная звезда, раскалённая в центре
   const a0=-Math.PI/2,a1=a0+(1-v)*Math.PI*2;
-  if(v<1){c.save();c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,R*1.4,a0,a1);c.closePath();c.clip();facets([40,40,46],[92,92,100],[150,150,160]);c.restore()}   // истёкшая часть — серая, с тем же объёмом
-  c.save();path();c.clip();const hl=c.createLinearGradient(cx-R,cy-R,cx+R*.4,cy+R*.3);hl.addColorStop(0,'rgba(255,255,255,.55)');hl.addColorStop(.45,'rgba(255,255,255,.08)');hl.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=hl;c.fillRect(cx-R,cy-R,R*2,R*2);   // блик
-  if(v>0&&v<1){c.strokeStyle='rgba(255,240,244,.95)';c.lineWidth=2.6;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a1)*R*1.4,cy+Math.sin(a1)*R*1.4);c.stroke();
-    if(!FXLOW){c.globalCompositeOperation='lighter';glow(c,cx+Math.cos(a1)*R*.6,cy+Math.sin(a1)*R*.6,R*.5,'#ff6a7a',.7)}}c.restore();
-  path();c.strokeStyle='#3a0008';c.lineWidth=2;c.stroke();c.save();c.translate(-.6,-.6);path();c.strokeStyle='rgba(255,190,200,.55)';c.lineWidth=1;c.stroke();c.restore();   // кромка
-  c.fillStyle='#fff';c.font='bold '+Math.round(R*.36)+'px monospace';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.6)';const tx=Math.ceil(v*100)+'%';c.strokeText(tx,cx,cy+R+12);c.fillText(tx,cx,cy+R+12);c.textBaseline='alphabetic';c.restore();
+  if(v<1){c.save();c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,R*1.6,a0,a1);c.closePath();c.clip();body('#a4a4ac','#6e6e78','#34343c');c.restore()}   // истёкшая часть — серая
+  c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,230,236,.55)';c.lineWidth=1.2;c.lineCap='round';   // тонкие блики вдоль лучей
+  for(let k=0;k<4;k++){const a=-Math.PI/2+rot+k*Math.PI/2;c.beginPath();c.moveTo(cx+Math.cos(a)*R*.15,cy+Math.sin(a)*R*.15);c.lineTo(cx+Math.cos(a)*Rl*.92,cy+Math.sin(a)*Rl*.92);c.stroke()}c.restore();
+  if(v>0&&v<1){c.save();path();c.clip();c.strokeStyle='#ffffff';c.lineWidth=2.6;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a1)*R*1.6,cy+Math.sin(a1)*R*1.6);c.stroke();c.restore();
+    if(!FXLOW){c.save();c.globalCompositeOperation='lighter';glow(c,cx+Math.cos(a1)*R*.5,cy+Math.sin(a1)*R*.5,R*.45,'#ff8a9a',.7);c.restore()}}
+  if(!FXLOW){c.save();c.globalCompositeOperation='lighter';glow(c,cx,cy,R*.42,'#ffffff',.85*(.5+.5*v));c.restore()}   // белое ядро
+  c.fillStyle='#fff';c.font='bold '+Math.round(R*.36)+'px monospace';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.6)';const tx=Math.ceil(v*100)+'%';c.strokeText(tx,cx,cy+Rl+10);c.fillText(tx,cx,cy+Rl+10);c.textBaseline='alphabetic';c.restore();
 }
 function drawRmpIntro(c,g,t,W,NAR){   // заставка Rampage: шторки, вспышка, буквы влетают по одной с RGB-сдвигом, подчёркивание, подзаголовок печатается, в конце надпись рассыпается в 0/1
   const T=g.t,bh=NAR?46:64,inA=Math.min(1,T/.25),outA=T>2.8?Math.max(0,1-(T-2.8)/.4):1,bar=bh*inA*outA;
@@ -6383,10 +6383,16 @@ function drawAirLines(c,g,t,pxs){
     c.strokeStyle='rgba(235,245,255,'+a.toFixed(3)+')';c.lineWidth=1.6+K*1.2;c.beginPath();c.ellipse(cx-ph*30,cy,r*.55,r,0,-1.15,1.15);c.stroke()}
   for(let i=0;i<Math.round(6+K*10);i++){const u=(t*(2.4+K*2)+RN(i*3.3))%1,y=cy-46+RN(i*7.1)*92,len=40+K*90+RN(i)*40,x=cx-20-u*(W*.35+K*140);   // струи назад
     c.strokeStyle='rgba(235,245,255,'+((1-u)*.55*K).toFixed(3)+')';c.lineWidth=1+RN(i*2.2)*1.4;c.beginPath();c.moveTo(x,y);c.lineTo(x-len,y+(y-cy)*.05);c.stroke()}
-  if(g.star&&g.star.on){c.textAlign='center';c.font='bold 11px monospace';   // звёзды и 0/1 улетают туда же, куда линии воздуха
-    for(let i=0;i<16;i++){const u=(t*2.7+RN(i*5.1))%1,x=cx-26-u*(W*.42+140),y=cy-60+RN(i*3.7)*120+(u*u)*(RN(i)-.5)*30;c.globalAlpha=(1-u)*.95;
-      if(i%3===0){const r=3+RN(i*2.3)*3.5;c.fillStyle=i%2?'#ffffff':'#ff3b4a';c.beginPath();for(let q=0;q<8;q++){const a=q*.785+t*4,rr=q%2?r*.35:r;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath();c.fill()}
-      else{c.fillStyle=i%2?'#ff2a3a':'#ffd0d8';c.fillText((i+Math.floor(t*9))%2?'1':'0',x,y)}}c.globalAlpha=1}
+  if(g.star&&g.star.on){c.save();c.textAlign='center';c.textBaseline='middle';c.font='900 17px monospace';c.lineJoin='round';   // звёзды и 0/1 улетают туда же, куда линии воздуха — крупные, яркие, со свечением
+    for(let i=0;i<27;i++){const u=(t*2.4+RN(i*5.1))%1,x=cx-24-u*(W*.5+160),y=cy-70+RN(i*3.7)*140+(u*u)*(RN(i)-.5)*40,al=Math.min(1,(1-u)*1.6);c.globalAlpha=al;
+      if(i%3===0){const r=(10+RN(i*2.3)*7)*(1-u*.35),a0=t*3+i;   // звёздочка-искра: четыре луча, белое ядро
+        if(!FXLOW){c.globalCompositeOperation='lighter';glow(c,x,y,r*2.4,'#ff3b4a',.55);c.globalCompositeOperation='source-over'}
+        c.fillStyle=i%2?'#ffffff':'#ffd0d8';c.beginPath();for(let q=0;q<8;q++){const a=a0+q*Math.PI/4,rr=q%2?r*.28:r;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath();c.fill();
+        c.fillStyle='#ff2a3a';c.beginPath();c.arc(x,y,r*.18,0,7);c.fill()}
+      else{const d=(i+Math.floor(t*9))%2?'1':'0';
+        if(!FXLOW){c.globalCompositeOperation='lighter';glow(c,x,y,16,'#ff2a3a',.45);c.globalCompositeOperation='source-over'}
+        c.lineWidth=4;c.strokeStyle='rgba(40,0,8,.85)';c.strokeText(d,x,y);c.fillStyle=i%2?'#ff4a5a':'#ffe0e6';c.fillText(d,x,y)}}
+    c.restore()}
   if(K>.85){const pu=(t*3)%1;c.strokeStyle='rgba(255,255,255,'+((1-pu)*.45).toFixed(3)+')';c.lineWidth=2.5;c.beginPath();c.ellipse(cx+6-pu*60,cy,10+pu*16,30+pu*40,0,0,7);c.stroke()}   // звуковой «конус» на супер-рывке
   c.restore();
 }
