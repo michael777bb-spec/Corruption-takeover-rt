@@ -5157,7 +5157,8 @@ function update(dt){
     if(g.py>H+110&&!g.dead)respawn(g);
     if(g.beacons&&!g.dead&&!g.fin){const b=g.beacons.find(q=>!q.passed&&!q.final);   // промежуточный маяк: прибежал — он активируется (финиш); ДАШ сквозь него — следующий этап
       if(b&&!b.told&&g.px>b.x-760){b.told=1;toast(g,'Маяк: добежишь — выход · ДАШ сквозь него — летишь дальше','#ffe9a0')}
-      if(b&&g.px>b.x-16&&g.px<b.x+40&&g.py>b.top-220&&g.py<=b.top+20){
+      if(b&&g.px>=b.x+40)passBeacon(g,b);   // пролетел над маяком (крылья, кольца, сверхскорость) — тоже летишь дальше, иначе коррупция застревала на этапе 1
+      else if(b&&g.px>b.x-16&&g.px<b.x+40&&g.py>b.top-220&&g.py<=b.top+20){
         if(g.dash>0||g.superT>0)passBeacon(g,b);
         else{b.final=true;g.beaconX=b.x;g.beaconTop=b.top;g.total=b.x;g.endX=b.x+400}}}   // просто подошёл — маяк уводит в выход
     if(!g.dead&&!g.fin&&g.px>=g.beaconX-10){
