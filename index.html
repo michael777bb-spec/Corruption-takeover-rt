@@ -5420,7 +5420,7 @@ function drawHUD(c,g,t,ext){
   const X0=NAR?14:Math.round(W/2-230),WD=NAR?W-28:520,PY=NAR?-14:18;
   hudPlate(c,X0-9,PY-5,WD+18,18,6);c.fillStyle=hudShade(c,PY-5,PY-5,18,'rgba(14,12,24,.82)','rgba(4,4,10,.88)');c.fill();c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=1;c.stroke();   // рамка полосы пути
   c.fillStyle='rgba(255,255,255,.13)';c.fillRect(X0,PY,WD,8);c.fillStyle='rgba(255,255,255,.07)';for(let x=X0+4;x<X0+WD;x+=26)c.fillRect(x,PY+1,1,6);
-  for(const [a,b] of (g.segs&&!g.obby?g.segs.map((q,i,A)=>[q.x1,A[i+1]?A[i+1].x0:g.total]):[[g.endX,g.total]])){const vx=X0+a/g.total*WD,vw=(b-a)/g.total*WD;c.fillStyle='#16161b';c.fillRect(vx,PY,vw,8);c.fillStyle='rgba(255,255,255,.12)';for(let x=vx+2;x<vx+vw-2;x+=5)c.fillRect(x,PY+3,2,2);}   // обрывы с коррупцией (между этапами и в конце)
+  for(const [a,b] of (g.segs&&!g.obby?g.segs.map((q,i,A)=>[q.x1,A[i+1]?A[i+1].x0:g.total]):[[g.endX,g.total]])){const vx=X0+a/g.total*WD,vw=(b-a)/g.total*WD;c.fillStyle='#2a0018';c.fillRect(vx,PY,vw,8);for(let i=0;i<3;i++){c.fillStyle=i%2?'rgba(255,40,70,.75)':'rgba(122,31,255,.6)';c.fillRect(vx+RN(Math.floor(t*10)+i*5)*vw,PY,1.5+RN(i+Math.floor(t*7))*4,8)}}   // обрывы с коррупцией (между этапами и в конце)
   if(g.beacons&&g.beacons.length>1)for(const b of g.beacons){const bx=X0+b.x/g.total*WD;c.fillStyle=b.passed?'rgba(255,60,90,.6)':'#fff3c0';c.fillRect(bx-1.5,PY-4,3,16);if(!b.passed){c.globalAlpha=.4;c.fillRect(bx-4,PY-6,8,20);c.globalAlpha=1}}   // маяки на полосе пути
   const mark=(x,col,r)=>{c.fillStyle=col;c.beginPath();c.arc(X0+Math.min(1,Math.max(0,x/g.total))*WD,PY+4,r,0,7);c.fill()};
   {const wf=Math.min(1,Math.max(0,g.wallX/g.total)),wx=X0+wf*WD;   // путь, который прошла коррупция, — красный, из него вылетают цифры
