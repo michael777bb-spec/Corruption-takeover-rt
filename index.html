@@ -1260,10 +1260,10 @@ function effChar(id){
   return c;
 }
 const DIFF=[
- {n:'Лёгкая',sp:1.00,dens:.85,chase:.12,gap:.62,xm:1.0,col:'#35d27e'},
- {n:'Нормальная',sp:1.10,dens:1.05,chase:.18,gap:.70,xm:1.5,col:'#4fc3f7'},
- {n:'Сложная',sp:1.22,dens:1.25,chase:.24,gap:.78,xm:2.2,col:'#ffb300'},
- {n:'Кошмар',sp:1.35,dens:1.45,chase:.30,gap:.86,xm:3.2,col:'#ff3b6b'}
+ {n:'Лёгкая',sp:1.00,dens:.85,chase:.12,gap:.62,xm:1.0,air:1.15,col:'#35d27e'},   // air — во сколько раз быстрее коррупция, пока ты летишь от колец
+ {n:'Нормальная',sp:1.10,dens:1.05,chase:.18,gap:.70,xm:1.5,air:1.20,col:'#4fc3f7'},
+ {n:'Сложная',sp:1.22,dens:1.25,chase:.24,gap:.78,xm:2.2,air:1.25,col:'#ffb300'},
+ {n:'Кошмар',sp:1.35,dens:1.45,chase:.30,gap:.86,xm:3.2,air:1.30,col:'#ff3b6b'}
 ];
 const MAPS=[
  {n:'Заброшенный город',theme:'city',c1:'#1e2328',c2:'#6e5444',len:11000,sp:300},
@@ -5062,7 +5062,7 @@ function update(dt){
     // --- коррупция ---
     g.endF=Math.max(0,Math.min(1,((g.px-g.st0)/(g.stB-g.st0)-.55)/.45));   // приближаемся к концу: коррупция ускоряется и охватывает карту
     if(g.endF>.03&&!g.endWarn){g.endWarn=true;toast(g,'ДАТА-КОРРУПЦИЯ ОХВАТЫВАЕТ КАРТУ!','#ff3b6b');g.shake=.8;sfx('engulf')}
-    const wf=.95*(g.nanK||1)*(g.rmp?1.1:1)*(g.ringAir?1.15:1)*(g.decoy?.3:1)*(g.wallSlowT>0?.35:1)*(g.wallFrzT>0?0:1)*(g.fm&8?1+.1*g.sev:1)*(g.mWall||1);   // копия отвлекает, ЭМИ замедляет; панцирь — коррупция быстрее (сильнее с каждой карточкой)
+    const wf=.95*(g.nanK||1)*(g.rmp?1.1:1)*(g.ringAir?((g.L.D&&g.L.D.air)||1.15):1)*(g.decoy?.3:1)*(g.wallSlowT>0?.35:1)*(g.wallFrzT>0?0:1)*(g.fm&8?1+.1*g.sev:1)*(g.mWall||1);   // копия отвлекает, ЭМИ замедляет; панцирь — коррупция быстрее (сильнее с каждой карточкой)
     g.wallX=Math.min(g.wallX+(L.sp*1.1+Math.min(g.t*2.8,L.sp*L.chase*1.4)+g.endF*L.sp*(.12+L.chase*.6))*dt*wf,g.wallMax);   // коррупция замедлена на 20%
     // игрок далеко оторвался (> 1100 px дольше 1,5 с) — коррупция предупреждает и делает массивный рывок к нему (до ~480 px позади); после — 9 с передышки
     {const lg=g.lunge||(g.lunge={far:0,cd:4,st:null,t:0,from:0,to:0}),gp=g.px-g.wallX;lg.cd-=dt;
