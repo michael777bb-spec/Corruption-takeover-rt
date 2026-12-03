@@ -105,6 +105,13 @@ body.port #cvx{display:block}
 #abil button.rdy b{animation:abBob 1.8s ease-in-out infinite}
 #abil button.hit{animation:abHit .34s cubic-bezier(.2,1.6,.4,1)}#abil button.rdy.hit{animation:abHit .34s cubic-bezier(.2,1.6,.4,1),abRdy 1.8s ease-in-out infinite}
 #abil button.hit::after{animation:abRing .45s ease-out}
+/* слабое устройство (автонастройка): без размытия под стеклом и без бесконечной анимации кнопок; на самом низком — декоративные петли меню проигрываются один раз */
+body.lowfx *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.lowfx #abil button::before{animation:none}
+body.lowfx #abil button.rdy{animation:none;box-shadow:0 0 16px color-mix(in srgb,var(--ac) 70%,transparent),0 6px 18px rgba(0,0,0,.55)}
+body.lowfx #abil button.rdy b{animation:none}
+body.lowfx #abil button.rdy.hit{animation:abHit .34s cubic-bezier(.2,1.6,.4,1)}
+body.lowfx0 *,body.lowfx0 *::before,body.lowfx0 *::after{animation-iteration-count:1!important}
 #abil button.hit b{animation:abIco .36s ease-out}
 #bJump.hit b{animation:abJmp .42s cubic-bezier(.2,1.4,.4,1)!important}#bSlide.hit b{animation:abSld .42s ease-out!important}#bDash.hit b{animation:abZap .36s steps(6)!important}
 #abil button.ping::after{animation:abPing .65s ease-out}#abil button.ping b{animation:abPop .55s cubic-bezier(.2,1.8,.4,1)!important}
@@ -150,6 +157,13 @@ body.port #bJump{right:14px;bottom:24px;width:120px;height:120px}
 body.port #bAbil{right:146px;bottom:146px;width:76px;height:76px}
 body.port #bAbil2{right:50px;bottom:160px;width:66px;height:66px}
 body.port #hint{display:none}
+/* планшет (сенсорный экран, меньшая сторона от 600px): кнопки слайда и даша крупнее */
+body.tab #bSlide{left:24px;bottom:26px;width:132px;height:132px}
+body.tab #bDash{left:172px;bottom:26px;width:132px;height:132px}
+body.port.tab #bSlide{left:24px;bottom:34px;width:140px;height:140px}
+body.port.tab #bDash{left:180px;bottom:38px;width:134px;height:134px}
+body.tab #bSlide b,body.tab #bDash b{font-size:42px}
+body.tab #bSlide span,body.tab #bDash span{font-size:12px}
 #hint{position:absolute;left:0;right:0;bottom:62px;text-align:center;font-size:11px;line-height:1.45;color:rgba(255,255,255,.62);pointer-events:none;background:rgba(6,8,14,.42);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:4px 10px;box-sizing:border-box}
 @media (hover:none){#hint{display:none}}
 body.ingame,body.inover{overflow:hidden}
@@ -1444,12 +1458,12 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   const slv=MSL===3?.95:K.sl;const low=Math.max(0,Math.min(1,e.low||0));
   c.save();c.translate(x,y);c.globalAlpha=alpha;
   if(e.flip)c.scale(-1,1);
-  const FEAR=e.scared?(e.fear===undefined?.4:e.fear):0;
+  const FEAR=e.scared?(e.fear===undefined?.4:e.fear):0;let DP=null;
   if(e.scared)c.translate(Math.sin(t*17)*(.35+FEAR*.6),0);   // нервная дрожь (в забеге — сильнее, когда коррупция рядом)
   if(e.spin>0){c.translate(0,-30);c.rotate(-e.spin*6.283);c.translate(0,30)}   // сальто при комбо-запуске
   else if(e.dj>0){const u=e.dj,k=u*u*(3-2*u);c.translate(0,-36);c.rotate(-k*6.283);c.translate(0,36)}   // кувырок на двойном прыжке
   if(e.slide){c.translate(0,-6);c.rotate(-1.3);c.translate(0,6)}
-  else if(e.dash){if(FT&1){c.translate(0,-30);c.rotate(1.05);c.translate(0,22)}else c.rotate(.3)}   // с одержимой рукой — летит, вытянувшись за рукой
+  else if(e.dash){if(FT&1){c.translate(0,-30);c.rotate(1.05);c.translate(0,22)}else{DP=dashPose(e.dashK===undefined?.5:e.dashK,t);c.translate(0,-28);c.rotate(DP.ln);c.translate(0,28)}}   // с одержимой рукой — летит, вытянувшись за рукой; обычный даш — фаза рывка
   else if(e.carry){c.rotate(.1)}
   else if(low>0&&!air){c.rotate(.24*low+Math.sin(t*7)*.02*low+Math.sin(t*2.3)*.05*low)}   // сгорблен и шатается, как раненый в Forsaken
   else if(e.ready){c.rotate(.07+Math.sin(t*3)*.012)}   // боевая стойка: корпус наклонён вперёд
@@ -1458,6 +1472,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   let sx=1,sy=1;
   if(air&&!e.slide){const v=Math.min(1,Math.abs(e.vy||0)/900);sy=1+v*.1;sx=1-v*.07}
   if(e.land>0){sy=1-e.land*.18;sx=1+e.land*.18}
+  if(DP){sx*=DP.sx;sy*=DP.sy}
   c.scale(s*sx,s*sy);
   if(LK){if(LK.hunch&&!e.slide)c.rotate(LK.hunch);if(LK.bw||LK.bh)c.scale(LK.bw||1,LK.bh||1);if(LK.sc)glow(c,0,-40,44,'#ff1e3c',.14*alpha*LK.sc)}   // новый персонаж коррупции: своя фигура и красное свечение вокруг
   const fast=!!e.dash,rn=run&&!air&&!e.slide&&!e.carry;
@@ -1467,7 +1482,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   if(e.ko!==undefined){const k=e.ko,f=Math.min(k,.5),s=Math.max(0,(k-.5)/.5);aB=(.25+f*.75+Math.sin(t*14)*.25*(1-k))*(1-s)+.12*s;aF=(-.35-f*1.0-Math.sin(t*13+1)*.25*(1-k))*(1-s)-.75*s;lB=(.15+f*.25)*(1-s)+.08*s;lF=(-.2-f*.2)*(1-s)-.5*s}   // смерть: в полёте руки болтаются, лёжа — рука вдоль тела, другая и колено чуть подняты (ничего не уходит в пол)
   else if(e.slide){aB=1.0;aF=-1.9;lB=.15;lF=.4}
   else if(e.carry){aB=.35+Math.sin(t*5)*.1;aF=-2.95;lB=.3+Math.sin(t*6)*.15;lF=-.15+Math.sin(t*6+1)*.12}
-  else if(fast){if(FT&1){aB=.45;aF=-2.62+Math.sin(t*40)*.03;lB=.75+Math.sin(t*30)*.08;lF=.45}else{aB=1.55;aF=1.55;lB=1.1;lF=.8}}
+  else if(fast){if(FT&1){aB=.45;aF=-2.62+Math.sin(t*40)*.03;lB=.75+Math.sin(t*30)*.08;lF=.45}else{aB=DP.aB;aF=DP.aF;lB=DP.lB;lF=DP.lF}}
   else if(air){const k=Math.max(0,Math.min(1,((e.vy||0)+250)/500)),fl=Math.sin(t*17);   // взлёт: рука тянется вверх, нога поджата → падение: руки в стороны для равновесия, ноги вниз
     aF=-2.55+k*(.6+fl*.22);aB=.9+k*(.75+Math.sin(t*17+1.3)*.22);lF=-1.05+k*.72;lB=.6-k*.3}
   else if(rn){
@@ -4200,7 +4215,7 @@ function drawEyeGlow(c,g,x,y,t){
   c.restore();
 }
 /* ============ ИГРА ============ */
-const cv=$('#cv'),cx=cv.getContext('2d');
+const cv=$('#cv'),cx=cv.getContext('2d');setTimeout(()=>window.__noBlur&&__noBlur(cx));
 function mb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 function makeLevel(diff,seed){
@@ -4346,7 +4361,7 @@ function startGame(diff,seed,mode,imp){
   if(mode===5)G.chaos={next:6,ev:null,t:0,dur:1,last:-1,fx:0,R:mb(seed*31+5)};
   toast(G,isImp?'ТЫ — ИМПОСТЕР! [E] — меч. Убей всех':mode===2?'Среди вас импостер! Беги к лучу света':mode===1?'Заражённые с мечами! Добеги до луча света':mode===3?'Связка! Держитесь рядом — оторвёшься, и коррупция за тобой':mode===4?'Форсаж! Ты быстрее — и коррупция тоже':mode===5?'Хаос! Правила будут меняться':'Добеги до луча света!',isImp?'#ff3b6b':['#ffe9a0','#ffe9a0','#ffe9a0','#ffd23a','#9ff3ff','#ffb36b'][mode]);
   S.pzSeen={};S.killSeen={};AUD.setTheme(L.theme);
-  show('game');_ft=[];_lastTs=0;requestAnimationFrame(fitRS);
+  show('game');PQ.skip=20;PQ.d=[];PQ.w=[];PQ.t0=0;requestAnimationFrame(fitRS);
   sendState();
   {const two=!!ch.ab2&&!isImp;$('#bAbil2').style.display=two?'flex':'none';
    $('#bAbil').querySelector('span').textContent=two?(ch.abn||'Способн.'):'Способн.';if(two)$('#bAbil2').querySelector('span').textContent={emp:'ЭМИ',redflow:'Поток',parcel:'Посылка',dome:'Купол',freeze:'Стоп'}[ch.ab2]||'Q';}
@@ -4355,6 +4370,7 @@ function startGame(diff,seed,mode,imp){
 
 /* ===== эффекты и частицы ===== */
 function burst(g,x,y,n,col,spd,size,life,gr,dir){
+  if(QL<3){n=Math.min(Math.round(n*PFK[QL]),PCAP[QL]-g.particles.length);if(n<=0)return}   // слабое устройство — частиц меньше
   for(let i=0;i<n;i++){const a=Math.random()*6.283,s=Math.random()*spd;
     g.particles.push({x,y,vx:Math.cos(a)*s+(dir||0),vy:Math.sin(a)*s,l:life*(.5+Math.random()*.5),l0:life,col,s:size*(.6+Math.random()*.8),gr:gr===undefined?900:gr})}
 }
@@ -4638,7 +4654,7 @@ function snapToPlat(g){
   if(supportP(g,g.px,-1e9))return;
   for(const p of g.plats){if(p.gone<=0&&p.x1+p.ox>g.px){g.px=Math.max(g.px,p.x0+p.ox+25);g.py=ptop(p)-30;g.vy=0;return}}
 }
-function respawn(g){
+function respawn(g){g.dashFx=null;
   sfx('respawn');
   if(!g.isImp)g.hp-=25;
   if(g.hp<=0&&!fateRevive(g)){g.hp=0;g.dead=true;g.fell=true;g.vy=0;startDeath(g,'fell');return}
@@ -4675,12 +4691,15 @@ function _dash(){
   const free=G&&G.airDash>0&&!G.ground;   // после кольца: даши в воздухе без перезарядки
   if(!G||G.dead||G.fin||G.over||(G.dashCd>0&&!free)||G.dash>0||carrying()||G.frzT>0)return;
   endSlide(G);G.comboT=0;
-  sfx('dash');G.dash=(G.fm&1)?.6:.35;G.dashCd=G.isImp?1.8:(G.ch.dcd||3);G.shake=.12;G.trail=[];
+  sfx('dash');G.dash=(G.fm&1)?.6:.35;G.dashCd=G.isImp?1.8:(G.ch.dcd||3);G.shake=.16;G.trail=[];
   if(free){G.airDash--;if(G.airDash>0)G.dashCd=0}
-  if(G.fm&1){ring(G,G.px+50,G.py-28,'#ff2a4a',110,.4);ring(G,G.px+50,G.py-28,'#fff',60,.3);digits(G,G.px+50,G.py-28,14,['#ff2a4a','#ffd0d8','#fff'],420,.5,-200)}
-  else{ring(G,G.px,G.py-26,'#9ff3ff',110,.4);ring(G,G.px,G.py-26,'#fff',60,.3);
-  burst(G,G.px,G.py-26,22,'#7ee8ff',520,4,.45,0,-250)}
+  const red=!!(G.fm&1),pc=red?DPAL.red:DPAL.cy;
+  G.dashFx={t0:G.t,dur:G.dash,x0:G.px,y0:G.py,pts:[],end:0,red,gr:G.ground};   // новая анимация даша: звуковой удар, световая лента, эхо-срезы, молнии, торможение
+  if(red)digits(G,G.px+50,G.py-28,14,['#ff2a4a','#ffd0d8','#fff'],420,.5,-200);
+  burst(G,G.px-10,G.py-34,16,pc[0],560,3.5,.4,0,-380);burst(G,G.px-10,G.py-34,8,'#ffffff',420,2.5,.3,0,-300);   // осколки-пиксели назад
+  if(G.ground)for(let i=0;i<10;i++)G.particles.push({x:G.px-6+Math.random()*10,y:G.py-2,vx:-120-Math.random()*260,vy:-40-Math.random()*120,l:.45,l0:.45,col:'#9aa8b8',s:5+Math.random()*6,gr:-40});   // пыль из-под толчка
 }
+const DPAL={cy:['#7ee8ff','#ff4fd8','#d8fbff'],red:['#ff2a4a','#ffb0c8','#ffe0e6']};   // цвета даша: обычный — бирюза с маджентой, одержимая рука — красный
 function jump(){if(G&&!G.dead&&!G.fin&&!G.over)G.tJump=G.t;if(G)G.jHeld=true;_jump();armThrow(G)}
 function jumpUp(){if(G)G.jHeld=false}
 function dash(){if(!G)return;const had=G.dash;_dash();if(G.dash>0&&had<=0)G.tDash=G.t;armThrow(G)}
@@ -5062,11 +5081,11 @@ function update(dt){
     const colC=g.col&&g.px<g.col.x-4&&!(g.sp&&g.sp.phase==='carry');   // пол провалился в коррупцию прямо под тобой
     if((g.hp<=0||(gap<30&&!g.isImp)||colC)&&!fateRevive(g)){g.hp=Math.max(0,g.hp);g.dead=true;g.vy=colC?120:-300;if(gap<30||colC)sfx('consume');startDeath(g,g.slain?'slain':(gap<30||colC)?'corrupt':(g.lastHit&&g.t-g.lastHit.t<.4)||!g.ground?'crash':'hp')}
     if(g.py>H+110&&!g.dead)respawn(g);
-    if(g.beacons&&!g.dead&&!g.fin){const b=g.beacons.find(q=>!q.passed&&!q.final);   // промежуточный маяк: даш — проходишь насквозь, без даша — упираешься
+    if(g.beacons&&!g.dead&&!g.fin){const b=g.beacons.find(q=>!q.passed&&!q.final);   // промежуточный маяк: прибежал — он активируется (финиш); ДАШ сквозь него — следующий этап
+      if(b&&!b.told&&g.px>b.x-760){b.told=1;toast(g,'Маяк: добежишь — финиш · ДАШ сквозь него — следующий этап','#ffe9a0')}
       if(b&&g.px>b.x-16&&g.px<b.x+40&&g.py>b.top-220&&g.py<=b.top+20){
         if(g.dash>0||g.superT>0)passBeacon(g,b);
-        else{g.px=b.x-16;if((g.bnT||0)<=0){g.bnT=2.5;toast(g,'Маяк не пускает — сделай ДАШ в него!','#ffe9a0');ring(g,b.x,g.py-40,'#ffe9a0',70,.35)}}}
-      g.bnT=Math.max(0,(g.bnT||0)-dt)}
+        else{b.final=true;g.beaconX=b.x;g.beaconTop=b.top;g.total=b.x;g.endX=b.x+400}}}   // маяк активирован — забег закончен на этом этапе
     if(!g.dead&&!g.fin&&g.px>=g.beaconX-10){
       g.fin=true;if(g.isImp)g.impResult='lose';
       burst(g,g.beaconX,g.beaconTop-250,60,'#ffe9a0',700,5,1,200);ring(g,g.beaconX,g.beaconTop-250,'#ffe9a0',400,1);
@@ -5076,8 +5095,14 @@ function update(dt){
       if(Math.random()<.4)g.particles.push({x:g.px-14,y:g.py-4,vx:-60,vy:-30,l:.5,l0:.5,col:'#9aa8b8',s:6+Math.random()*5,gr:-30})}
     if((g.fm&128)&&g.ground&&g.dash<=0&&g.slide<=0&&Math.random()<(g.crampT>0?.2:.55))g.particles.push({x:g.px-4+Math.random()*8,y:g.py-2,vx:-60-Math.random()*90,vy:-30-Math.random()*60,l:.4,l0:.4,col:Math.random()<.6?'#ff2a3a':'#ffb0b8',s:Math.random()<.3?9:2.6,gr:300,txt:Math.random()<.3?(Math.random()<.5?'0':'1'):undefined});
     if(g.dash>0&&(g.fm&1)&&Math.random()<.8)g.particles.push({x:g.px+52,y:g.py-28+(Math.random()-.5)*12,vx:L.sp*(.2+Math.random()*.6),vy:(Math.random()-.5)*140,l:.45,l0:.45,col:Math.random()<.6?'#ff2a4a':'#ffd0d8',s:10+Math.random()*5,gr:0,txt:Math.random()<.5?'0':'1'});
-    if(g.dash>0){g.trail.push({x:g.px,y:g.py,l:.28});
-      g.particles.push({x:g.px-20,y:g.py-10-Math.random()*40,vx:-300,vy:0,l:.3,l0:.3,col:Math.random()<.5?'#9ff3ff':'#fff',s:3+Math.random()*3,gr:0})}
+    if(g.dash>0){if(!g.dashFx)g.trail.push({x:g.px,y:g.py,l:.28});   // у нового даша вместо копий-призраков — эхо-срезы
+      if(Math.random()<.5)g.particles.push({x:g.px-20,y:g.py-10-Math.random()*50,vx:-260-Math.random()*200,vy:(Math.random()-.5)*40,l:.25,l0:.25,col:Math.random()<.5?(g.dashFx&&g.dashFx.red?'#ff6a8a':'#9ff3ff'):'#fff',s:2+Math.random()*2.5,gr:0})}
+    {const f=g.dashFx;if(f){   // лента даша и торможение
+      if(!f.end){f.pts.push({x:g.px,y:g.py-40,t:g.t});if(g.dash<=0){f.end=g.t;f.xe=g.px;f.ye=g.py;const pc=f.red?DPAL.red:DPAL.cy;
+        burst(g,g.px+24,g.py-36,10,pc[0],380,3,.35,0,260);burst(g,g.px+24,g.py-36,6,'#ffffff',300,2.5,.3,0,200);g.shake=Math.max(g.shake,.08);
+        if(g.ground)for(let i=0;i<8;i++)g.particles.push({x:g.px+8,y:g.py-2,vx:60+Math.random()*160,vy:-40-Math.random()*110,l:.35,l0:.35,col:i%2?'#ffd27a':'#fff3b0',s:2+Math.random()*2,gr:900})}}   // искры торможения
+      while(f.pts.length&&g.t-f.pts[0].t>.42)f.pts.shift();
+      if(f.end&&g.t-f.end>.45)g.dashFx=null}}
     if(g.launchT>0&&g.launchP>.3){g.trail.push({x:g.px,y:g.py,l:.28});g.particles.push({x:g.px-16,y:g.py-10-Math.random()*40,vx:-350,vy:0,l:.35,l0:.35,col:Math.random()<.5?'#ffd27a':'#fff',s:3+Math.random()*4,gr:0})}
     if(g.inv>0&&Math.random()<.6)burst(g,g.px,g.py-26,1,'#ffd54f',160,3,.5,0);
     if(g.ground&&!g.slide&&g.dash<=0&&Math.random()<.25*g.spd)g.particles.push({x:g.px-6,y:g.py-1,vx:-90-Math.random()*60,vy:-20-Math.random()*40,l:.35,l0:.35,col:'#8d97a6',s:3+Math.random()*2,gr:60});
@@ -5094,7 +5119,7 @@ function update(dt){
   if(g.passFx)g.passFx.t+=dt;
   g.particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.gr*dt;p.l-=dt});
   g.particles=g.particles.filter(p=>p.l>0);
-  if(g.particles.length>450)g.particles.splice(0,g.particles.length-450);
+  if(g.particles.length>PCAP[QL])g.particles.splice(0,g.particles.length-PCAP[QL]);
   g.sendT+=dt;if(g.sendT>(HTTPMODE?1:.1)&&!g.over){g.sendT=0;sendState()}
   const now=performance.now();
   g.ghosts.forEach(o=>{
@@ -5205,7 +5230,7 @@ function drawHUD(c,g,t,ext){
     c.font=NAR?'bold 26px monospace':'bold 44px monospace';c.fillStyle='#fff';c.fillText(g.L.n.toUpperCase(),W/2,NAR?178:250);
     c.font=NAR?'bold 12px monospace':'bold 20px monospace';c.fillStyle=g.L.D.col;c.fillText('сложность: '+g.L.D.n+' · режим: '+MODES[g.mode],W/2,NAR?196:282);c.globalAlpha=1}
   c.restore();
-  const setB=(s,p)=>{const b=$(s),was=b.classList.contains('rdy'),now=p>=.999;b.style.setProperty('--p',p);b.classList.toggle('rdy',now);if(now&&!was&&b._seen&&g.t>.5)btnFx(s,'ping');b._seen=1};   // кольцо перезарядки + свечение «готово» + вспышка, когда перезарядилась
+  const setB=(s,p)=>{const b=$(s),was=b.classList.contains('rdy'),now=p>=.999,pq=Math.round(p*100)/100;if(b._p!==pq){b._p=pq;b.style.setProperty('--p',pq)}/* кольцо — только когда сдвинулось */b.classList.toggle('rdy',now);if(now&&!was&&b._seen&&g.t>.5)btnFx(s,'ping');b._seen=1};   // кольцо перезарядки + свечение «готово» + вспышка, когда перезарядилась
   setB('#bSlide',1-Math.min(1,g.slideCd/.9));
   if(g.ch.ab2)setB('#bAbil2',1-Math.min(1,g.ab2Cd/g.ch.cd2));
   setB('#bDash',1-Math.min(1,g.dashCd/(g.ch.dcd||3)));
@@ -5213,13 +5238,43 @@ function drawHUD(c,g,t,ext){
 }
 
 /* ===== ГРАФИКА: чёткий рендер в разрешении экрана + постобработка =====
-   RS — во сколько раз холст больше 960×540 (до 2×, по экрану). Если устройство не тянет — RS снижается само,
-   а на самом слабом уровне отключаются тяжёлые эффекты (FXLOW). */
-let RS=1,RQ=1,FXLOW=false,_ft=[],_lastTs=0;
+   RS — во сколько раз холст больше 960×540 (до 2×, по экрану).
+   АВТОНАСТРОЙКА ПОД УСТРОЙСТВО (QL 0..3): игра сама следит за кадрами и, если устройство не тянет, снижает качество:
+   3 — максимум; 2 — холст до 1.5×, меньше частиц; 1 — холст 1×, без тяжёлых эффектов (FXLOW: отражения, свечение, зерно,
+   погода, лучи, размытые тени), частиц ещё меньше, фон меню 30 к/с; 0 — холст 0.75×, частиц совсем мало, фон меню 20 к/с.
+   Стартовый уровень — из прошлого раза (localStorage ctQ) или по железу; если долго идёт гладко — пробует подняться обратно. */
+let RS=1,FXLOW=false,_ft=[],_lastTs=0,QL=3,QMAX=3;
+const RSMAX=[.75,1,1.5,2],PCAP=[130,210,330,450],PFK=[.35,.6,.85,1];
+{let q=null;try{const v=JSON.parse(localStorage.ctQ||'null');if(v&&v.q>=0&&v.q<=3)q=v.q|0}catch(e){}
+  if(q===null){const cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||4;q=cores<=2||mem<=1?1:cores<=4||mem<=2?2:3}
+  QL=q;FXLOW=QL<=1;document.body.classList.toggle('lowfx',QL<=1);document.body.classList.toggle('lowfx0',QL===0)}
+const PQ={d:[],w:[],t0:0,bad:0,good:0,cool:0,ref:16.7,upAt:0,skip:0};   // окно замеров
+function setQ(q,why){q=Math.max(0,Math.min(QMAX,q));if(q===QL)return;
+  const down=q<QL;if(!down)PQ.upAt=performance.now();else if(PQ.upAt&&performance.now()-PQ.upAt<8000){QMAX=q}   // подняли и снова лаги — выше не пробуем
+  QL=q;FXLOW=QL<=1;document.body.classList.toggle('lowfx',QL<=1);document.body.classList.toggle('lowfx0',QL===0);PQ.bad=0;PQ.good=0;PQ.cool=2;try{localStorage.ctQ=JSON.stringify({q:QL})}catch(e){}
+  PQ.refit=true}   // холст меняем в начале следующего кадра (перед рисованием) — без чёрного мигания
+function perfTick(ts,work){   // зовётся каждый кадр из loop: интервал между кадрами и сколько заняла наша работа
+  if(PQ.skip>0){PQ.skip--;_lastTs=ts;return}
+  const d=_lastTs?ts-_lastTs:0;_lastTs=ts;if(!d||d>250||document.hidden){PQ.d=[];PQ.w=[];PQ.t0=ts;return}   // вкладка была скрыта — не считаем
+  PQ.d.push(d);PQ.w.push(work);if(!PQ.t0)PQ.t0=ts;
+  if(ts-PQ.t0<900||PQ.d.length<8)return;
+  const n=PQ.d.length,avD=PQ.d.reduce((a,b)=>a+b,0)/n,avW=PQ.w.reduce((a,b)=>a+b,0)/n,srt=PQ.d.slice().sort((a,b)=>a-b),p10=srt[Math.floor(n*.1)];
+  const jank=PQ.d.filter(x=>x>Math.max(34,avD*1.8)).length/n;PQ.d=[];PQ.w=[];PQ.t0=ts;
+  PQ.ref=Math.max(6.5,Math.min(PQ.ref,p10*1.02));   // частота экрана (60/90/120 Гц или ограничение 30 к/с)
+  if(PQ.cool>0){PQ.cool--;return}
+  const busy=avW>Math.max(.72*avD,11);   // наша работа съедает почти весь кадр
+  const bad=(avD>PQ.ref*1.3&&avD>19&&(busy||jank>.08||avD>26))||(busy&&avD>19)||jank>.18;
+  const good=avD<=PQ.ref*1.12+1&&avW<PQ.ref*.45&&jank<.03;
+  if(bad){PQ.good=0;PQ.bad++;if(PQ.bad>=(avD>30?1:2))setQ(QL-1)}
+  else{PQ.bad=0;if(good&&QL<QMAX&&S.screen==='game'){PQ.good++;if(PQ.good>=14)setQ(QL+1)}else if(!good)PQ.good=0}
+}
+// размытые тени (shadowBlur) дорогие — на низком качестве игровой холст и фон меню их просто не рисуют
+{const sbd=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'shadowBlur');
+  if(sbd&&sbd.set)window.__noBlur=ctx=>{try{Object.defineProperty(ctx,'shadowBlur',{configurable:true,get(){return sbd.get.call(this)},set(v){sbd.set.call(this,FXLOW?0:v)}})}catch(e){}}}
 // вертикальный телефон: над игрой — продолжение неба и HUD, под игрой — продолжение земли (цвета берутся с краёв кадра), HUD не закрывает игру
 const XS=document.createElement('canvas');XS.width=24;XS.height=1;const XSC=XS.getContext('2d');
 function drawExt(g,t){
-  const cx2=$('#cvx'),vw=innerWidth,vh=innerHeight,dpr=Math.min(2,window.devicePixelRatio||1);
+  const cx2=$('#cvx'),vw=innerWidth,vh=innerHeight,dpr=Math.min(QL>=2?2:QL===1?1.5:1,window.devicePixelRatio||1);
   if(cx2.width!==Math.round(vw*dpr)||cx2.height!==Math.round(vh*dpr)){cx2.width=Math.round(vw*dpr);cx2.height=Math.round(vh*dpr)}
   const c=cx2.getContext('2d'),top=PL.top,bot=top+PL.bh;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,vw,vh);c.imageSmoothingEnabled=true;
   const strip=(sy,dy,dh)=>{XSC.globalCompositeOperation='copy';XSC.drawImage(cv,0,sy,cv.width,Math.max(1,Math.round(RS*4)),0,0,24,1);c.drawImage(XS,0,0,24,1,0,dy,vw,dh)};
@@ -5235,6 +5290,7 @@ function drawExt(g,t){
 }
 function gameLayout(){   // экран телефона: в горизонтали игра на весь экран без чёрных полос, в вертикали — сверху, кнопки снизу
   const vw=innerWidth||960,vh=innerHeight||540;PORT=vh>vw;document.body.classList.toggle('port',PORT);
+  document.body.classList.toggle('tab',matchMedia('(hover:none) and (pointer:coarse)').matches&&Math.min(vw,vh)>=600);   // планшет
   let cw;
   if(PORT){const s=vw/440,top=Math.round(176*s)+4,ctrl=Math.min(270,Math.max(240,vh*.3)),avail=Math.max(200,vh-ctrl-top-8);   // сверху место под HUD, снизу — под кнопки
     W=Math.max(620,Math.min(780,Math.round(H*vw/avail)));const ch=vw*H/W;cw=vw;PL={top,bh:ch,s};cv.style.top=top+'px';cv.style.height=Math.round(ch)+'px'}
@@ -5250,16 +5306,11 @@ function fitRS(){
   gameLayout();
   const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;
   const k=Math.min(r.width/W,r.height/H)*(window.devicePixelRatio||1);
-  const n=Math.max(1,Math.min(2,Math.round(k*RQ*4)/4));
+  let n=Math.max(1,Math.min(RSMAX[QL],Math.round(k*4)/4));if(QL===0)n=Math.max(.5,Math.min(.75,Math.round(k*4)/4));
   if(n!==RS||cv.width!==Math.round(W*n)){RS=n;cv.width=Math.round(W*RS);cv.height=Math.round(H*RS)}
 }
 addEventListener('resize',()=>{if(S.screen==='game')fitRS()});
 addEventListener('orientationchange',()=>setTimeout(()=>{if(S.screen==='game')fitRS()},250));
-function perfWatch(ts){
-  if(_lastTs){const d=ts-_lastTs;if(d<120){_ft.push(d);if(_ft.length>=90){const av=_ft.reduce((a,b)=>a+b,0)/_ft.length;_ft=[];
-    if(av>20&&G&&G.t>2){if(RS>1.01){RQ=Math.max(.4,RQ*.82);fitRS()}else FXLOW=true}}}}
-  _lastTs=ts;
-}
 // мягкая тень-пятно
 const SHD=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const q=k.getContext('2d');const gr=q.createRadialGradient(32,32,0,32,32,32);
   gr.addColorStop(0,'rgba(0,0,0,.8)');gr.addColorStop(.5,'rgba(0,0,0,.38)');gr.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=gr;q.fillRect(0,0,64,64);return k})();
@@ -5648,7 +5699,6 @@ function postFate(c,g,t){
 }
 function drawGame(ts){
   const g=G,c=cx,L=g.L,t=ts/1000,pxs=g.px-g.cam;
-  perfWatch(ts);
   c.setTransform(RS,0,0,RS,0,0);c.imageSmoothingEnabled=true;
   c.save();c.clearRect(0,0,W,H);
   let sk=g.shake>0?Math.min(22,6+g.shake*28):0;if((g.near||0)>.2)sk=Math.max(sk,(g.near-.2)*20);if((g.endF||0)>.03)sk=Math.max(sk,g.endF*7);
@@ -5714,7 +5764,8 @@ function drawGame(ts){
     drawChar(c,o.char,x,o.dy,1,t,o.alive&&!o.fin,o.dy<GY-2,isI?.9:(o.alive?.55:.2),Object.assign(ge,{ms:o.ms===undefined?-1:o.ms,sk:o.sk||0,ft:o.ft|0,ftBoost:1.7}));
     c.fillStyle=isI?'#ff6b8a':'rgba(255,255,255,.7)';c.font='12px monospace';c.textAlign='center';c.fillText((isI?'☠ ':'')+o.name,x,o.dy-82);
   });
-  if(g.trail.length){BXFLAT=true;c.globalCompositeOperation='lighter';g.trail.forEach(q=>drawChar(c,profile.sel,q.x-g.cam,q.y,1,t,true,q.y<GY-2,q.l/.28*.5,{dash:true,ms:msLook(profile.sel),sk:skLook(profile.sel)}));c.globalCompositeOperation='source-over';BXFLAT=false}
+  drawDashFx(c,g,t,0);   // даш: звуковой удар и световая лента — за персонажем
+  if(g.trail.length&&!g.dashFx){BXFLAT=true;c.globalCompositeOperation='lighter';g.trail.forEach(q=>drawChar(c,profile.sel,q.x-g.cam,q.y,1,t,true,q.y<GY-2,q.l/.28*.5,{dash:true,ms:msLook(profile.sel),sk:skLook(profile.sel)}));c.globalCompositeOperation='source-over';BXFLAT=false}
   if(!g.fin&&g.py<H){   // тень и световое пятно игрока на полу
     charShadow(c,g,pxs,g.px,g.py,.6);
   }
@@ -5723,7 +5774,7 @@ function drawGame(ts){
   const bl=g.stumble>0&&Math.floor(t*20)%2;
   if(g.deathFx&&g.dead){}   // анимация смерти рисуется поверх коррупции (ниже)
   else if(!bl){
-    const e={vy:g.vy,slide:g.slide>0,dash:g.dash>0,land:g.land,hurt:g.hurt>0||g.dead,inv:g.inv>0,carry:!!carry,throwT:g.throwT,low:g.isImp?0:Math.max(0,Math.min(1,(.5-g.hp/g.ch.hp)/.5)),spin:g.spinT>0?1-g.spinT/.8:0,dj:g.djT>0?1-g.djT/.42:0};
+    const e={vy:g.vy,slide:g.slide>0,dash:g.dash>0,dashK:g.dashFx&&!g.dashFx.end&&g.dash>0?Math.min(1,(g.t-g.dashFx.t0)/g.dashFx.dur):undefined,land:g.land,hurt:g.hurt>0||g.dead,inv:g.inv>0,carry:!!carry,throwT:g.throwT,low:g.isImp?0:Math.max(0,Math.min(1,(.5-g.hp/g.ch.hp)/.5)),spin:g.spinT>0?1-g.spinT/.8:0,dj:g.djT>0?1-g.djT/.42:0};
     if(profile.sel===1&&!g.isImp&&!g.dead){e.scared=true;e.fear=Math.min(1,.25+g.near*1.1)}   // Мэллиот боится и в забеге
     if(g.isImp){e.corrupt=true;e.sword=true;if(g.swordT>0)e.swing=g.swordT/.32}
     // анимация выхода: персонаж взлетает по лучу света
@@ -5731,7 +5782,7 @@ function drawGame(ts){
     let ddx=pxs,ddy=g.py,dal=g.dead&&!g.fell?.5:1;
     if(fa>0&&g.nan){drawNaNExit(c,g,t,fa,pxs+(g.beaconX-g.px)*Math.min(1,fa*3),g.py);dal=0}   // NaN_Run: свой выход
     else if(fa>0){const ee=fa*fa*(3-2*fa);ddx=pxs+(g.beaconX-g.px)*Math.min(1,fa*3);ddy=g.py-ee*640;dal=1-Math.max(0,(fa-.6)/.4);e.carry=true;e.spin=0}
-    e.ms=msLook(profile.sel);e.sk=skLook(profile.sel);e.ft=myFate();e.shellDown=g.twinCd>0;e.glide=g.glide;e.frozen=g.frzT>0;e.cramp=g.crampT>0;e.nthK=g.nthFx?Math.min(1,g.nthFx.t/.5):0;drawChar(c,profile.sel,ddx,ddy,1,t,!g.dead&&!g.fin,!g.ground||fa>0,dal,e);drawEyeGlow(c,g,ddx,ddy,t);
+    e.ms=msLook(profile.sel);e.sk=skLook(profile.sel);e.ft=myFate();e.shellDown=g.twinCd>0;e.glide=g.glide;e.frozen=g.frzT>0;e.cramp=g.crampT>0;e.nthK=g.nthFx?Math.min(1,g.nthFx.t/.5):0;if(g.dash>0&&g.dashFx&&!g.dead&&!fa)dashEcho(c,g,t,e,ddx,ddy);drawChar(c,profile.sel,ddx,ddy,1,t,!g.dead&&!g.fin,!g.ground||fa>0,dal,e);drawEyeGlow(c,g,ddx,ddy,t);if(!fa)drawDashFx(c,g,t,1);
     if(fa>0){
       c.globalCompositeOperation='lighter';
       for(let k=0;k<16;k++){const u=(fa*1.3+k*.0625)%1,sxp=ddx+Math.sin(k*5+t*4)*20,syp=ddy+30-u*140;c.globalAlpha=(1-u)*.9*dal;c.fillStyle='#fffbe0';c.fillRect(sxp,syp,2.5,7)}
@@ -6049,6 +6100,55 @@ function passBeacon(g,b){   // проход сквозь маяк: прошлы�
   if(g.nan)digits(g,b.x,g.py-40,24,['#ff2a3a','#ffffff','#ff9a9a'],620,.9,200);
   toast(g,'ЭТАП '+(g.stage+1)+' / '+g.beacons.length+' · прошлый этап поглотила коррупция',g.nan?'#ff3b52':'#ffe9a0');
 }
+/* ===== НОВАЯ АНИМАЦИЯ ДАША =====
+   толчок (присел, нога толкает, кулак вперёд) → полёт вытянувшись «кулаком вперёд», тело растянуто скоростью → торможение (ноги вперёд).
+   За персонажем: звуковой удар-эллипс в точке старта, световая лента по пути (бирюза + белое ядро), эхо-силуэты в бирюзе и мадженте,
+   нарезанные глитч-полосками; вокруг тела — короткие молнии; в конце — эллипс торможения и искры. Одержимая рука — всё красное. */
+function dashPose(k,t){
+  const P0={ln:.72,aF:-1.75,aB:1.65,lF:-.75,lB:1.25,sx:.9,sy:1.07},P1={ln:.5,aF:-2.05+Math.sin(t*50)*.03,aB:1.3,lF:.6,lB:1.2+Math.sin(t*40)*.06,sx:1.1,sy:.93},
+    P2={ln:.08,aF:-.95,aB:.55,lF:-.55,lB:.25,sx:1,sy:1};
+  const mix=(A,B,u)=>{const o={};u=u*u*(3-2*u);for(const q in A)o[q]=A[q]+(B[q]-A[q])*u;return o};
+  return k<.15?mix(P0,P1,k/.15):k>.8?mix(P1,P2,(k-.8)/.2):P1}
+const ECH=document.createElement('canvas'),ECX=ECH.getContext('2d'),ETA=document.createElement('canvas'),ETAX=ETA.getContext('2d'),ETB=document.createElement('canvas'),ETBX=ETB.getContext('2d');
+function dashEcho(c,g,t,e,x,y){   // эхо-силуэты по пути даша: текущая поза, окрашенная в два цвета, нарезанная глитч-полосками
+  const f=g.dashFx;if(!f||f.pts.length<3)return;const pc=f.red?DPAL.red:DPAL.cy,k=QL>=2?2:1,EW=200,EH=150,OX=80,OY=128;
+  if(ECH.width!==EW*k){ECH.width=ETA.width=ETB.width=EW*k;ECH.height=ETA.height=ETB.height=EH*k}
+  ECX.setTransform(1,0,0,1,0,0);ECX.clearRect(0,0,ECH.width,ECH.height);ECX.setTransform(k,0,0,k,0,0);
+  BXFLAT=true;drawChar(ECX,profile.sel,OX,OY,1,t,true,!g.ground,1,Object.assign({},e,{inv:false,hurt:false}));BXFLAT=false;
+  for(const [X,col] of [[ETAX,pc[0]],[ETBX,pc[1]]]){X.globalCompositeOperation='copy';X.drawImage(ECH,0,0);X.globalCompositeOperation='source-in';X.fillStyle=col;X.fillRect(0,0,ECH.width,ECH.height);X.globalCompositeOperation='source-over'}
+  const n=QL>=2?4:QL===1?3:2;c.save();c.globalCompositeOperation='lighter';
+  for(let i=n;i>=1;i--){const age=i*.045,tgt=g.t-age;let q=null;for(let j=f.pts.length-1;j>=0;j--)if(f.pts[j].t<=tgt){q=f.pts[j];break}if(!q)continue;
+    const ex=q.x-g.cam,ey=q.y+40,img=i%2?ETA:ETB,al=(1-i/(n+1))*.62;c.globalAlpha=al;
+    if(QL>=1){const st=10,seed=Math.floor(t*30)+i*7;for(let sy=0;sy<EH;sy+=st){const dx=(RN(seed+sy*.37)-.5)*(6+i*5)-(RN(seed*1.7+sy)>.8?i*6:0);c.drawImage(img,0,sy*k,EW*k,st*k,ex-OX+dx,ey-OY+sy,EW,st)}}
+    else c.drawImage(img,0,0,EW*k,EH*k,ex-OX,ey-OY,EW,EH)}
+  c.restore();
+}
+function drawDashFx(c,g,t,front){
+  const f=g.dashFx;if(!f)return;const pc=f.red?DPAL.red:DPAL.cy,a0=g.t-f.t0;c.save();c.globalCompositeOperation='lighter';c.lineCap='round';c.lineJoin='round';
+  if(!front){
+    if(a0<.34){const u=a0/.34,x=f.x0-g.cam-6,y=f.y0-40;   // звуковой удар в точке старта: вертикальные эллипсы расходятся назад
+      if(a0<.08){c.globalAlpha=(1-a0/.08)*.55;glow(c,x-8,y,56,pc[2],1)}
+      for(const [d,w,col] of [[0,3.2,'#ffffff'],[.06,2.2,pc[0]],[.12,1.6,pc[1]]]){const v=Math.max(0,u-d);if(v<=0||v>=1)continue;
+        c.globalAlpha=(1-v)*.9;c.strokeStyle=col;c.lineWidth=w*(1-v*.5);c.beginPath();c.ellipse(x-v*70,y,5+v*26,22+v*70,0,0,7);c.stroke()}}
+    const P=f.pts,n=P.length;   // световая лента по пути
+    if(n>1){const fade=f.end?Math.max(0,1-(g.t-f.end)/.4):1;
+      const CH=5;   // лента кусками по возрасту: каждый кусок — один штрих (без наложения круглых концов → без пересвета)
+      for(const [w,col,al] of (QL>=1?[[22,pc[0],.13],[10,pc[0],.32],[3,'#ffffff',.8]]:[[10,pc[0],.32],[3,'#ffffff',.8]])){c.strokeStyle=col;
+        for(let q=0;q<CH;q++){const v0=q/CH,v1=(q+1)/CH;let st=false,cnt=0;c.beginPath();
+          for(let i=0;i<n;i++){const v=1-(g.t-P[i].t)/.4;if(v<v0-.001||v>v1+.05)continue;const X=P[i].x-g.cam;if(!st){c.moveTo(X,P[i].y);st=true}else c.lineTo(X,P[i].y);cnt++}
+          if(cnt<2)continue;const vm=(v0+v1)/2;c.globalAlpha=al*fade*vm;c.lineWidth=w*(.2+.8*vm);c.stroke()}}
+      if(QL>=1&&!f.end){c.globalAlpha=.85;c.strokeStyle=pc[1];c.lineWidth=1.4;   // тонкие «струны» мадженты над и под лентой
+        for(const o of [-14,14]){c.beginPath();let st=false;for(let i=0;i<n;i++){const Q=P[i],v=1-(g.t-Q.t)/.4;if(v<=0)continue;const yy=Q.y+o*v+Math.sin(Q.t*60+o)*2;if(!st){c.moveTo(Q.x-g.cam,yy);st=true}else c.lineTo(Q.x-g.cam,yy)}c.stroke()}}}
+    if(f.end&&g.t-f.end<.3){const v=(g.t-f.end)/.3,x=f.xe-g.cam+26,y=f.ye-40;   // эллипс торможения впереди
+      c.globalAlpha=(1-v)*.85;c.strokeStyle='#ffffff';c.lineWidth=2.6*(1-v*.5);c.beginPath();c.ellipse(x+v*22,y,4+v*12,18+v*34,0,0,7);c.stroke();
+      c.strokeStyle=pc[0];c.lineWidth=1.6;c.beginPath();c.ellipse(x+v*30,y,3+v*8,12+v*26,0,0,7);c.stroke()}
+  }else if(g.dash>0&&!f.end){   // молнии вокруг тела
+    const x=g.px-g.cam,y=g.py-40,fr=Math.floor(t*24),m=QL>=2?3:QL===1?2:1;
+    for(let i=0;i<m;i++){const a=RN(fr*3.1+i*7)*6.283,r0=16+RN(fr+i)*10,r1=36+RN(fr*2.3+i)*22;c.globalAlpha=.9;c.strokeStyle=i%2?pc[1]:pc[2];c.lineWidth=1.6;
+      c.beginPath();c.moveTo(x+Math.cos(a)*r0,y+Math.sin(a)*r0*1.4);for(let j=1;j<=4;j++){const rr=r0+(r1-r0)*j/4,aa=a+(RN(fr*5+i*11+j)-.5)*.7;c.lineTo(x+Math.cos(aa)*rr-j*6,y+Math.sin(aa)*rr*1.4)}c.stroke()}
+}
+  c.restore();
+}
 /* линии воздуха: когда персонаж летит очень быстро — воздух расходится дугами перед ним и тянется струями назад */
 function airSpeedK(g){if(g.dead||g.fin)return 0;let k=0;
   if(g.superT>0)k=1;else if(g.dash>0)k=.75;
@@ -6248,11 +6348,12 @@ function drawStage(c,el,id,ts,owned){
   if(!owned){c.fillStyle='#fff';c.font='bold 40px monospace';c.textAlign='center';c.fillText('🔒',160,150)}
 }
 /* ===== анимированный фон меню: цифровой дождь, неоновая сетка, красное солнце ===== */
-const mbc=$('#menuBg'),mbx=mbc.getContext('2d');let mbW=0,mbH=0,mbCols=[];
-function mbResize(){const w=innerWidth,h=innerHeight;if(w===mbW&&h===mbH)return;mbW=mbc.width=w;mbH=mbc.height=h;
+const mbc=$('#menuBg'),mbx=mbc.getContext('2d');window.__noBlur&&__noBlur(mbx);let mbW=0,mbH=0,mbCols=[];
+let mbK=1;function mbResize(){const w=innerWidth,h=innerHeight,k=QL>=2?1:QL===1?.75:.5;if(w===mbW&&h===mbH&&k===mbK)return;mbW=w;mbH=h;mbK=k;mbc.width=Math.round(w*k);mbc.height=Math.round(h*k);   // слабое устройство — фон меню в меньшем разрешении
+
   mbCols=[];const n=Math.ceil(w/26);for(let i=0;i<n;i++)mbCols.push({x:i*26+13,y:Math.random()*h,v:40+Math.random()*120,len:6+Math.random()*12,a:.12+Math.random()*.28})}
 function drawMenuBg(ts){
-  mbResize();const c=mbx,w=mbW,h=mbH,t=ts/1000,hz=h*.58;
+  mbResize();const c=mbx,w=mbW,h=mbH,t=ts/1000,hz=h*.58;c.setTransform(mbK,0,0,mbK,0,0);
   const sky=c.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#04050b');sky.addColorStop(.55,'#150818');sky.addColorStop(1,'#0a0410');c.fillStyle=sky;c.fillRect(0,0,w,h);
   // красное «солнце» дата-коррупции на горизонте
   const sr=Math.min(w,h)*.42,sg=c.createRadialGradient(w/2,hz,sr*.05,w/2,hz,sr);sg.addColorStop(0,'rgba(255,60,70,.55)');sg.addColorStop(.35,'rgba(200,20,50,.28)');sg.addColorStop(1,'rgba(120,0,40,0)');c.fillStyle=sg;c.fillRect(0,0,w,h);
@@ -6284,15 +6385,17 @@ function drawMenuBg(ts){
   if(Math.random()<.03){c.fillStyle='rgba(0,229,255,.12)';c.fillRect(0,Math.random()*h,w,1+Math.random()*4)}
 }
 let last=performance.now();
+let _mbF=0;
 function loop(ts){
-  const dt=Math.min(.05,(ts-last)/1000);last=ts;
-  if(S.screen==='menu'||S.screen==='shop'||S.screen==='ward')drawMenuBg(ts);
+  const dt=Math.min(.05,(ts-last)/1000);last=ts;const w0=performance.now();
+  if(S.screen==='menu'||S.screen==='shop'||S.screen==='ward'){if(QL>=2||(_mbF++%(QL===1?2:3))===0)drawMenuBg(ts)}   // слабое устройство — фон меню рисуется через кадр
   if(S.screen==='menu')drawStage(pc,$('#prev'),S.prev,ts,true);
   else if(S.screen==='ward')drawStage(wc,$('#wprev'),S.ward,ts,true);
   else if(S.screen==='shop')drawStage(sc2,$('#sprev'),S.shop,ts,profile.owned.includes(S.shop));
   else if(S.screen==='lobby')drawLobby(ts);
   else if(S.screen==='over')drawOverFx(ts);
-  else if(S.screen==='game'&&G){update(dt);drawGame(ts)}
+  else if(S.screen==='game'&&G){if(PQ.refit){PQ.refit=false;fitRS()}update(dt);drawGame(ts)}
+  perfTick(ts,performance.now()-w0);
   requestAnimationFrame(loop);
 }
 document.body.classList.add('mbg');renderMenu();loadProfile();requestAnimationFrame(loop);
