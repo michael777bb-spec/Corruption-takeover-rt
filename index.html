@@ -271,6 +271,31 @@ button.play:active{transform:scale(.98)}
 button.tile{display:flex;align-items:center;gap:10px;justify-content:flex-start;text-align:left;padding:13px 16px;font-weight:700;font-size:15px;border-radius:12px;background:linear-gradient(145deg,rgba(40,32,18,.88),rgba(20,16,10,.88));border:1px solid rgba(255,200,80,.4);color:#ffe9a8;transition:transform .15s,box-shadow .15s}
 button.tile:hover{box-shadow:0 0 22px rgba(255,190,60,.25);transform:translateX(3px)}
 button.tile .ic{width:22px;height:22px;flex:none}
+button.tile.mini{padding:8px 14px;font-size:13px;background:linear-gradient(145deg,rgba(18,26,40,.88),rgba(10,14,24,.88));border-color:rgba(79,195,247,.4);color:#bfe8ff}
+button.tile.mini:hover{box-shadow:0 0 22px rgba(79,195,247,.25)}
+/* окно «Перенос данных»: сверху — код данных, снизу — поле для ввода кода */
+#xfer{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(4,6,12,.72);backdrop-filter:blur(3px)}
+#xfer.on{display:flex}
+#xfer .xbox{position:relative;width:min(560px,100%);max-height:calc(100dvh - 24px);overflow:auto;padding:16px 16px 14px;display:flex;flex-direction:column;gap:12px;animation:xIn .28s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes xIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+#xfer .xh{font-weight:900;font-size:18px;letter-spacing:.08em;color:#ffe9a8;display:flex;align-items:center;gap:8px;padding-right:36px}
+#xfer .xh .ic{width:22px;height:22px}
+#xfer .xclose{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#xfer .xclose .ic{width:16px;height:16px}
+#xfer .xsec{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08)}
+#xfer .xl{font-weight:800;font-size:13px;color:#d7e3f4}
+#xfer .xdim{font-weight:400;color:#7d8ea6;font-size:12px}
+#xfer textarea{width:100%;height:92px;resize:none;border-radius:10px;border:1px solid rgba(79,195,247,.35);background:#070a12;color:#9fe6ff;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:8px;word-break:break-all;outline:none}
+#xfer #xIn{border-color:rgba(255,200,80,.35);color:#ffe9a8}
+#xfer textarea:focus{border-color:#4fc3f7;box-shadow:0 0 0 2px rgba(79,195,247,.2)}
+#xfer .xrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px}
+#xfer .xbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:1px solid rgba(79,195,247,.45);background:rgba(79,195,247,.12);color:#bfe8ff;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+#xfer .xbtn.go{border-color:rgba(255,200,80,.5);background:rgba(255,190,60,.14);color:#ffe9a8}
+#xfer .xbtn .ic{width:16px;height:16px}
+#xfer .xmsg{font-size:12px;font-weight:700;min-height:16px}
+#xfer .xmsg.ok{color:#39d98a}#xfer .xmsg.bad{color:#ff5a7a}
+#xfer .xconf{display:none;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,59,107,.1);border:1px solid rgba(255,59,107,.4);font-size:12px;color:#ffd0d8}
+#xfer .xconf.on{display:flex}#xfer .xconf span{flex:1 1 200px}
 #mNet{margin-top:10px;text-align:center}
 .mstage{position:relative;padding:12px 10px 14px;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,rgba(90,20,40,.55),rgba(8,9,16,.85) 70%)!important;border:1px solid rgba(255,70,90,.28)!important;border-radius:16px!important}
 .mstage::before{content:"";position:absolute;left:50%;top:-10%;width:60%;height:75%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,235,220,.16),transparent);clip-path:polygon(35% 0,65% 0,100% 100%,0 100%);pointer-events:none}
@@ -403,6 +428,7 @@ button.tile{padding:clamp(9px,1.8dvh,13px) 14px}
   #menu .pcard{grid-column:1/3}
   #menu button.play{grid-column:1/3;margin:2px 0}
   #menu .mbtns{grid-column:1/3;grid-template-columns:1fr 1fr}
+  #menu .mbtns .mini{grid-column:1/3;padding:7px 10px}
   #menu #mNet{display:none}
   #menu .mstage canvas{height:clamp(110px,26dvh,300px)}
   #menu #pAb{max-height:84px;font-size:12px}
@@ -880,6 +906,21 @@ input,textarea{-webkit-user-select:text;user-select:text}
 
 <!-- МЕНЮ -->
 <canvas id="menuBg"></canvas>
+<div id="xfer" role="dialog" aria-modal="true" aria-labelledby="xTitle"><div class="xbox glass">
+  <button class="xclose" id="xClose" aria-label="Закрыть">✖</button>
+  <div class="xh" id="xTitle">🔄 ПЕРЕНОС ДАННЫХ</div>
+  <div class="xsec">
+    <div class="xl">Код твоих данных <span class="xdim">— скопируй и вставь на другом устройстве</span></div>
+    <textarea id="xCode" readonly spellcheck="false"></textarea>
+    <div class="xrow"><span class="xdim" id="xInfo"></span><button class="xbtn" id="xCopy">📋 Копировать</button></div>
+  </div>
+  <div class="xsec">
+    <div class="xl">Ввести код <span class="xdim">— данные с другого устройства</span></div>
+    <textarea id="xIn" spellcheck="false" placeholder="Вставь сюда код данных…"></textarea>
+    <div class="xrow"><span class="xmsg" id="xMsg"></span><button class="xbtn go" id="xLoad">⬇ Загрузить</button></div>
+    <div class="xconf" id="xConf"><span id="xConfT"></span><button class="xbtn go" id="xYes">✔ Да, заменить</button><button class="xbtn" id="xNo">Отмена</button></div>
+  </div>
+</div></div>
 <section id="menu" class="scr active">
   <div class="logo">
     <span class="l1">CORRUPTION</span>
@@ -904,6 +945,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
       <div class="mbtns">
         <button id="bShop" class="tile">🛒 Магазин персонажей</button>
         <button id="bWard" class="tile">👕 Скины и майлстоуны</button>
+        <button id="bXfer" class="tile mini">🔄 Перенос данных</button>
       </div>
       <div class="small" id="mNet"></div>
     </aside>
@@ -1050,9 +1092,10 @@ const IC={
  shirt:{d:'M8 3L3 6.500l2.500 3.500 2-1V21h9V9l2 1L21 6.500 16 3c-.500 1.500-2.200 2.500-4 2.500S8.500 4.500 8 3z',c:'#8f86ff'},
  crown:{d:'M3 7l4.500 4L12 4l4.500 7L21 7l-2 12H5z',c:'#ffd54f'},
  dotG:{d:'M12 4a8 8 0 100 16 8 8 0 000-16z',c:'#39d98a'},
+ sync:{d:'M12 4a8 8 0 017.400 5H22l-3.500 4.500L15 9h2.200A6 6 0 006.300 10.500l-1.900-.700A8 8 0 0112 4zm0 16a8 8 0 01-7.400-5H2l3.500-4.500L9 15H6.800a6 6 0 0010.900-1.500l1.900.700A8 8 0 0112 20z'},
  dotW:{d:'M12 4a8 8 0 100 16 8 8 0 000-16z',c:'#e8eef5'}
 };
-const CHMAP={'💰':'coin','🛒':'cart','📋':'clip','✔':'check','✓':'check','✖':'cross','⬆':'up','↑':'up','⬇':'down','↓':'down','←':'left','→':'right','⚡':'bolt','✦':'spark','⛶':'expand','▶':'play','◀':'triL','▲':'triU','▼':'triD','🔔':'bell','🔒':'lock','🔓':'unlock','❤':'heart','⏱':'timer','🛡':'shield','🗡':'sword','⚠':'warn','☠':'skull','☣':'bio','👻':'ghost','👑':'crown','👕':'shirt','🔊':'sound','🔇':'mute','🟢':'dotG','⚪':'dotW'};
+const CHMAP={'🔄':'sync','💰':'coin','🛒':'cart','📋':'clip','✔':'check','✓':'check','✖':'cross','⬆':'up','↑':'up','⬇':'down','↓':'down','←':'left','→':'right','⚡':'bolt','✦':'spark','⛶':'expand','▶':'play','◀':'triL','▲':'triU','▼':'triD','🔔':'bell','🔒':'lock','🔓':'unlock','❤':'heart','⏱':'timer','🛡':'shield','🗡':'sword','⚠':'warn','☠':'skull','☣':'bio','👻':'ghost','👑':'crown','👕':'shirt','🔊':'sound','🔇':'mute','🟢':'dotG','⚪':'dotW'};
 const ICRE_SRC='(?:'+Object.keys(CHMAP).join('|')+')️?';
 const ICRE=new RegExp(ICRE_SRC,'gu'),ICTEST=new RegExp(ICRE_SRC,'u');
 const icName=ch=>CHMAP[ch.replace(/️/g,'')];
@@ -3732,6 +3775,46 @@ $('#bBuy').onclick=()=>{
 };
 $('#sL').onclick=()=>{S.shop=(S.shop+CH.length-1)%CH.length;renderShop()};
 $('#sR').onclick=()=>{S.shop=(S.shop+1)%CH.length;renderShop()};
+/* ===== ПЕРЕНОС ДАННЫХ: код профиля (сжатый JSON в base64 + контрольная сумма) — скопировать на одном устройстве, вставить на другом ===== */
+const XF={pend:null};
+const b64u={enc:u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}};
+function fnv(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(36)}
+async function zip(u,de){const S2=de?DecompressionStream:CompressionStream;const st=new Blob([u]).stream().pipeThrough(new S2('deflate'));return new Uint8Array(await new Response(st).arrayBuffer())}
+async function makeCode(){const js=new TextEncoder().encode(JSON.stringify(profile));let ver='CT1',body=js;
+  if(typeof CompressionStream==='function'){try{body=await zip(js);ver='CT2'}catch(e){body=js;ver='CT1'}}
+  const p=b64u.enc(body);return ver+'.'+p+'.'+fnv(p)}
+async function readCode(code){code=(code||'').replace(/\s+/g,'');const m=code.match(/^(CT[12])\.([A-Za-z0-9_-]+)\.([0-9a-z]+)$/);if(!m)throw new Error('Это не похоже на код данных');
+  if(fnv(m[2])!==m[3])throw new Error('Код повреждён — скопируй его целиком ещё раз');
+  let u=b64u.dec(m[2]);if(m[1]==='CT2'){if(typeof DecompressionStream!=='function')throw new Error('Браузер слишком старый для этого кода');u=await zip(u,true)}
+  const o=JSON.parse(new TextDecoder().decode(u));if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('В коде нет данных профиля');return sanProfile(o)}
+function sanProfile(o){   // только допустимые значения: числа, существующие персонажи, скины, судьбы
+  const n=(v,mx)=>{v=+v;return isFinite(v)&&v>=0?Math.min(mx,Math.floor(v)):0},NC=CH.length,ids=FATE.map(f=>f.id);
+  const p={xp:n(o.xp,1e8),money:n(o.money,1e9),wins:n(o.wins,1e7),owned:[0],sel:0,cx:{},skins:{},skinSel:{},msSel:{},fate:[],fateT:Math.min(FATE_LV.length,n(o.fateT,99))};
+  if(Array.isArray(o.owned))for(const v of o.owned){const k=n(v,NC-1);if(k<NC&&!p.owned.includes(k)&&+v===k)p.owned.push(k)}
+  p.owned.sort((a,b)=>a-b);p.sel=p.owned.includes(+o.sel)?+o.sel:0;
+  for(let i=0;i<NC;i++){const c=o.cx&&o.cx[i];if(c!==undefined)p.cx[i]=n(c,1e8);
+    const sk=o.skins&&o.skins[i],L=(SKINS[i]||[]).length;if(Array.isArray(sk)){const a=[...new Set(sk.map(v=>+v).filter(v=>Number.isInteger(v)&&v>0&&v<L))];if(a.length)p.skins[i]=a}
+    const ss=o.skinSel&&o.skinSel[i];if(ss!==undefined){const v=+ss;if(v===0||(p.skins[i]||[]).includes(v))p.skinSel[i]=v}
+    const ms=o.msSel&&o.msSel[i];if(ms!==undefined){const v=+ms;if(Number.isInteger(v)&&v>=-1&&v<=3)p.msSel[i]=v}}
+  if(Array.isArray(o.fate))for(const f of o.fate)if(ids.includes(f)&&!p.fate.includes(f))p.fate.push(f);
+  return p}
+function xMsg(t,cls){const m=$('#xMsg');m.textContent=t;m.className='xmsg'+(cls?' '+cls:'')}
+async function openXfer(){const X=$('#xfer');X.classList.add('on');$('#xIn').value='';xMsg('');$('#xConf').classList.remove('on');XF.pend=null;
+  $('#xCode').value='…';try{const c=await makeCode();$('#xCode').value=c;$('#xInfo').textContent='Ур. '+lvlOf(profile.xp)+' · '+profile.owned.length+' перс. · 💰 '+profile.money}catch(e){$('#xCode').value='Не удалось создать код'}
+  iconifyNode(X)}
+function closeXfer(){$('#xfer').classList.remove('on');XF.pend=null}
+$('#bXfer').onclick=()=>{sfx('click');openXfer()};
+$('#xClose').onclick=closeXfer;$('#xfer').addEventListener('pointerdown',e=>{if(e.target.id==='xfer')closeXfer()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#xfer').classList.contains('on'))closeXfer()});
+$('#xCopy').onclick=async()=>{const t=$('#xCode');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){try{t.focus();t.select();ok=document.execCommand('copy')}catch(e2){}}
+  const b=$('#xCopy');b.innerHTML=ok?'✔ Скопировано':'Выдели и скопируй';iconifyNode(b);setTimeout(()=>{b.innerHTML='📋 Копировать';iconifyNode(b)},1600)};
+$('#xLoad').onclick=async()=>{$('#xConf').classList.remove('on');XF.pend=null;const v=$('#xIn').value.trim();if(!v){xMsg('Сначала вставь код','bad');return}
+  try{const p=await readCode(v);XF.pend=p;$('#xConfT').textContent='Заменить текущий прогресс (ур. '+lvlOf(profile.xp)+') на данные из кода (ур. '+lvlOf(p.xp)+', персонажей: '+p.owned.length+', 💰 '+p.money+')?';
+    iconifyNode($('#xConf'));$('#xConf').classList.add('on');xMsg('')}catch(e){xMsg(e.message||'Код не подошёл','bad')}};
+$('#xNo').onclick=()=>{$('#xConf').classList.remove('on');XF.pend=null};
+$('#xYes').onclick=async()=>{if(!XF.pend)return;profile=Object.assign(profile,XF.pend);XF.pend=null;S.prev=profile.sel;saveProfile();renderMenu();
+  $('#xConf').classList.remove('on');$('#xIn').value='';xMsg('Готово! Данные загружены.','ok');try{$('#xCode').value=await makeCode();$('#xInfo').textContent='Ур. '+lvlOf(profile.xp)+' · '+profile.owned.length+' перс. · 💰 '+profile.money}catch(e){}};
 $('#bWard').onclick=()=>{S.ward=profile.owned.includes(S.prev)?S.prev:profile.sel;S.skinPrev=null;show('ward');renderWard()};
 $('#wL').onclick=()=>stepWard(-1);$('#wR').onclick=()=>stepWard(1);
 $('#wTabSk').onclick=()=>{S.wTab='sk';renderWard();fitSoon()};$('#wTabMs').onclick=()=>{S.wTab='ms';renderWard();fitSoon()};   // вкладки разной высоты — экран заново подгоняется без прокрутки
