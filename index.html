@@ -132,18 +132,18 @@ body.lowfx0 *,body.lowfx0 *::before,body.lowfx0 *::after{animation-iteration-cou
 #abil button b{font-size:26px;line-height:1;color:#fff;filter:drop-shadow(0 0 7px var(--ac));position:relative}
 #abil button b .ic path{fill:currentColor}
 #abil button span{font-size:9px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#e9eef8;text-shadow:0 1px 3px #000;position:relative;max-width:80%;text-align:center;line-height:1.1}
-#bSlide{left:16px;bottom:18px;width:84px;height:84px}
-#bDash{left:114px;bottom:18px;width:84px;height:84px}
+#bSlide{left:16px;bottom:32px;width:84px;height:84px}
+#bDash{left:114px;bottom:32px;width:84px;height:84px}   /* центр на уровне центра ПРЫЖКА (18+112/2) */
 #bAbil{right:140px;bottom:30px;width:84px;height:84px}
 #bAbil2{right:140px;bottom:126px;width:72px;height:72px}
 #bJump{right:16px;bottom:18px;width:112px;height:112px;border-width:5px!important}
 #bJump b{font-size:36px!important}
 #bJump span{font-size:11px!important}
-/* горизонтальный телефон: кнопки компактнее и полупрозрачные, слайд и даш одной колонкой слева — не закрывают персонажа */
+/* горизонтальный телефон: кнопки компактнее и полупрозрачные; слайд и даш в ряд слева на уровне прыжка — не закрывают персонажа */
 @media (orientation:landscape) and (max-height:520px){
  #abil button{background:radial-gradient(circle at 50% 28%,rgba(120,24,44,.62),rgba(40,6,16,.55) 72%) padding-box,conic-gradient(var(--ac) calc(var(--p,1)*360deg),rgba(255,59,82,.18) 0) border-box}
- #bSlide{left:12px;bottom:12px;width:70px;height:70px}
- #bDash{left:12px;bottom:92px;width:64px;height:64px}
+ #bSlide{left:12px;bottom:24px;width:70px;height:70px}
+ #bDash{left:90px;bottom:27px;width:64px;height:64px}
  #bAbil{right:114px;bottom:12px;width:68px;height:68px}
  #bAbil2{right:114px;bottom:90px;width:58px;height:58px}
  #bJump{right:12px;bottom:12px;width:94px;height:94px}
@@ -151,17 +151,17 @@ body.lowfx0 *,body.lowfx0 *::before,body.lowfx0 *::after{animation-iteration-cou
 /* вертикальный телефон: игра сверху, кнопки в отдельной зоне снизу и ничего не закрывают */
 body.port #game #cv{left:0;right:0;bottom:auto;width:100%}
 body.port #game{background:radial-gradient(ellipse at 50% 100%,rgba(90,8,24,.45),#000 60%)}
-body.port #bSlide{left:14px;bottom:24px;width:88px;height:88px}
-body.port #bDash{left:112px;bottom:30px;width:80px;height:80px}
+body.port #bSlide{left:14px;bottom:40px;width:88px;height:88px}
+body.port #bDash{left:112px;bottom:44px;width:80px;height:80px}
 body.port #bJump{right:14px;bottom:24px;width:120px;height:120px}
 body.port #bAbil{right:146px;bottom:146px;width:76px;height:76px}
 body.port #bAbil2{right:50px;bottom:160px;width:66px;height:66px}
 body.port #hint{display:none}
 /* планшет (сенсорный экран, меньшая сторона от 600px): кнопки слайда и даша крупнее */
-body.tab #bSlide{left:24px;bottom:26px;width:132px;height:132px}
-body.tab #bDash{left:172px;bottom:26px;width:132px;height:132px}
-body.port.tab #bSlide{left:24px;bottom:34px;width:140px;height:140px}
-body.port.tab #bDash{left:180px;bottom:38px;width:134px;height:134px}
+body.tab #bSlide{left:24px;bottom:8px;width:132px;height:132px}
+body.tab #bDash{left:172px;bottom:8px;width:132px;height:132px}
+body.port.tab #bSlide{left:24px;bottom:14px;width:140px;height:140px}
+body.port.tab #bDash{left:180px;bottom:17px;width:134px;height:134px}
 body.tab #bSlide b,body.tab #bDash b{font-size:42px}
 body.tab #bSlide span,body.tab #bDash span{font-size:12px}
 #hint{position:absolute;left:0;right:0;bottom:62px;text-align:center;font-size:11px;line-height:1.45;color:rgba(255,255,255,.62);pointer-events:none;background:rgba(6,8,14,.42);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:4px 10px;box-sizing:border-box}
@@ -1157,7 +1157,7 @@ const FATE=[
  {id:'halo',bit:4,u:2,n:'Broken Chains',ru:'Разорванные цепи',col:'#c8ccd6',gift:'Цепь рвётся — и ты прыгаешь ещё раз: третий прыжок в воздухе.',curse:'Иногда цепи натягиваются: всё замирает — и ты тоже. Коррупция — нет.'},
  {id:'twin',bit:8,u:3,n:'Crimson Carapace',ru:'Багровый панцирь',col:'#e0103a',gift:'Панцирь принимает удар на себя и отрастает за 15 с.',curse:'Коррупция чует панцирь — она на 10% быстрее.'},
  {id:'wings',bit:16,u:4,n:'Data Wings',ru:'Крылья из данных',col:'#7be8ff',gift:'Держи прыжок в воздухе — паришь и медленно падаешь.',curse:'Встречный поток данных иногда сбивает с ног.'},
- {id:'legs',bit:128,u:1,n:'Runaway Legs',ru:'Ноги беглеца',col:'#ff2a3a',gift:'Ноги поглощены коррупцией и несут тебя сами: скорость бега +15%.',curse:'Мир за спиной рушится в коррупцию. Убежишь далеко — разрушение ускорится.'},
+ {id:'legs',bit:128,u:1,n:'Runaway Legs',ru:'Ноги беглеца',col:'#ff2a3a',gift:'Ноги поглощены коррупцией и несут тебя сами: скорость бега +15%.',curse:'Пол местами рушится плитками в пропасть — чем ближе коррупция, тем быстрее. Рухнут 3 плитки подряд — над ними рушится и карта.'},
  {id:'heart',bit:32,u:5,n:'Corrupted Heart',ru:'Заражённое сердце',col:'#ff2a2a',gift:'Один раз за забег встаёшь после смерти с 40% ХП.',curse:'Максимум ХП −25%.'},
  {id:'nth',bit:64,n:'Nowhere To Hide',ru:'Негде спрятаться',col:'#ff1030',forced:1,gift:'Когда ХП мало, лучи креста сходятся на тебе: +25 ХП, а яркая красная звезда отбрасывает коррупцию.',curse:'МЕЧИ ЛЕТЯТ ОТОВСЮДУ. УКЛОНЯЙСЯ.'}];
 const FATE_LV=[10,30,60,68,75,90,95,100];   // C · A · SS · SSS · X · XX · XXX — к рангу ∞ все 7 судеб; на ∞ (YOU ARE THE CORRUPTION) — Nowhere To Hide
@@ -2862,9 +2862,10 @@ function drawNaNWorld(c,g,t){
   // битые пиксели неба и зданий (дальний и средний план)
   tile(cam,.25,260,(x,i)=>{if(RN(i*1.7)<.45)return;const y=20+RN(i*2.3)*(GY-160),w=10+RN(i*3.1)*40,h=6+RN(i*4.7)*22,on=RN(i+Math.floor(t*(1+RN(i)*3)))>.25;if(!on)return;
     c.fillStyle=RN(i*5.3)<.5?'rgba(20,0,10,.75)':'rgba(255,30,70,.35)';c.fillRect(x,y,w,h);c.fillStyle='rgba(255,60,90,.7)';c.fillRect(x,y,w,1.5)});
-  // красные жилы, ползущие вниз по фону
-  c.lineWidth=1.6;tile(cam,.45,340,(x,i)=>{if(RN(i*7.7)<.4)return;const pu=.35+.35*Math.sin(t*2+i);c.strokeStyle='rgba(255,40,70,'+pu.toFixed(3)+')';c.beginPath();let px=x+RN(i)*120,py=0;c.moveTo(px,py);
-    for(let k=0;k<7;k++){px+=(RN(i*13+k)-.5)*40;py+=40+RN(i+k*3)*40;c.lineTo(px,py)}c.stroke()});
+  // разрывы картинки: горизонтальные полосы «сортировки пикселей» и ступеньки битых блоков (без жил и щупалец)
+  tile(cam,.45,340,(x,i)=>{if(RN(i*7.7)<.35)return;const pu=.45+.35*Math.sin(t*2+i),y0=30+RN(i*2.1)*(GY-140);
+    for(let k=0;k<4;k++){const yy=y0+k*5,len=40+RN(i*5+k)*150,xx=x+RN(i+k*2.3)*120,gr=c.createLinearGradient(xx,0,xx+len,0);gr.addColorStop(0,'rgba(255,40,70,'+(pu*.8).toFixed(3)+')');gr.addColorStop(1,'rgba(255,40,70,0)');c.fillStyle=gr;c.fillRect(xx,yy,len,2+RN(i*3+k)*2)}
+    c.fillStyle='rgba(20,0,10,'+(.55*pu).toFixed(3)+')';for(let k=0;k<3;k++)c.fillRect(x+RN(i*9)*120+k*12,y0+24+k*8,26-k*6,8)});
   // падающие красные 0/1
   c.font='bold 10px monospace';c.textAlign='center';for(let k=0;k<26;k++){const px=(((RN(k*2.9)*W*1.3-cam*.35)%(W*1.3))+W*1.3)%(W*1.3)-40,u=(t*(.07+RN(k)*.08)+RN(k+3))%1;c.globalAlpha=Math.sin(u*3.14)*.6;c.fillStyle=k%4?'#ff2a44':'#ffc0c8';c.fillText((k+Math.floor(t*3))%2?'1':'0',px,u*(GY-20))}
   c.globalAlpha=1;
@@ -4156,8 +4157,10 @@ function drawFlee(c,g,t){
     if(n.st==='gone')continue;
     const x=n.x-g.cam;if(x<-120||x>W+120)continue;
     let al=1;if(n.st==='dissolve')al=1-n.t/.7;
-    if(n.st==='ko'&&n.lay&&n.t-n.lay>.35){const wx=Math.max(-40,g.wallX-g.cam),k=Math.min(1,(n.t-n.lay-.35)/.3);c.save();c.lineCap='round';   // щупальце коррупции хватает лежащего NPC за ногу
-      for(const [lw,col] of[[8,'rgba(20,0,6,.85)'],[5,'rgba(150,0,30,.95)'],[2,'rgba(255,60,90,.95)']]){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(wx,GY-30);c.quadraticCurveTo((wx+x)/2,GY-60+Math.sin(t*6)*8,wx+(x-52-wx)*k,GY-9);c.stroke()}c.restore()}
+    if(n.st==='ko'&&n.lay&&n.t-n.lay>.35){const wx=Math.max(-40,g.wallX-g.cam),k=Math.min(1,(n.t-n.lay-.35)/.3),ex=wx+(x-40-wx)*k,yy=n.y-8;c.save();   // поток данных: коррупция утягивает лежащего NPC (без щупалец)
+      c.globalCompositeOperation='lighter';const gr=c.createLinearGradient(wx,0,ex,0);gr.addColorStop(0,'rgba(255,40,70,.55)');gr.addColorStop(1,'rgba(255,40,70,.12)');c.fillStyle=gr;c.fillRect(wx,yy-5,Math.max(0,ex-wx),10);
+      c.font='bold 10px monospace';c.textAlign='center';for(let i=0;i<14;i++){const u=((t*1.6+i/14)%1),xx=ex+(wx-ex)*u;if(xx<wx-4)continue;c.globalAlpha=(1-u)*.9;c.fillStyle=i%3?'#ff2a44':'#ffd0d8';if(i%2)c.fillText((i+Math.floor(t*8))%2?'1':'0',xx,yy+4+(RN(i*3.1)-.5)*8);else c.fillRect(xx-2,yy-2+(RN(i*5.3)-.5)*8,4,4)}
+      c.restore()}
     if(n.st!=='fly'&&n.st!=='held')charShadow(c,g,x,n.x,n.y,.45*al);
     drawNoob(c,x,n.y,t+n.ph,n,al,Math.max(0,Math.min(1,1-(n.x-g.wallX-160)/380)));   // чем ближе коррупция — тем сильнее паника
   }
@@ -4337,7 +4340,7 @@ function startGame(diff,seed,mode,imp){
   }
   const fb=beacons[beacons.length-1];
   const px0=isImp?-250:0;
-  G={L,diff,seed,ch,obs,plats,beaconX:fb.x,beaconTop:fb.top,total:fb.x,mode,imp,isImp,terr,npcs,fl,segs,beacons,multi,stage:0,st0:0,stB:beaconX,passFx:null,
+  G={L,diff,seed,ch,obs,plats,beaconX:fb.x,beaconTop:fb.top,total:fb.x,mode,imp,isImp,terr,npcs,fl,segs,beacons,multi,stage:0,st0:0,stB:fb.x,passFx:null,
      groundOn:!L.obby,gtmp:{top:GY,oy:0,ox:0,dx:0,kind:'ground',start:true,gone:0,stand:0},
      spd:1,spdHold:0,sliding:false,slideHeld:false,slideBlock:false,comboT:0,thrArm:0,tJump:-9,tDash:-9,superT:0,eyeT:0,thr:null,spinT:0,launchT:0,launchP:0,swordT:0,kills:0,slain:false,impResult:'',finAt:0,
      obby:!!L.obby,endX:L.obby?beaconX:L.len,wallMax:beaconX-160,endF:0,endWarn:false,blk:0,onP:null,check:{x:80,top:GY},
@@ -4353,7 +4356,7 @@ function startGame(diff,seed,mode,imp){
    if(fm&32){ch.hp=Math.round(ch.hp*(1-Math.min(.45,.25*sev)));G.hp=ch.hp}
    if(fm&128)ch.speed*=1.15;   // Runaway Legs
    const r0=mb(seed*7+13);G.fr=r0;G.beamT=(12+r0()*10)/sev;G.silT=(6+r0()*5)/sev;G.frzT=0;G.frzN=(16+r0()*10)/sev;G.gustN=(14+r0()*10)/sev;
-   G.col=(fm&128)?{x:-1e9,sp:L.sp*.9,n:0,last:-99,msgT:0,deb:[],snapX:-1e9,slabX:-1e9,R:150*Math.sqrt(sev)}:null;G.glT=0;G.glareCd=4;G.twinCd=0;G.sils=[];G.beam=null;G.gust=null;G.revived=false;G.jHeld=false;G.glide=false;G.crampT=0;G.crampN=14+r0()*10}
+   G.col=(fm&128)&&!L.obby?makeBreak(G,sev):null;G.glT=0;G.glareCd=4;G.twinCd=0;G.sils=[];G.beam=null;G.gust=null;G.revived=false;G.jHeld=false;G.glide=false;G.crampT=0;G.crampN=14+r0()*10}
   G.nan=!isImp&&(profile.fate||[]).length>=4;G.nanK=G.nan?1.2:1;   // NaN_Run: с 4 судьбами — карты в коррупции, игрок и коррупция ×1.2
   G.rings=makeRings(G,seed);G.ringSp=1;G.ringAir=false;G.airDash=0;G.ringHold=0;G.ringTxt=null;
   G.hints=lvlOf(profile.xp)<30?makeHints():[];G.hintCur=G.hintOld=null;G.titleCut=null;   // ранги F–B: мини-подсказки, когда действие нужно
@@ -4463,87 +4466,110 @@ function fateNTH(g,dt){
     else if(w.ph==='stuck'&&w.t>.9)w.ph='gone'}
   g.swords=g.swords.filter(w=>w.ph!=='gone');
 }
-/* ===== Runaway Legs — проклятие: мир за спиной рушится в коррупцию ===== */
-// фронт разрушения: не ближе радиуса коррупции к её волне, движется сам; если убежать далеко — ускоряется
-function colJag(C,y,t){return Math.sin(y*.045+C.x*.01)*14+Math.sin(y*.13+t*3)*5+(RN(Math.floor(y/18)+Math.floor(C.x/40))-.5)*16}
+/* ===== Runaway Legs — проклятие: РАЗРУШЕНИЕ (отдельно от коррупции) =====
+   В некоторых местах пол — слабые плитки (идут по 1–4 подряд). Каждая плитка трескается и рушится; чем ближе к ней коррупция,
+   тем быстрее (вдали — очень медленно). Перед обвалом 0,6 с трещины, пыль, дрожь. Рухнула — на её месте пропасть (тёмная, не коррупция),
+   препятствия на ней падают вниз. Рухнули 3 плитки подряд — над ними рушится и карта: кусок фона осыпается в пропасть, остаётся пустота с рваными краями. */
+const BTW=64;
+function makeBreak(g,sev){
+  const R=mb(g.seed*61+17),T=[],bs=g.beacons||[{x:g.beaconX}],last=bs[bs.length-1].x-500;
+  const flat=(x0,x1)=>{for(let x=x0;x<=x1;x+=BTW/4){if(groundH(g,x)!==GY)return false;const se=segEnd(g,x);if(se!==null&&se-x<420)return false}
+    return !bs.some(b=>x1>b.x-480&&x0<b.x+260)&&!g.plats.some(p=>ptop(p)>=GY-6&&x1>p.x0&&x0<p.x1)};
+  let x=900;
+  while(x<last){const u=R(),run=u<.35?1:u<.65?2:u<.85?3:4;
+    if(flat(x,x+run*BTW))for(let k=0;k<run;k++)T.push({x0:x+k*BTW,x1:x+(k+1)*BTW,hp:1,st:0,t:0,cr:R()});
+    x+=run*BTW+(650+R()*750)/Math.min(1.5,sev)}
+  return {tiles:T,holes:[],ruins:[],deb:[],msgT:0,msg:'',told:false}}
+function inHole(g,x){const C=g.col;if(!C||!C.holes.length)return false;for(const h of C.holes)if(x>=h.x0&&x<h.x1)return true;return false}
 function fateCollapse(g,dt){
-  const C=g.col;if(!C||g.fin)return;const L=g.L,R=g.fr;
-  if(C.x<-1e8)C.x=g.wallX+C.R;
-  if(!g.dead){
-    C.x=Math.max(C.x+C.sp*dt,g.wallX+C.R);
-    const ok=g.px<g.endX-450&&!(g.sp&&g.sp.phase==='carry');
-    if(ok&&g.px-C.x>640&&g.t-C.last>4){   // убежал — разрушение ускоряется
-      C.last=g.t;C.n++;C.sp=Math.min(L.sp*(1.12+.06*(g.sev-1)),C.sp+L.sp*.09*g.sev);C.msgT=2.8;sfx('warn',0);sfx('glitch',0);g.shake=Math.max(g.shake,.25)}
-  }
+  const C=g.col;if(!C)return;
+  for(const p of C.tiles){if(p.st>=2)continue;
+    if(g.wallX>p.x1+40){p.st=3;continue}   // уже в коррупции
+    if(p.st===0){const d=p.x0-g.wallX,pr=Math.max(0,Math.min(1,1-d/850));p.hp-=(.02+1.25*pr*pr)*Math.min(1.5,g.sev)*dt;   // чем ближе коррупция — тем быстрее
+      if(p.hp<=0&&!g.fin){p.st=1;p.t=g.t;const sx=p.x0-g.cam;
+        if(!C.told&&sx>-40&&sx<W+40){C.told=true;toast(g,'Пол рушится — прыгай через провалы!','#ffb36b')}}}
+    else if(p.st===1){if(Math.random()<dt*18)g.particles.push({x:p.x0+Math.random()*BTW,y:GY+2,vx:(Math.random()-.5)*20,vy:20+Math.random()*40,l:.6,l0:.6,col:'rgba(170,170,180,.75)',s:2+Math.random()*2,gr:500});   // сыплется крошка
+      if(g.t-p.t>=.6)breakTile(g,p)}}
+  for(const d of C.deb){if(d.dl>0){d.dl-=dt;continue}d.l-=dt;d.vy+=900*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=d.vr*dt}
+  C.deb=C.deb.filter(d=>d.l>0&&d.y<H+160);if(C.deb.length>380)C.deb.splice(0,C.deb.length-380);
   C.msgT=Math.max(0,C.msgT-dt);
-  // препятствия на краю проваливаются (у каждого — своя анимация)
-  for(const o of g.obs){if(o.cf||o.x>C.x+6||o.x+o.w<C.x-500)continue;o.cf=g.t;o.cv=Math.floor(RN(o.x*.37)*3);
-    for(let i=0;i<14;i++)C.deb.push({k:'px',x:o.x+Math.random()*o.w,y:GY-Math.random()*o.h,vx:(Math.random()-.5)*160,vy:-Math.random()*220,r:0,vr:0,s:3+Math.random()*4,col:Math.random()<.5?'#ff2a4a':'#2a0612',l:1.4})}
-  // плиты пола откалываются
-  while(C.slabX<C.x){if(C.slabX<C.x-400)C.slabX=C.x-400;const w=18+Math.random()*26;
-    C.deb.push({k:'slab',x:C.slabX+w/2,y:GY+8,w,h:10+Math.random()*16,vx:(Math.random()-.5)*60,vy:-40-Math.random()*120,r:0,vr:(Math.random()-.5)*5,l:2.2});
-    if(Math.random()<.5)C.deb.push({k:'px',x:C.slabX,y:GY,vx:(Math.random()-.5)*120,vy:-120-Math.random()*160,r:0,vr:0,s:2+Math.random()*3,col:'#ff6a3a',l:.8});
-    C.slabX+=w}
-  for(const d of C.deb){d.l-=dt;d.vy+=(d.k==='tile'?520:900)*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=d.vr*dt}
-  C.deb=C.deb.filter(d=>d.l>0&&d.y<H+120);if(C.deb.length>420)C.deb.splice(0,C.deb.length-420);
 }
-// снимок фона у края разрушения → куски фона падают в коррупцию
-function colSnap(c,g){
-  const C=g.col;if(!C||C.x<-1e8)return;const fs=C.x-g.cam;if(fs<-60||fs>W+60)return;
-  if(C.x-C.snapX<34)return;const w=Math.min(60,Math.max(34,C.x-C.snapX));C.snapX=C.x;
-  const m=c.getTransform(),sx=(fs-w)*m.a+m.e,sy=0*m.d+m.f,sw=w*m.a,sh=(GY+40)*m.d;if(sw<2)return;
-  const cn=document.createElement('canvas');cn.width=Math.max(1,Math.round(sw));cn.height=Math.max(1,Math.round(sh));
-  try{cn.getContext('2d').drawImage(cv,sx,sy,sw,sh,0,0,cn.width,cn.height)}catch(e){return}
-  const ts=24,kx=cn.width/w,ky=cn.height/(GY+40);
-  for(let y=0;y<GY+40;y+=ts)for(let x=0;x<w;x+=ts){if(Math.random()<.35)continue;
-    C.deb.push({k:'tile',img:cn,sx:x*kx,sy:y*ky,sw:Math.min(ts,w-x)*kx,sh:Math.min(ts,GY+40-y)*ky,w:Math.min(ts,w-x),h:Math.min(ts,GY+40-y),x:C.x-w+x+ts/2,y:y+ts/2,vx:-20-Math.random()*60,vy:-30+Math.random()*40,r:0,vr:(Math.random()-.5)*3,l:2.4,st:Math.random()<.5?1:0})}
+function breakTile(g,p){   // плитка рушится: два куска летят в пропасть, пыль, препятствия на ней падают
+  const C=g.col;p.st=2;p.t=g.t;C.holes.push({x0:p.x0,x1:p.x1});const sx=p.x0-g.cam,vis=sx>-80&&sx<W+80;
+  for(const h of [0,1])C.deb.push({k:'slab',x:p.x0+BTW*(.25+h*.5),y:GY+10,w:BTW*.5-2,h:18+Math.random()*6,vx:(h?40:-40)+(Math.random()-.5)*40,vy:-30-Math.random()*60,r:0,vr:(h?1:-1)*(1+Math.random()*2.5),l:2.4,dl:0});
+  for(let i=0;i<5;i++)C.deb.push({k:'rock',x:p.x0+Math.random()*BTW,y:GY+4,s:3+Math.random()*5,vx:(Math.random()-.5)*120,vy:-60-Math.random()*120,r:0,vr:(Math.random()-.5)*8,l:2,dl:0});
+  if(vis){for(let i=0;i<14;i++)g.particles.push({x:p.x0+Math.random()*BTW,y:GY-2,vx:(Math.random()-.5)*160,vy:-40-Math.random()*120,l:.8,l0:.8,col:'rgba(160,160,170,.6)',s:7+Math.random()*8,gr:-30});
+    g.shake=Math.max(g.shake,Math.abs(p.x0-g.px)<300?.28:.12);sfx('beamhit',0)}
+  for(const o of g.obs){if(o.cf||o.hit||o.type===3||(o.type===9&&o.st!=='down'))continue;const cx=o.x+o.w/2;if(cx>=p.x0-4&&cx<=p.x1+4){o.cf=g.t;o.cv=RN(o.x*.37)<.5?0:2}}   // препятствие на рухнувшем полу — в пропасть
+  // 3 плитки подряд — над ними рушится карта
+  const ts=C.tiles,i=ts.indexOf(p);let a=i,b=i;while(a>0&&ts[a-1].st===2&&ts[a-1].x1===ts[a].x0)a--;while(b<ts.length-1&&ts[b+1].st===2&&ts[b+1].x0===ts[b].x1)b++;
+  if(b-a+1>=3){const x0=ts[a].x0,x1=ts[b].x1;let r=C.ruins.find(r=>r.x1>=x0&&r.x0<=x1);
+    const add=r?[[Math.min(x0,r.x0)===x0&&x0<r.x0?x0:r.x1,Math.max(x1,r.x1)]]:[[x0,x1]];
+    if(r){r.x0=Math.min(r.x0,x0);r.x1=Math.max(r.x1,x1);if(add[0][1]>add[0][0])r.pend.push(add[0])}else C.ruins.push({x0,x1,t:g.t,pend:[[x0,x1]]});
+    for(const o of g.obs){if(o.cf||o.hit)continue;const cx=o.x+o.w/2;if(cx>=x0&&cx<=x1){o.cf=g.t;o.cv=1}}   // висящее над пропастью тоже падает
+    const rs=x0-g.cam;if(rs>-200&&rs<W+200){C.msgT=2.4;C.msg='ОБВАЛ!';g.shake=Math.max(g.shake,.55);sfx('thunder',0)}}
 }
-// провал: на месте мира — коррупция (рисуется поверх фона, под землёй и препятствиями)
-function drawColVoid(c,g,t){
-  const C=g.col;if(!C||C.x<-1e8)return;const fs=C.x-g.cam;if(fs<-80)return;
-  colSnap(c,g);
-  c.save();c.beginPath();c.moveTo(-60,-60);for(let y=-60;y<=H+60;y+=12)c.lineTo(Math.min(W+60,fs+colJag(C,y,t)),y);c.lineTo(-60,H+60);c.closePath();c.clip();
-  const vg=c.createLinearGradient(0,0,0,H);vg.addColorStop(0,'#0a0006');vg.addColorStop(.55,'#22000e');vg.addColorStop(.82,'#3a0014');vg.addColorStop(1,'#0c0004');c.fillStyle=vg;c.fillRect(-60,-60,Math.min(W+120,fs+120),H+120);
-  // глитч-блоки и цифры поднимаются из бездны
-  for(let i=0;i<26;i++){const x=fs-20-RN(i*3.1)*Math.max(60,fs+40),u=(t*.25+RN(i*7.7))%1,y=H-u*(H+40);c.fillStyle=i%3?'rgba(255,40,70,'+(.35*(1-u))+')':'rgba(120,0,30,.5)';c.fillRect(x,y,6+RN(i)*22,3+RN(i*2)*5)}
-  c.font='bold 12px monospace';c.textAlign='center';for(let i=0;i<16;i++){const x=fs-30-RN(i*5.3)*Math.max(60,fs),u=(t*.18+RN(i*2.9))%1;c.fillStyle='rgba(255,60,90,'+(.55*(1-u))+')';c.fillText((i+Math.floor(t*3))%2?'1':'0',x,H-u*(H+20))}
-  // кипящее море коррупции внизу
-  c.fillStyle='#4a0018';c.beginPath();c.moveTo(-60,H+60);for(let x=-60;x<=fs+40;x+=16)c.lineTo(x,GY+46+Math.sin(x*.05+t*3)*6+Math.sin(x*.13-t*5)*3);c.lineTo(fs+40,H+60);c.closePath();c.fill();
-  glow(c,Math.max(0,fs-60),GY+40,160,'#ff1e3c',.35);
-  for(let i=0;i<8;i++){const x=fs-RN(i*4.4)*Math.max(40,fs),u=(t*1.3+RN(i))%1;c.strokeStyle='rgba(255,80,100,'+(.6*(1-u))+')';c.lineWidth=1.2;c.beginPath();c.arc(x,GY+50,2+u*8,Math.PI,0);c.stroke()}
-  c.restore();
+// карта над тремя рухнувшими плитками: кусок фона осыпается, остаётся пустота с рваными краями (рисуется поверх фона, под землёй)
+function drawBreakBG(c,g,t){
+  const C=g.col;if(!C||!C.ruins.length)return;
+  for(const r of C.ruins){const x0=r.x0-g.cam,x1=r.x1-g.cam;
+    if(r.pend.length){for(const [a,b] of r.pend){const sa=a-g.cam,w=b-a;if(sa+w<-40||sa>W+40)continue;   // снимок фона → куски осыпаются в пропасть
+        const m=c.getTransform(),sx=sa*m.a+m.e,sy=m.f,sw=w*m.a,sh=GY*m.d;if(sw<2)continue;const cn=document.createElement('canvas');cn.width=Math.max(1,Math.round(sw));cn.height=Math.max(1,Math.round(sh));
+        try{cn.getContext('2d').drawImage(cv,sx,sy,sw,sh,0,0,cn.width,cn.height)}catch(e){continue}
+        const ts=QL>=2?24:34,kx=cn.width/w,ky=cn.height/GY;
+        for(let y=0;y<GY;y+=ts)for(let x=0;x<w;x+=ts){if(Math.random()<(QL>=2?.15:.4))continue;const cw=Math.min(ts,w-x),ch=Math.min(ts,GY-y);
+          C.deb.push({k:'tile',img:cn,sx:x*kx,sy:y*ky,sw:cw*kx,sh:ch*ky,w:cw,h:ch,x:a+x+cw/2,y:y+ch/2,vx:(Math.random()-.5)*50,vy:Math.random()*30,r:0,vr:(Math.random()-.5)*2.4,l:2.6,dl:(GY-y)/GY*.45+Math.random()*.12})}}
+      r.pend=[]}
+    if(x1<-40||x0>W+40)continue;
+    const op=Math.min(1,(g.t-r.t)/.35);c.save();c.globalAlpha=op;
+    c.beginPath();c.moveTo(x0,GY+2);for(let y=GY;y>=-20;y-=22)c.lineTo(x0+6+RN(y*.31+r.x0)*14,y);for(let y=-20;y<=GY;y+=22)c.lineTo(x1-6-RN(y*.27+r.x1)*14,y);c.lineTo(x1,GY+2);c.closePath();
+    const vg=c.createLinearGradient(0,0,0,GY);vg.addColorStop(0,'#08080c');vg.addColorStop(.7,'#050507');vg.addColorStop(1,'#020203');c.fillStyle=vg;c.fill();
+    c.strokeStyle='rgba(120,120,135,.55)';c.lineWidth=2;c.stroke();   // рваный светлый край облома
+    c.clip();c.fillStyle='rgba(150,150,165,.18)';for(let i=0;i<10;i++){const u=(t*.12+RN(i*3.3+r.x0))%1;c.fillRect(x0+RN(i*7.7)*(x1-x0),u*GY,2,2)}   // медленно оседающая пыль
+    c.strokeStyle='rgba(110,80,60,.8)';c.lineWidth=1.6;for(let k=0;k<3;k++){const yy=40+k*120+RN(k+r.x0)*40;   // торчащая арматура и провода с краёв
+      c.beginPath();c.moveTo(x0+10,yy);c.lineTo(x0+26+RN(k*2)*14,yy+8+RN(k*3)*10);c.stroke();c.beginPath();c.moveTo(x1-10,yy+30);c.lineTo(x1-24-RN(k*5)*16,yy+42);c.stroke()}
+    c.restore()}
 }
-// обломки, край разрыва, трещины впереди
-function drawColFront(c,g,t){
-  const C=g.col;if(!C||C.x<-1e8)return;const fs=C.x-g.cam,cam=g.cam;
-  for(const d of C.deb){const x=d.x-cam;if(x<-80||x>W+80)continue;const fade=Math.min(1,d.l/.6),deep=Math.max(0,Math.min(1,(d.y-GY)/120));
+// пропасти на месте рухнувших плиток и трещины на плитках, которые вот-вот рухнут
+function drawBreakHoles(c,g,t){
+  const C=g.col;if(!C)return;const cam=g.cam;
+  for(const p of C.tiles){if(p.st===3)continue;const x0=p.x0-cam;if(x0>W+20||x0+BTW<-20)continue;
+    if(p.st===0&&p.hp<.5||p.st===1){const k=p.st===1?1:(.5-p.hp)/.5,jit=p.st===1?(Math.random()-.5)*2:0;c.save();c.translate(jit,0);   // трещины по плитке
+      c.strokeStyle='rgba(15,12,14,'+(.4+.5*k).toFixed(3)+')';c.lineWidth=1.4+k;c.beginPath();
+      const n=2+Math.round(k*3);for(let i=0;i<n;i++){let x=x0+RN(i*3.1+p.cr*9)*BTW,y=GY+1;c.moveTo(x,y);for(let s=0;s<3;s++){x+=(RN(i*5+s+p.cr)-.5)*22;y+=3+RN(i+s*2)*4;c.lineTo(x,y)}}
+      c.moveTo(x0+1,GY);c.lineTo(x0+1,GY+12);c.moveTo(x0+BTW-1,GY);c.lineTo(x0+BTW-1,GY+12);c.stroke();c.restore()}}
+  // пропасти: соседние рухнувшие плитки — одна пропасть
+  const hs=C.holes.slice().sort((a,b)=>a.x0-b.x0),runs=[];for(const h of hs){const L=runs[runs.length-1];if(L&&h.x0<=L.x1)L.x1=Math.max(L.x1,h.x1);else runs.push({x0:h.x0,x1:h.x1})}
+  for(const r of runs){const x0=r.x0-cam,x1=r.x1-cam;if(x1<-20||x0>W+20)continue;
+    c.save();const pg=c.createLinearGradient(0,GY,0,H);pg.addColorStop(0,'#141418');pg.addColorStop(.35,'#07070a');pg.addColorStop(1,'#000');c.fillStyle=pg;c.fillRect(x0,GY-1,x1-x0,H-GY+2);
+    for(const [ex,dir] of [[x0,1],[x1,-1]]){   // срез пола: бетон, слои, рваная кромка, арматура
+      c.fillStyle='#3a3b42';c.fillRect(dir>0?ex:ex-7,GY-1,7,26);c.fillStyle='#24252b';c.fillRect(dir>0?ex:ex-7,GY+25,7,H-GY);
+      c.fillStyle='#4a4b53';c.beginPath();c.moveTo(ex,GY-1);for(let k=0;k<4;k++)c.lineTo(ex+dir*(4+RN(k*2.3+ex)*7),GY+3+k*6);c.lineTo(ex,GY+26);c.closePath();c.fill();
+      c.strokeStyle='rgba(120,85,65,.9)';c.lineWidth=1.4;for(let k=0;k<2;k++){c.beginPath();c.moveTo(ex,GY+8+k*9);c.lineTo(ex+dir*(10+RN(k+ex)*8),GY+12+k*9+RN(k*3+ex)*6);c.stroke()}}
+    c.fillStyle='rgba(150,150,160,.22)';for(let i=0;i<6;i++){const u=(t*.5+RN(i*4.1+r.x0))%1;c.fillRect(x0+6+RN(i*2.9+r.x0)*(x1-x0-12),GY+10+u*(H-GY-10),1.6,2.4)}   // пыль осыпается в глубину
+    c.restore()}
+}
+// обломки разрушения: плиты пола, камни и куски фона летят в пропасть
+function drawBreakDebris(c,g,t){
+  const C=g.col;if(!C||!C.deb.length)return;const cam=g.cam;
+  for(const d of C.deb){const x=d.x-cam;if(x<-80||x>W+80)continue;const fade=Math.min(1,d.l/.4);
     if(d.k==='tile'){c.save();c.translate(x,d.y);c.rotate(d.r);c.globalAlpha=fade;c.drawImage(d.img,d.sx,d.sy,d.sw,d.sh,-d.w/2,-d.h/2,d.w,d.h);
-      c.globalAlpha=fade*(.08+.7*deep+(d.st?.1:0));c.fillStyle='#ff1e3c';c.fillRect(-d.w/2,-d.h/2,d.w,d.h);c.globalAlpha=1;c.strokeStyle='rgba(255,60,90,.6)';c.lineWidth=1;c.strokeRect(-d.w/2,-d.h/2,d.w,d.h);c.restore()}
-    else if(d.k==='slab'){c.save();c.translate(x,d.y);c.rotate(d.r);c.globalAlpha=fade;c.fillStyle='#2a2a30';c.fillRect(-d.w/2,-d.h/2,d.w,d.h);c.fillStyle='#4a4a52';c.fillRect(-d.w/2,-d.h/2,d.w,3);
-      c.fillStyle='rgba(255,30,60,'+(.2+.6*deep)+')';c.fillRect(-d.w/2,-d.h/2,d.w,d.h);c.restore()}
-    else{c.globalAlpha=fade;c.fillStyle=d.col;c.fillRect(x-d.s/2,d.y-d.s/2,d.s,d.s);c.globalAlpha=1}}
-  if(fs<-60||fs>W+80)return;
-  // светящийся край разрыва
-  c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,40,70,.75)';c.lineWidth=3;c.beginPath();for(let y=-20;y<=H+20;y+=12){const x=fs+colJag(C,y,t);y<0?c.moveTo(x,y):c.lineTo(x,y)}c.stroke();
-  c.strokeStyle='rgba(255,200,210,.5)';c.lineWidth=1;c.stroke();c.restore();
-  // щупальца коррупции хватают край
-  c.strokeStyle='rgba(30,0,10,.9)';c.lineWidth=6;c.lineCap='round';for(let i=0;i<4;i++){const y0=GY+30,a=t*2+i*1.7,h=60+40*Math.sin(t*1.5+i);c.beginPath();c.moveTo(fs-10-i*14,y0);c.quadraticCurveTo(fs+Math.sin(a)*24,y0-h*.6,fs+8+Math.sin(a*1.3)*16,y0-h);c.stroke()}
-  c.strokeStyle='rgba(255,40,70,.6)';c.lineWidth=1.5;for(let i=0;i<4;i++){const y0=GY+30,a=t*2+i*1.7,h=60+40*Math.sin(t*1.5+i);c.beginPath();c.moveTo(fs-10-i*14,y0);c.quadraticCurveTo(fs+Math.sin(a)*24,y0-h*.6,fs+8+Math.sin(a*1.3)*16,y0-h);c.stroke()}
-  // трещины в полу впереди фронта
-  c.strokeStyle='rgba(255,50,80,'+(.5+.3*Math.sin(t*8))+')';c.lineWidth=1.6;c.beginPath();
-  for(let k=0;k<3;k++){let x=fs+colJag(C,GY,t),y=GY+2+k*3;c.moveTo(x,y);for(let s=0;s<5;s++){x+=12+RN(k*9+s+Math.floor(C.x/50))*18;y=GY+1+RN(k+s*3)*10;c.lineTo(x,y)}}c.stroke();
+      c.globalAlpha=fade*.25;c.fillStyle='#000';c.fillRect(-d.w/2,-d.h/2,d.w,d.h);c.restore()}
+    else if(d.k==='slab'){c.save();c.translate(x,d.y);c.rotate(d.r);c.globalAlpha=fade;c.fillStyle='#3a3b42';c.fillRect(-d.w/2,-d.h/2,d.w,d.h);c.fillStyle='#55565e';c.fillRect(-d.w/2,-d.h/2,d.w,4);
+      c.fillStyle='#26272c';c.fillRect(-d.w/2,d.h/2-5,d.w,5);c.strokeStyle='rgba(120,85,65,.9)';c.lineWidth=1.2;c.beginPath();c.moveTo(d.w/2,-2);c.lineTo(d.w/2+7,2);c.stroke();c.restore()}
+    else{c.save();c.translate(x,d.y);c.rotate(d.r);c.globalAlpha=fade;c.fillStyle='#4a4b52';c.fillRect(-d.s/2,-d.s/2,d.s,d.s);c.restore()}}
 }
-// надпись «разрушение ускорилось» внизу посередине, мигает красным и жёлтым
+// надпись «ОБВАЛ!» внизу посередине (когда над пропастью рушится карта)
 function drawColMsg(c,g,t){
   const C=g.col;if(!C||C.msgT<=0)return;const k=Math.min(1,C.msgT/.3),pop=1+.12*Math.max(0,(C.msgT-2.5)/.3);
   c.save();c.setTransform(RS,0,0,RS,0,0);c.translate(W/2,H-46);c.scale(pop,pop);c.globalAlpha=k;
-  c.font='900 28px Impact,"Arial Black",sans-serif';c.textAlign='center';c.textBaseline='middle';const txt='РАЗРУШЕНИЕ УСКОРИЛОСЬ!'+(C.n>1?' ×'+C.n:'');
-  c.lineJoin='round';c.lineWidth=7;c.strokeStyle='#000';c.strokeText(txt,0,0);c.fillStyle=Math.floor(t*7)%2?'#ff2a3a':'#ffd23a';c.fillText(txt,0,0);
+  c.font='900 28px Impact,"Arial Black",sans-serif';c.textAlign='center';c.textBaseline='middle';const txt=C.msg||'ОБВАЛ!';
+  c.lineJoin='round';c.lineWidth=7;c.strokeStyle='#000';c.strokeText(txt,0,0);c.fillStyle=Math.floor(t*7)%2?'#ffb36b':'#ffe9c0';c.fillText(txt,0,0);
   c.restore();
 }
 function fateRevive(g){   // Corrupted Heart: одна вторая жизнь за забег
   if(!(g.fm&32)||g.revived||g.slain)return false;
-  g.revived=true;g.hp=g.ch.hp*.4;g.inv=1.6;g.grace=1.6;g.wallX=Math.min(g.wallX,g.px-430);if(g.col)g.col.x=Math.min(g.col.x,g.px-300);g.shake=.6;g.flash=.4;g.stumble=0;sfx('revive');
+  g.revived=true;g.hp=g.ch.hp*.4;g.inv=1.6;g.grace=1.6;g.wallX=Math.min(g.wallX,g.px-430);g.shake=.6;g.flash=.4;g.stumble=0;sfx('revive');
   toast(g,'ЗАРАЖЁННОЕ СЕРДЦЕ: ВТОРОЙ ШАНС','#ff2a2a');ring(g,g.px,g.py-30,'#ff2a2a',220,.7);ring(g,g.px,g.py-30,'#fff',120,.5);digits(g,g.px,g.py-30,20,['#ff2a2a','#ffd0d8'],460,.9);
   return true}
 function damage(g,d,x,y){
@@ -4620,6 +4646,7 @@ const ptop=p=>p.top+p.oy;
 /* высота земли в точке x (null — пустота: разрыв «долины» или за обрывом) */
 function groundH(g,x){
   if(!g.groundOn||!onSeg(g,x))return null;
+  if(g.col&&inHole(g,x))return null;   // рухнувшая плитка пола — пропасть
   for(const f of g.terr){
     if(x<f.x0||x>=f.x1)continue;
     if(x>=f.xe)return null;
@@ -4659,8 +4686,9 @@ function respawn(g){g.dashFx=null;
   if(!g.isImp)g.hp-=25;
   if(g.hp<=0&&!fateRevive(g)){g.hp=0;g.dead=true;g.fell=true;g.vy=0;startDeath(g,'fell');return}
   const c=g.check;
+  if(!c.p&&g.col&&inHole(g,c.x)){let x=c.x;for(let k=0;k<20&&inHole(g,x);k++)x+=BTW;c.x=x+20}   // чекпоинт над пропастью — ставим за её край
   g.px=c.x;g.py=c.top;g.vy=0;g.ground=true;g.onP=c.p||null;g.grace=1.4;g.stumble=0;g.slide=0;g.dash=0;g.trail=[];
-  g.wallX=Math.min(g.wallX,g.px-260);if(g.col)g.col.x=Math.min(g.col.x,g.px-200);g.cam=g.px-CAMX;g.hurt=g.isImp?0:.4;g.shake=.3;
+  g.wallX=Math.min(g.wallX,g.px-260);g.cam=g.px-CAMX;g.hurt=g.isImp?0:.4;g.shake=.3;
   toast(g,g.isImp?'Респавн на чекпоинте':'Респавн на чекпоинте  −25 ХП','#ffb300');g.spd=1;g.spdHold=0;g.sliding=false;g.comboT=0;
   ring(g,g.px,g.py-30,'#ffb300',120,.5);burst(g,g.px,g.py-30,24,'#ffd27a',420,4,.7,200);
 }
@@ -5078,14 +5106,14 @@ function update(dt){
       else if(g.ghosts.some(o=>o.fin)){g.fin=true;g.impResult='lose'}
     }
     // --- смерть / победа ---
-    const colC=g.col&&g.px<g.col.x-4&&!(g.sp&&g.sp.phase==='carry');   // пол провалился в коррупцию прямо под тобой
+    const colC=false;   // пол рушится отдельно от коррупции: упал в пропасть — как в обычный обрыв
     if((g.hp<=0||(gap<30&&!g.isImp)||colC)&&!fateRevive(g)){g.hp=Math.max(0,g.hp);g.dead=true;g.vy=colC?120:-300;if(gap<30||colC)sfx('consume');startDeath(g,g.slain?'slain':(gap<30||colC)?'corrupt':(g.lastHit&&g.t-g.lastHit.t<.4)||!g.ground?'crash':'hp')}
     if(g.py>H+110&&!g.dead)respawn(g);
     if(g.beacons&&!g.dead&&!g.fin){const b=g.beacons.find(q=>!q.passed&&!q.final);   // промежуточный маяк: прибежал — он активируется (финиш); ДАШ сквозь него — следующий этап
-      if(b&&!b.told&&g.px>b.x-760){b.told=1;toast(g,'Маяк: добежишь — финиш · ДАШ сквозь него — следующий этап','#ffe9a0')}
+      if(b&&!b.told&&g.px>b.x-760){b.told=1;toast(g,'Маяк: добежишь — выход · ДАШ сквозь него — летишь дальше','#ffe9a0')}
       if(b&&g.px>b.x-16&&g.px<b.x+40&&g.py>b.top-220&&g.py<=b.top+20){
         if(g.dash>0||g.superT>0)passBeacon(g,b);
-        else{b.final=true;g.beaconX=b.x;g.beaconTop=b.top;g.total=b.x;g.endX=b.x+400}}}   // маяк активирован — забег закончен на этом этапе
+        else{b.final=true;g.beaconX=b.x;g.beaconTop=b.top;g.total=b.x;g.endX=b.x+400}}}   // просто подошёл — маяк уводит в выход
     if(!g.dead&&!g.fin&&g.px>=g.beaconX-10){
       g.fin=true;if(g.isImp)g.impResult='lose';
       burst(g,g.beaconX,g.beaconTop-250,60,'#ffe9a0',700,5,1,200);ring(g,g.beaconX,g.beaconTop-250,'#ffe9a0',400,1);
@@ -5348,7 +5376,7 @@ function postReflect(c,g){
   const fg=RFX.createLinearGradient(0,0,0,RFC.height);fg.addColorStop(0,'rgba(0,0,0,1)');fg.addColorStop(.45,'rgba(0,0,0,.35)');fg.addColorStop(1,'rgba(0,0,0,0)');RFX.fillStyle=fg;RFX.fillRect(0,0,RFC.width,RFC.height);
   RFX.globalCompositeOperation='source-over';
   // где пола нет (жёлоб, обрыв) — не отражаем
-  const cuts=g.terr.map(f=>[f.x0-g.cam-6,f.x1-g.cam+6]);(g.segs||[{x1:g.L.len}]).forEach((q,i,a)=>cuts.push([q.x1-g.cam,a[i+1]?a[i+1].x0-g.cam:1e5]));cuts.sort((a,b)=>a[0]-b[0]);
+  const cuts=g.terr.map(f=>[f.x0-g.cam-6,f.x1-g.cam+6]);(g.segs||[{x1:g.L.len}]).forEach((q,i,a)=>cuts.push([q.x1-g.cam,a[i+1]?a[i+1].x0-g.cam:1e5]));if(g.col)for(const h of g.col.holes)cuts.push([h.x0-g.cam,h.x1-g.cam]);cuts.sort((a,b)=>a[0]-b[0]);
   c.save();c.beginPath();let x=0;for(const [a,b] of cuts){if(b<0||a>W)continue;if(a>x)c.rect(x,GY,a-x,H-GY);x=Math.max(x,b)}if(x<W)c.rect(x,GY,W-x,H-GY);c.clip();
   c.globalAlpha=str;c.drawImage(RFC,0,GY+1,W,RH);
   c.restore();
@@ -5708,12 +5736,10 @@ function drawGame(ts){
   drawBG(c,g,t);
   drawAtmos(c,g,t);
   if(g.nan)drawNaNWorld(c,g,t);
-  if(g.col)drawColVoid(c,g,t);
-  const colClip=g.col&&g.col.x>-1e8&&g.col.x-g.cam>-80;
-  if(colClip){const fs=g.col.x-g.cam;c.save();c.beginPath();c.moveTo(W+80,-80);for(let y=-80;y<=H+80;y+=12)c.lineTo(fs+colJag(g.col,y,t),y);c.lineTo(W+80,H+80);c.closePath();c.clip()}
+  if(g.col)drawBreakBG(c,g,t);   // разрушение: пустота там, где обвалилась карта
   if(!g.obby)drawTerrain(c,g,t);
   if(g.obby)drawPlat(c,g.base,g,t);else drawVoids(c,g,t);
-  if(colClip)c.restore();
+  if(g.col){drawBreakHoles(c,g,t);drawBreakDebris(c,g,t)}   // пропасти на месте рухнувших плиток, обломки
   for(const p of g.plats)drawPlat(c,p,g,t);
   drawBeacons(c,g,t);
   for(const o of g.obs){   // мягкие тени под препятствиями
@@ -5734,7 +5760,6 @@ function drawGame(ts){
       c.restore();continue}
     c.globalAlpha=o.hit?.25:(g.emiT>0?.3:1);drawObstacle(c,L.theme,o,x,t);c.globalAlpha=1;
   }
-  if(g.col)drawColFront(c,g,t);
   drawRings(c,g,t);
   for(const n of g.npcs)drawNPC(c,n,g,t);
   drawFlee(c,g,t);
@@ -5998,7 +6023,7 @@ function drawFateCards(T){
 }
 /* ===== конец забега ===== */
 /* ===== анимации смерти игрока (до того, как экран погаснет) =====
-   corrupt — щупальца коррупции хватают, тело глитчит и рассыпается в 0/1, которые утягивает в коррупцию;
+   corrupt — поглощение: волна коррупции накрывает, красная развёртка перезаписывает тело сзади вперёд (тёмно-красный силуэт со светящимся контуром), коррупция утягивает его к себе, летят 0/1;
    slain — стоп-кадр, удар меча наискосок, тело разлетается на блоки (как R6); hp — подкашиваются ноги, по телу трещины, распадается на блоки;
    fell — из пустоты снизу бьёт фонтан красных цифр. */
 /* (распад на блоки убран: тело падает целым) */
@@ -6036,36 +6061,50 @@ function deathTick(g,dt){
     if(b.land&&!b.gone&&T>b.land+.35&&Math.random()<dt*14){const px=fx.x+b.ox+(fx.type==='hp'?36:-36)*Math.random();   // коррупция съедает тело — вверх летят красные 0/1
       g.particles.push({x:px,y:fx.y+b.oy-8-Math.random()*16,vx:-30-Math.random()*60,vy:-70-Math.random()*90,l:.9,l0:.9,col:Math.random()<.5?'#ff2a2a':'#ff8a9a',s:10+Math.random()*5,gr:-40,txt:Math.random()<.5?'0':'1'})}
   }
-  if(fx.type==='corrupt'&&T>.45&&T<1.5){const u=(T-.45)/1.05,ex=fx.x-40*u*u;   // кромка распада — цифры утягивает в коррупцию
-    for(let i=0;i<3;i++)g.particles.push({x:ex-24+u*48+(Math.random()-.5)*10,y:fx.y-6-Math.random()*90,vx:-260-Math.random()*320,vy:(Math.random()-.5)*80,l:.7,l0:.7,col:Math.random()<.6?'#ff2a2a':'#ffb0b8',s:10+Math.random()*6,gr:0,txt:Math.random()<.5?'0':'1'})}
+  if(fx.type==='corrupt'){const P=corruptPhase(fx,T);   // поглощение: из перезаписанной части тела летят 0/1 и уносятся в коррупцию
+    if(T>.12&&T<.62&&Math.random()<dt*30)g.particles.push({x:fx.x-30+P.sw*60,y:fx.y-P.lift-10-Math.random()*80,vx:-160-Math.random()*220,vy:(Math.random()-.5)*70,l:.6,l0:.6,col:Math.random()<.6?'#ff2a2a':'#ffb0b8',s:10+Math.random()*5,gr:0,txt:Math.random()<.5?'0':'1'});
+    if(P.pu>0&&P.pu<1&&Math.random()<dt*36){const bx=fx.x-260*P.pull;g.particles.push({x:bx+(Math.random()-.5)*40,y:fx.y-P.lift-Math.random()*90,vx:-280-Math.random()*300,vy:(Math.random()-.5)*60,l:.5,l0:.5,col:Math.random()<.5?'#ff2a2a':'#5a0016',s:Math.random()<.5?10:4,gr:0,txt:Math.random()<.5?(Math.random()<.5?'0':'1'):undefined})}}
   if(fx.type==='fell'&&T<.9&&Math.random()<.9){for(let i=0;i<3;i++)g.particles.push({x:fx.x+(Math.random()-.5)*40,y:H+10,vx:(Math.random()-.5)*120,vy:-500-Math.random()*400,l:1,l0:1,col:Math.random()<.6?'#ff2a2a':'#ffd0d8',s:12+Math.random()*7,gr:500,txt:Math.random()<.5?'0':'1'})}
 }
+function corruptPhase(fx,T){   // раскадровка поглощения: волна докатывается (0–0.22) → красная развёртка «перезаписывает» тело сзади вперёд (0.12–0.62) → коррупция утягивает его к себе (0.65–1.4)
+  const su=Math.min(1,T/.22),surge=(T<1.25?1:Math.max(0,1-(T-1.25)/.4))*su*su*(3-2*su);
+  const pu=Math.max(0,Math.min(1,(T-.65)/.75));
+  return {surge,lift:Math.sin(Math.min(1,T/.35)*1.57)*14,sw:Math.min(1,Math.max(0,(T-.12)/.5)),pu,pull:pu*pu,rot:-.2*Math.min(1,T/.3)+Math.sin(T*13)*.04*(1-pu)}}
+const DTH=document.createElement('canvas'),DTX=DTH.getContext('2d'),DTD=document.createElement('canvas'),DTDX=DTD.getContext('2d'),DTR=document.createElement('canvas'),DTRX=DTR.getContext('2d');
 function drawDeath(c,g,t){
   const fx=g.deathFx,T=fx.t,sx=fx.x-g.cam,y=fx.y,S2=.5;
   if(fx.type==='fell'){if(T<.5){c.save();c.globalAlpha=(1-T/.5)*.6;c.fillStyle='#ff1030';for(let i=0;i<6;i++)c.fillRect(0,H-40-RN(i+Math.floor(t*20))*160,W,1+RN(i*3+Math.floor(t*20))*3);c.restore()}return}
   const sn=fx.snap;if(!sn)return;
   const whole=(ox,oy,rot,sy,al)=>{c.save();c.globalAlpha=al;c.translate(sx+ox,y+oy);c.rotate(rot);c.scale(1,sy);c.drawImage(sn,-100*S2,-204*S2,200*S2,220*S2);c.restore()};
-  if(fx.type==='corrupt'){
-    const reach=Math.min(1,T/.3),wx=fx.wx-g.cam,pull=T>.45?Math.min(1,(T-.45)/1.05):0,lift=Math.sin(Math.min(1,T/.45)*1.57)*10,bx=sx-40*pull*pull;
-    // щупальца из коррупции обхватывают тело (сзади, сверху и снизу)
-    c.save();c.lineCap='round';
-    for(let i=0;i<6;i++){const y0=y-150+i*30+Math.sin(t*3+i)*8,x0=wx-70+(i%3)*18,ex=bx+[-8,6,10,-4,8,-10][i],ey=y-lift-[78,62,46,34,20,8][i],mx=bx-40+i*14,my=ey+(i<3?-50:40)+Math.sin(t*5+i*1.7)*12;
-      const q=reach,tx=x0+(ex-x0)*q,tyy=y0+(ey-y0)*q;c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(x0+(mx-x0)*q,y0+(my-y0)*q,tx,tyy);
-      c.strokeStyle='rgba(20,0,6,.9)';c.lineWidth=11-i*.6;c.stroke();c.strokeStyle='rgba(150,0,30,.95)';c.lineWidth=7-i*.5;c.stroke();c.strokeStyle='rgba(255,60,90,.95)';c.lineWidth=2.4;c.stroke();
-      if(!FXLOW)glow(c,tx,tyy,16,'#ff2a3a',.7)}
-    c.restore();
-    // тело глитчит полосами и рассыпается слева направо
-    const ed=T<.5?0:Math.min(1,(T-.5)/1.0),gl=Math.min(1,T/.4);c.save();c.translate(bx,y-lift);
-    for(let r=0;r<220;r+=5){const off=(RN(r*.37+Math.floor(t*24))-.5)*16*gl*(.4+ed),cut=ed*200*(.85+.3*RN(r*.11));
-      if(cut>=200)continue;c.globalAlpha=1-ed*.6;c.drawImage(sn,cut,r,200-cut,5,(-100+cut)*S2+off,(-204+r)*S2,(200-cut)*S2,5*S2)}
-    if(gl>0&&!FXLOW){c.globalCompositeOperation='lighter';c.globalAlpha=.35*gl*(1-ed);c.drawImage(sn,-100*S2+3,-204*S2,200*S2,220*S2)}
-    c.restore();return;
-  }
   const pose=(ox,oy,rot,lift,ko,al,vy)=>{c.save();c.globalAlpha=al;c.translate(sx+ox,y+oy-lift);c.rotate(rot);
     drawChar(c,profile.sel,0,0,1,t,false,ko<.5,1,{hurt:true,ko,vy,ms:msLook(profile.sel),sk:skLook(profile.sel),ft:myFate()});c.restore()};
   const eat=(ox,oy,rot,lift,k)=>{if(k<=0||FXLOW)return;c.save();c.translate(sx+ox,y+oy-lift);c.rotate(rot);   // красные пиксели коррупции ползут по телу
     for(let i=0;i<Math.round(6+k*26);i++){const r=RN(i*2.7+Math.floor(t*8));c.globalAlpha=Math.min(1,k*1.4)*(.5+.5*r);c.fillStyle=r>.6?'#ff2a3a':r>.3?'#5a0016':'#14001c';c.fillRect(-14+RN(i*1.3)*28,-92+RN(i*3.1)*94,3+r*6,3+r*5)}
     c.restore()};
+  if(fx.type==='corrupt'){   // ПОГЛОЩЕНИЕ: волна накрывает → красная развёртка перезаписывает тело (сзади вперёд оно становится тёмно-красным силуэтом со светящимся контуром) → коррупция утягивает силуэт к себе
+    const P=corruptPhase(fx,T),wx=fx.wx-g.cam,fr=Math.floor(t*30);
+    const fx2=wx+(sx+26-wx)*P.surge;if(fx2>wx+2){c.save();c.fillStyle='rgba(20,0,28,'+(.88*P.surge).toFixed(3)+')';c.fillRect(Math.max(-40,wx-2),-40,fx2-wx+2,H+80);   // волна докатывается (глитч-полосы, как у самой коррупции)
+      const cols=['#ff3b6b','#7a1fff','#00e5ff','#ff9800'];for(let i=0;i<26;i++){const yy=RN(i*3.7+fr)*H,w=10+RN(i*5.1+fr)*70;c.globalAlpha=(.25+.5*RN(i+fr*.7))*P.surge;c.fillStyle=cols[i%4];c.fillRect(fx2-w+RN(i*2.2+fr)*16,yy,w,3+RN(i*9.1+fr)*9)}
+      c.globalAlpha=P.surge*.8;const eg=c.createLinearGradient(fx2-10,0,fx2+70,0);eg.addColorStop(0,'rgba(255,59,107,.75)');eg.addColorStop(1,'rgba(255,59,107,0)');c.fillStyle=eg;c.fillRect(fx2-10,0,80,H);c.restore()}
+    if(P.pu<1){
+      const k=QL>=2?2:1,DW=240,DH=240,OX=120,OY=200;if(DTH.width!==DW*k){DTH.width=DTD.width=DTR.width=DW*k;DTH.height=DTD.height=DTR.height=DH*k}
+      DTX.setTransform(1,0,0,1,0,0);DTX.clearRect(0,0,DTH.width,DTH.height);DTX.setTransform(k,0,0,k,0,0);DTX.translate(OX,OY);DTX.rotate(P.rot);
+      drawChar(DTX,profile.sel,0,0,1,t,false,true,1,{hurt:true,ko:.22,vy:-500,ms:msLook(profile.sel),sk:skLook(profile.sel),ft:myFate()});
+      for(const [X,col] of [[DTDX,'#2a0010'],[DTRX,'#ff2a4a']]){X.globalCompositeOperation='copy';X.drawImage(DTH,0,0);X.globalCompositeOperation='source-in';X.fillStyle=col;X.fillRect(0,0,DTH.width,DTH.height);X.globalCompositeOperation='source-over'}
+      const bx=sx-260*P.pull,by=y-P.lift,stx=1+P.pull*.9,al=1-P.pu;   // утягивает: силуэт растягивается к коррупции и гаснет
+      const sweepX=-36+P.sw*72;   // линия развёртки в координатах тела
+      c.save();c.translate(bx,by);c.scale(stx,1);c.globalAlpha=al;
+      if(P.sw<1){c.save();c.beginPath();c.rect(sweepX,-OY-20,DW,DH+40);c.clip();c.drawImage(DTH,0,0,DTH.width,DTH.height,-OX,-OY,DW,DH);c.restore()}   // ещё не тронутая часть тела
+      c.save();c.beginPath();c.rect(-OX-40,-OY-20,sweepX+OX+40,DH+40);c.clip();
+        c.globalCompositeOperation='lighter';for(const [ox,oy] of [[-2,0],[2,0],[0,-2],[0,2]])c.drawImage(DTR,0,0,DTR.width,DTR.height,-OX+ox,-OY+oy,DW,DH);c.globalCompositeOperation='source-over';   // светящийся красный контур
+        const st=8;for(let yy=0;yy<DH;yy+=st){const off=(RN(yy*.37+fr)-.5)*(4+P.pu*26)+(RN(yy*1.3+fr*.5)>.85?-12-P.pu*30:0);c.drawImage(DTD,0,yy*k,DW*k,st*k,-OX+off,-OY+yy,DW,st)}   // тёмный силуэт, нарезанный глитч-полосками
+        if(!FXLOW){c.globalCompositeOperation='lighter';c.globalAlpha=al*.35;c.drawImage(DTR,0,0,DTR.width,DTR.height,-OX-5,-OY,DW,DH);c.globalAlpha=al;c.globalCompositeOperation='source-over'}
+      c.restore();
+      if(P.sw>0&&P.sw<1){c.globalCompositeOperation='lighter';const lg=c.createLinearGradient(sweepX-14,0,sweepX+6,0);lg.addColorStop(0,'rgba(255,40,70,0)');lg.addColorStop(.75,'rgba(255,60,90,.85)');lg.addColorStop(1,'rgba(255,230,235,1)');c.fillStyle=lg;c.fillRect(sweepX-14,-110,20,124);   // сама развёртка
+        if(!FXLOW)glow(c,sweepX,-50,44,'#ff2a3a',.6)}
+      c.restore()}
+    if(T<.14){c.save();c.globalAlpha=(1-T/.14)*.5;c.fillStyle='#ff1030';c.fillRect(0,0,W,H);c.restore()}   // красная вспышка при поглощении
+    return}
   const b=fx.b||{ox:0,oy:0,rot:0,land:0,vy:0};
   if(fx.type==='slain'){   // стоп-кадр, удар меча наискосок, тело отбрасывает назад — падает на спину
     if(T<.12){pose(0,0,0,0,0,1,0);c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.55;c.fillStyle='#fff';c.fillRect(sx-28,y-96,56,96);c.restore()}
@@ -6090,15 +6129,13 @@ function drawDeath(c,g,t){
     c.beginPath();c.moveTo(-2,-80);c.lineTo(3,-60);c.lineTo(-4,-46);c.lineTo(5,-32);c.moveTo(3,-60);c.lineTo(10,-52);c.stroke();c.restore()}
   eat(b.ox,oy,rot,lift,eatK*al);
 }
-function passBeacon(g,b){   // проход сквозь маяк: прошлый этап полностью поглощается коррупцией, начинается следующий
+function passBeacon(g,b){   // ДАШ сквозь маяк: игрок пролетает его насквозь. Маяк не активируется и не открывает новый этап — все зоны карты есть всегда
   b.passed=true;b.pt=g.t;g.stage++;const nb=g.beacons[g.stage],sg=g.segs[g.stage];
-  g.st0=b.x;g.stB=nb.x;g.endX=sg.x1;g.wallMax=nb.x-160;g.wallX=Math.max(g.wallX,b.x-800);g.wallSlowT=Math.max(g.wallSlowT,1.5);g.deadX=b.x;g.endWarn=false;g.endF=0;
-  g.check={x:b.x+30,top:b.top,p:b.plat};
-  g.obs=g.obs.filter(o=>o.x>b.x);g.npcs=g.npcs.filter(n=>n.x>b.x);   // прошлый этап исчез в коррупции
-  g.passFx={t:0,x:b.x,top:b.top};g.flash=Math.max(g.flash,.35);g.shake=Math.max(g.shake,.5);sfx('engulf',0);
-  burst(g,b.x,g.py-40,40,'#fff3c0',620,5,.8,0);ring(g,b.x,g.py-40,'#ffe9a0',260,.7);ring(g,b.x,g.py-40,'#ff2a3a',180,.6);
-  if(g.nan)digits(g,b.x,g.py-40,24,['#ff2a3a','#ffffff','#ff9a9a'],620,.9,200);
-  toast(g,'ЭТАП '+(g.stage+1)+' / '+g.beacons.length+' · прошлый этап поглотила коррупция',g.nan?'#ff3b52':'#ffe9a0');
+  if(nb)g.wallMax=nb.x-160;if(sg)g.endX=sg.x1;   // коррупция не съедает следующий маяк; конец текущего участка земли — для чекпоинтов
+  g.check={x:b.x+30,top:b.top,p:b.plat};   // упал дальше — респавн у этого маяка
+  g.flash=Math.max(g.flash,.18);g.shake=Math.max(g.shake,.25);
+  burst(g,b.x,g.py-40,26,'#fff3c0',520,4,.6,0,300);ring(g,b.x,g.py-40,'#ffe9a0',150,.45);   // вспышка света, когда пролетаешь сквозь луч
+  if(g.nan)digits(g,b.x,g.py-40,18,['#ff2a3a','#ffffff','#ff9a9a'],520,.8,250);
 }
 /* ===== НОВАЯ АНИМАЦИЯ ДАША =====
    толчок (присел, нога толкает, кулак вперёд) → полёт вытянувшись «кулаком вперёд», тело растянуто скоростью → торможение (ноги вперёд).
