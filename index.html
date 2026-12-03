@@ -132,8 +132,9 @@ body.lowfx0 *,body.lowfx0 *::before,body.lowfx0 *::after{animation-iteration-cou
 #abil button b{font-size:26px;line-height:1;color:#fff;filter:drop-shadow(0 0 7px var(--ac));position:relative}
 #abil button b .ic path{fill:currentColor}
 #abil button span{font-size:9px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#e9eef8;text-shadow:0 1px 3px #000;position:relative;max-width:80%;text-align:center;line-height:1.1}
-#bSlide{left:16px;bottom:32px;width:84px;height:84px}
-#bDash{left:114px;bottom:32px;width:84px;height:84px}   /* центр на уровне центра ПРЫЖКА (18+112/2) */
+#bSlide{left:16px;bottom:18px;width:112px;height:112px}
+#bDash{left:142px;bottom:18px;width:112px;height:112px}   /* слайд и даш — такого же размера, как ПРЫЖОК, и на одной линии с ним */
+#bSlide,#bDash{border-width:5px!important}#bSlide b,#bDash b{font-size:36px}#bSlide span,#bDash span{font-size:11px}
 #bAbil{right:140px;bottom:30px;width:84px;height:84px}
 #bAbil2{right:140px;bottom:126px;width:72px;height:72px}
 #bJump{right:16px;bottom:18px;width:112px;height:112px;border-width:5px!important}
@@ -142,28 +143,33 @@ body.lowfx0 *,body.lowfx0 *::before,body.lowfx0 *::after{animation-iteration-cou
 /* горизонтальный телефон: кнопки компактнее и полупрозрачные; слайд и даш в ряд слева на уровне прыжка — не закрывают персонажа */
 @media (orientation:landscape) and (max-height:520px){
  #abil button{background:radial-gradient(circle at 50% 28%,rgba(120,24,44,.62),rgba(40,6,16,.55) 72%) padding-box,conic-gradient(var(--ac) calc(var(--p,1)*360deg),rgba(255,59,82,.18) 0) border-box}
- #bSlide{left:12px;bottom:24px;width:70px;height:70px}
- #bDash{left:90px;bottom:27px;width:64px;height:64px}
+ #bSlide{left:12px;bottom:12px;width:94px;height:94px}
+ #bDash{left:114px;bottom:12px;width:94px;height:94px}
  #bAbil{right:114px;bottom:12px;width:68px;height:68px}
  #bAbil2{right:114px;bottom:90px;width:58px;height:58px}
  #bJump{right:12px;bottom:12px;width:94px;height:94px}
- #abil button b{font-size:22px}#bJump b{font-size:30px!important}#abil button span{font-size:8px}}
+ #abil button b{font-size:22px}#bJump b,#bSlide b,#bDash b{font-size:30px!important}#abil button span{font-size:8px}}
 /* вертикальный телефон: игра сверху, кнопки в отдельной зоне снизу и ничего не закрывают */
 body.port #game #cv{left:0;right:0;bottom:auto;width:100%}
 body.port #game{background:radial-gradient(ellipse at 50% 100%,rgba(90,8,24,.45),#000 60%)}
-body.port #bSlide{left:14px;bottom:40px;width:88px;height:88px}
-body.port #bDash{left:112px;bottom:44px;width:80px;height:80px}
-body.port #bJump{right:14px;bottom:24px;width:120px;height:120px}
+body.port{--bs:min(120px,calc((100vw - 44px) / 3))}
+body.port #bSlide{left:10px;bottom:24px;width:var(--bs);height:var(--bs)}
+body.port #bDash{left:calc(22px + var(--bs));bottom:24px;width:var(--bs);height:var(--bs)}
+body.port #bJump{right:10px;bottom:24px;width:var(--bs);height:var(--bs)}
 body.port #bAbil{right:146px;bottom:146px;width:76px;height:76px}
 body.port #bAbil2{right:50px;bottom:160px;width:66px;height:66px}
 body.port #hint{display:none}
 /* планшет (сенсорный экран, меньшая сторона от 600px): кнопки слайда и даша крупнее */
-body.tab #bSlide{left:24px;bottom:8px;width:132px;height:132px}
-body.tab #bDash{left:172px;bottom:8px;width:132px;height:132px}
-body.port.tab #bSlide{left:24px;bottom:14px;width:140px;height:140px}
-body.port.tab #bDash{left:180px;bottom:17px;width:134px;height:134px}
-body.tab #bSlide b,body.tab #bDash b{font-size:42px}
-body.tab #bSlide span,body.tab #bDash span{font-size:12px}
+body.tab #bSlide{left:24px;bottom:24px;width:132px;height:132px}
+body.tab #bDash{left:170px;bottom:24px;width:132px;height:132px}
+body.tab #bJump{right:24px;bottom:24px;width:132px;height:132px}
+body.tab #bAbil{right:172px;bottom:48px}body.tab #bAbil2{right:172px;bottom:146px}
+body.port.tab #bSlide{left:24px;bottom:34px;width:140px;height:140px}
+body.port.tab #bDash{left:180px;bottom:34px;width:140px;height:140px}
+body.port.tab #bJump{right:24px;bottom:34px;width:140px;height:140px}
+body.port.tab #bAbil{right:186px;bottom:120px}body.port.tab #bAbil2{right:60px;bottom:200px}
+body.tab #bSlide b,body.tab #bDash b,body.tab #bJump b{font-size:42px!important}
+body.tab #bSlide span,body.tab #bDash span,body.tab #bJump span{font-size:12px!important}
 #hint{position:absolute;left:0;right:0;bottom:62px;text-align:center;font-size:11px;line-height:1.45;color:rgba(255,255,255,.62);pointer-events:none;background:rgba(6,8,14,.42);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:4px 10px;box-sizing:border-box}
 @media (hover:none){#hint{display:none}}
 body.ingame,body.inover{overflow:hidden}
@@ -5324,6 +5330,7 @@ function gameLayout(){   // экран телефона: в горизонтал
     W=Math.max(620,Math.min(780,Math.round(H*vw/avail)));const ch=vw*H/W;cw=vw;PL={top,bh:ch,s};cv.style.top=top+'px';cv.style.height=Math.round(ch)+'px'}
   else{W=Math.max(960,Math.min(1280,Math.round(H*vw/vh)));cv.style.top='';cv.style.height='';cw=W*Math.min(vw/W,vh/H)}
   CAMX=W<=960?Math.round(260*W/960):Math.round(260+(W-960)*.4);
+  if(!PORT&&vh<=520&&matchMedia('(hover:none) and (pointer:coarse)').matches){const sc=Math.min(vw/W,vh/H);CAMX=Math.max(CAMX,Math.round((12+94+8+94+34)/sc))}   // кнопки слайда и даша (как прыжок) не закрывают персонажа
   HS=Math.max(1,Math.min(1.8,11.5/(13*cw/W)));   // текст HUD не мельче ~11 px на экране
   HRM=PORT?0:Math.max(0,60/(cw/W*HS)-14);   // полоски способностей не залезают под кнопку звука
   {const hn=$('#hint');if(hn){if(PORT)hn.style.cssText='';else{   // подсказка по клавишам — наверху под полосой пути, между левой колонкой и полоской способности
