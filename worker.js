@@ -117,6 +117,7 @@ export class Room extends DurableObject {
       if (b.mode !== undefined) this.meta.mode = clampInt(b.mode, 0, 5); // 0 обычный · 1 вирусы · 2 импостер · 3 связка · 4 форсаж · 5 хаос
       if (b.imp !== undefined) this.meta.imp = cleanId(b.imp) || "";
       if (b.esc !== undefined) this.meta.esc = clampInt(b.esc, 0, 7); // уровень побега овнера для всех: 1 этапы · 2 NaN_Run · 4 Corruption Rampage
+      if (b.fc !== undefined) this.meta.fc = clampInt(b.fc, 0, 255); // карточки судьбы овнера: его проклятия мира действуют на всех в забеге
       if (b.roll && typeof b.roll === "object") { // рулетка режима: хост крутит, все в комнате видят ту же анимацию и результат
         const pool = Array.isArray(b.roll.pool) ? [...new Set(b.roll.pool.slice(0, 6).map((x) => clampInt(x, 0, 5)))] : [];
         const pick = clampInt(b.roll.pick, 0, 5);

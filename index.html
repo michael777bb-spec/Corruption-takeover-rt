@@ -2725,6 +2725,33 @@ function drawHangBroken(c,g,o,t){
     c.save();c.globalAlpha=a;c.translate(cx+p.vx*k,cy+p.vy*k+900*k*k);c.rotate(p.vr*k);c.translate(-cx,-cy);
     c.beginPath();c.rect(sx-.5,p.y-.5,p.w+1,p.h+1);c.clip();hangObstacle(c,th,o,ox,t,true);c.restore()}
 }
+/* препятствия подсвечены: тёплый ореол точно по силуэту, светлая кромка сверху и световое пятно на полу — их видно на любой карте (и в красной коррупции).
+   Ореол и кромка рисуются один раз в маленькие холсты (по силуэту препятствия), дальше — просто картинки. */
+function obsLit(o,th){
+  if(o._lit!==undefined)return o._lit;o._lit=null;if(o.type===8||o.type===9)return null;
+  try{
+    const pad=26,w=Math.ceil(o.w+pad*2),top=o.type===3?0:GY-300,h=Math.ceil(GY+14-top);
+    const a=document.createElement('canvas');a.width=w;a.height=h;const q=a.getContext('2d');q.translate(0,-top);drawObstacle(q,th,o,pad,0);
+    const d=q.getImageData(0,0,w,h).data;let y0=h,y1=-1,x0=w,x1=-1;
+    for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2)if(d[(y*w+x)*4+3]>40){if(y<y0)y0=y;if(y>y1)y1=y;if(x<x0)x0=x;if(x>x1)x1=x}
+    if(y1<0)return null;
+    y0=Math.max(0,y0-pad);y1=Math.min(h,y1+pad);x0=Math.max(0,x0-pad);x1=Math.min(w,x1+pad);const cw=x1-x0,chh=y1-y0;
+    const mk=()=>{const k=document.createElement('canvas');k.width=cw;k.height=chh;return k};
+    const sl=mk(),sq=sl.getContext('2d'),id=q.getImageData(x0,y0,cw,chh),D=id.data;for(let i=0;i<D.length;i+=4){const on=D[i+3]>20;D[i]=D[i+1]=D[i+2]=255;D[i+3]=on?255:0}sq.putImageData(id,0,0);   // силуэт (непрозрачный, даже если препятствие полупрозрачное)
+    const hc=mk(),hq=hc.getContext('2d');hq.shadowColor='rgba(255,222,140,1)';hq.shadowOffsetX=cw+60;hq.shadowBlur=16;hq.drawImage(sl,-(cw+60),0);hq.shadowBlur=6;hq.drawImage(sl,-(cw+60),0);   // ореол: только размытая тень силуэта
+    const rc=mk(),rq=rc.getContext('2d');rq.drawImage(sl,0,0);rq.globalCompositeOperation='destination-out';rq.drawImage(sl,0,3);rq.globalCompositeOperation='source-in';rq.fillStyle='#fff3d2';rq.fillRect(0,0,cw,chh);   // кромка: верхние края силуэта
+    const oc=mk(),oq=oc.getContext('2d');oq.shadowColor='rgba(0,0,0,1)';oq.shadowOffsetX=cw+60;oq.shadowBlur=5;oq.drawImage(sl,-(cw+60),0);oq.drawImage(sl,-(cw+60),0);   // тёмный контур — препятствие отделяется от светлого фона
+    o._lit={h:hc,r:rc,o:oc,dx:x0-pad,dy:top+y0};
+  }catch(e){o._lit=null}
+  return o._lit}
+function obsLightBack(c,o,x,t,th){
+  if(o.type===9&&o.st!=='down')return;
+  const cx=x+o.w/2;c.save();c.globalCompositeOperation='lighter';
+  if(o.type!==3){const r=o.w*.75+34,gr=c.createRadialGradient(cx,GY+1,2,cx,GY+1,r);gr.addColorStop(0,'rgba(255,210,130,.46)');gr.addColorStop(1,'rgba(255,210,130,0)');c.fillStyle=gr;c.translate(cx,GY+1);c.scale(1,.26);c.translate(-cx,-(GY+1));c.fillRect(cx-r,GY+1-r,2*r,2*r)}   // пятно света на полу
+  c.restore();
+  const L=obsLit(o,th);if(L){c.save();c.globalAlpha=.6;c.drawImage(L.o,x+L.dx,L.dy);c.globalCompositeOperation='lighter';c.globalAlpha=.72+.15*Math.sin(t*3+o.x*.013);c.drawImage(L.h,x+L.dx,L.dy);c.restore()}
+  else if(o.type===8||o.type===9){c.save();c.globalCompositeOperation='lighter';glow(c,cx,GY-(o.h||40)/2,o.w*.9+20,'#ffd27a',.35);c.restore()}}
+function obsLightFront(c,o,x){const L=o._lit;if(!L)return;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.85;c.drawImage(L.r,x+L.dx,L.dy);c.restore()}
 function drawObstacle(c,th,o,x,t){
   if(o.type===3){hangObstacle(c,th,o,x,t);return}
   if(o.type>=6){newObstacle(c,th,o,x,t);return}
@@ -4051,8 +4078,8 @@ function startRun(mode){
   if(!(mode>=0&&mode<MODES.length))mode=0;
   const seed=Math.floor(Math.random()*2e9)+1;
   const imp=mode===2?LP[Math.floor(Math.random()*LP.length)].id:'';
-  S.lastSeed=seed;S.mode=mode;S.imp=imp;S.esc=escMask();S.escN=LP.length;   // уровень побега хоста — для всех в комнате
-  if(S.code)api('/api/room/'+S.code+'/set','POST',{id:uid,action:'meta',state:'playing',seed,level:S.diff,mode,imp,esc:S.esc});
+  S.lastSeed=seed;S.mode=mode;S.imp=imp;S.esc=escMask();S.escN=LP.length;S.fcO=myFate();   // уровень побега и проклятия хоста — для всех в комнате
+  if(S.code)api('/api/room/'+S.code+'/set','POST',{id:uid,action:'meta',state:'playing',seed,level:S.diff,mode,imp,esc:S.esc,fc:S.fcO});
   startDescent(seed);
 }
 function renderLobby(){
@@ -4112,7 +4139,7 @@ function applyRoom(r){
     if(S.vote)renderVotes();
     if(r.meta.state==='playing'&&r.meta.seed!==S.lastSeed&&!S.desc){
       if(S.rolling&&!amHost){S.rolling=false;$('#modeBox').style.display='none'}   // забег от хоста уже начался — окно закрываем
-      S.lastSeed=r.meta.seed;S.diff=r.meta.level;S.mode=r.meta.mode|0;S.imp=r.meta.imp||'';S.esc=r.meta.esc!==undefined?r.meta.esc|0:hostEsc(r);S.escN=r.players.filter(p=>!inRun(p)).length;startDescent(r.meta.seed);   // уровень побега — как у овнера
+      S.lastSeed=r.meta.seed;S.diff=r.meta.level;S.mode=r.meta.mode|0;S.imp=r.meta.imp||'';S.esc=r.meta.esc!==undefined?r.meta.esc|0:hostEsc(r);S.escN=r.players.filter(p=>!inRun(p)).length;S.fcO=r.meta.fc!==undefined?r.meta.fc|0:((r.players.find(p=>p.id===r.meta.host)||{}).ft|0);startDescent(r.meta.seed);   // проклятия овнера   // уровень побега — как у овнера
     }
   }else if(S.screen==='game'&&G){
     const now=performance.now();
@@ -4579,13 +4606,15 @@ function startGame(diff,seed,mode,imp){
      particles:[],trail:[],slide:0,slideCd:0,slideQ:false,dash:0,dashCd:0,
      hp:ch.hp,hurt:0,grace:0,inv:0,land:0,near:0,abCd:0,abUsed:false,shieldT:0,toast:null,
      sp:null,pCd:0,ab2Cd:0,surviveT:0,emiT:0,wallSlowT:0,decoy:null,pizzas:[],pz:null,kill:null,coinFx:null,throwT:0,endT:0,startAt:Date.now(),djT:0,rushT:0,domeT:0,wallFrzT:0,phCd:0,parcels:[]};
-  {const fm=isImp?0:myFate();G.fm=fm;
+  {const fm=isImp?0:myFate();G.fm=fm;   // fm — дары карточек (свои), fc — проклятия
+   const om=S.fcO|0,fc=isImp?0:mp?((om&~32)|(fm&32)):fm;G.fc=fc;   // мультиплеер: проклятия мира (луч, силуэты, цепи, панцирь, поток, разрушение, мечи) — как у овнера у всех; −ХП сердца — своё
    if(fm&1)ch.dcd=Math.max(.8,(ch.dcd||3)-1.2);
-   const sev=(fm?fateSev():1)*(rmp?1.25:1);G.sev=sev;   // в Rampage проклятия сильнее
-   if(fm&32){ch.hp=Math.round(ch.hp*(1-Math.min(.45,.25*sev)));G.hp=ch.hp}
+   const sev=(fc?(mp?fateSev(popc(om)||1):fateSev()):1)*(rmp?1.25:1);G.sev=sev;   // в Rampage проклятия сильнее; в мультиплеере сила — по карточкам овнера
+   G.curMsg=mp&&(om&~32&~fm)?'На всех действуют проклятия овнера':null;
+   if(fc&32){ch.hp=Math.round(ch.hp*(1-Math.min(.45,.25*sev)));G.hp=ch.hp}
    if(fm&128)ch.speed*=1.15;   // Runaway Legs
    const r0=mb(seed*7+13);G.fr=r0;G.beamT=(12+r0()*10)/sev;G.silT=(6+r0()*5)/sev;G.frzT=0;G.frzN=(16+r0()*10)/sev;G.gustN=(14+r0()*10)/sev;
-   G.col=(fm&128)&&!L.obby?makeBreak(G,sev):null;G.glT=0;G.glareCd=4;G.twinCd=0;G.sils=[];G.beam=null;G.gust=null;G.revived=false;G.jHeld=false;G.glide=false;G.crampT=0;G.crampN=14+r0()*10}
+   G.col=(fc&128)&&!L.obby?makeBreak(G,sev):null;G.glT=0;G.glareCd=4;G.twinCd=0;G.sils=[];G.beam=null;G.gust=null;G.revived=false;G.jHeld=false;G.glide=false;G.crampT=0;G.crampN=14+r0()*10}
   G.nan=!isImp&&!!(esc&2);G.nanK=G.nan?1.2:1;G.esc=esc;G.escHost=mp&&(esc&4)&&!(escMask()&4);   // NaN_Run: с 4 судьбами — карты в коррупции, игрок и коррупция ×1.2
   G.rings=makeRings(G,seed);G.ringSp=1;G.ringAir=false;G.airDash=0;G.ringHold=0;G.ringTxt=null;
   G.starOK=!!(G.fm&16)&&!isImp&&!L.obby&&lvlOf(profile.xp)>=68;G.star=null;G.starFx=null;   // красная звезда сверхскорости: Data Wings + ранг SSS
@@ -4620,11 +4649,11 @@ function twinTake(g){   // Crimson Carapace: панцирь принимает �
   return true}
 /* карточки судьбы: проклятия и усиления в забеге (без надписей) */
 function fateUpdate(g,dt){
-  const fm=g.fm;if(!fm||g.fin||g.dead)return;
+  const fm=g.fm,fc=g.fc|0;if(!(fm|fc)||g.fin||g.dead)return;
   const R=g.fr,ok=g.px<g.endX-500&&!(g.sp&&g.sp.phase==='carry');
   g.twinCd=Math.max(0,g.twinCd-dt);g.glareCd=Math.max(0,g.glareCd-dt);
   // Possessed Arm — луч коррупции. О нём ничего не пишем: только жёлтая линия, которая толстеет по мере зарядки
-  if(fm&1){
+  if(fc&1){
     const bm=g.beam;
     if(!bm){g.beamT-=dt;if(g.beamT<=0&&ok&&g.t>8){const sx=470+R()*210,sy=58+R()*56;g.beam={ph:'charge',t:0,dur:Math.max(1.3,2.3/Math.sqrt(g.sev)),lk:Math.max(.26,.42/Math.sqrt(g.sev)),sx,sy,ax:sx-260,ay:sy+140}}}
     else{
@@ -4649,7 +4678,7 @@ function fateUpdate(g,dt){
     ring(g,g.px-3,g.py-60,'#ff2a3a',170,.5);ring(g,g.px-3,g.py-60,'#fff',90,.35);digits(g,g.px-3,g.py-60,16,['#ff2a3a','#ffd0d8'],420,.8)}
   g.glareFx=Math.max(0,(g.glareFx||0)-dt);
   // Eye Glare — проклятие: силуэты коррупции в воздухе; коснёшься — экран сильно глючит 10 с
-  if(fm&2){
+  if(fc&2){
     g.silT-=dt;
     if(g.silT<=0&&ok&&g.sils.length<Math.min(4,2+Math.floor((g.sev-1)*2))){g.silT=(7+R()*6)/g.sev;const base=g.onP?ptop(g.onP):(g.obby?g.py:GY);g.sils.push({x:g.px+760+R()*260,y:base-92-R()*70,ph:R()*6,hit:0})}
     for(const q of g.sils){
@@ -4661,9 +4690,9 @@ function fateUpdate(g,dt){
   }
   g.glT=Math.max(0,g.glT-dt);
   // Broken Halo — проклятие: мир замирает (и ты тоже), а коррупция — нет
-  if(fm&4){g.frzN-=dt;if(g.frzN<=0&&ok&&g.px-g.wallX>330){g.frzN=(17+R()*12)/g.sev;g.frzT=.75*Math.min(1.7,Math.sqrt(g.sev));sfx('freeze')}}
+  if(fc&4){g.frzN-=dt;if(g.frzN<=0&&ok&&g.px-g.wallX>330){g.frzN=(17+R()*12)/g.sev;g.frzT=.75*Math.min(1.7,Math.sqrt(g.sev));sfx('freeze')}}
   // Data Wings — проклятие: встречный поток данных сбивает с ног
-  if(fm&16){
+  if(fc&16){
     if(!g.gust){g.gustN-=dt;if(g.gustN<=0&&ok){g.gust={t:0};g.gustN=(16+R()*11)/g.sev}}
     else{const u=g.gust;u.t+=dt;
       if(u.t>.75&&!u.hit){u.hit=1;sfx('gust');if(g.dash<=0&&g.inv<=0){g.stumble=Math.max(g.stumble,.9*Math.min(1.7,g.sev));g.spd=Math.min(g.spd,.55/Math.min(1.5,Math.sqrt(g.sev)));if(!g.ground)g.vy=Math.max(g.vy,380);g.glide=false}}
@@ -4671,10 +4700,10 @@ function fateUpdate(g,dt){
   }
 }
 function fateNTH(g,dt){
-  if(!(g.fm&64)||g.fin||g.dead)return;
+  const gf=g.fm&64,cf=(g.fc|0)&64;if(!(gf||cf)||g.fin||g.dead)return;
   const R=g.fr,ok=g.px<g.endX-450&&!(g.sp&&g.sp.phase==='carry');
   g.nthCd=Math.max(0,(g.nthCd||0)-dt);
-  if(!g.nthFx&&g.nthCd<=0&&g.hp>0&&g.hp<g.ch.hp*.35){g.nthFx={t:0};g.nthCd=22;sfx('glare')}
+  if(gf&&!g.nthFx&&g.nthCd<=0&&g.hp>0&&g.hp<g.ch.hp*.35){g.nthFx={t:0};g.nthCd=22;sfx('glare')}
   const f=g.nthFx;
   if(f){f.t+=dt;
     if(f.t>=.5&&!f.heal){f.heal=1;heal(g,25);g.flash=.4;g.shake=Math.max(g.shake,.4);sfx('revive');f.sx=g.px;f.sy=g.py-38;ring(g,g.px,g.py-38,'#ff1030',200,.6);ring(g,g.px,g.py-38,'#fff',110,.4);digits(g,g.px,g.py-38,18,['#ff1030','#ffd0d8'],460,.8)}
@@ -4683,7 +4712,7 @@ function fateNTH(g,dt){
   // проклятие: мечи летят отовсюду (координаты экрана), перед броском — красная линия-предупреждение
   if(!g.swords)g.swords=[];
   g.swN=(g.swN===undefined?4+R()*2:g.swN)-dt;
-  if(g.swN<=0&&ok&&g.t>5){g.swN=(2.3+R()*1.6)/Math.pow(g.sev,.7);const n=Math.min(5,1+(R()<.55?1:0)+(R()<.2?1:0)+Math.floor((g.sev-1)*2));
+  if(cf&&g.swN<=0&&ok&&g.t>5){g.swN=(2.3+R()*1.6)/Math.pow(g.sev,.7);const n=Math.min(5,1+(R()<.55?1:0)+(R()<.2?1:0)+Math.floor((g.sev-1)*2));
     for(let i=0;i<n;i++){const side=R();let sx,sy;
       if(side<.4){sx=W+40;sy=GY-60-R()*320}else if(side<.8){sx=300+R()*640;sy=-40}else{sx=-40;sy=40+R()*200}
       g.swords.push({ph:'warn',t:-i*.38,sx,sy,x:sx,y:sy,tx:g.px-g.cam,ty:g.py-34})}}
@@ -4718,7 +4747,7 @@ function inHole(g,x){const C=g.col;if(!C||!C.holes.length)return false;for(const
 function fateCollapse(g,dt){
   const C=g.col;if(!C)return;
   // убежал далеко от коррупции — разрушение ускоряется (надпись внизу «РАЗРУШЕНИЕ УСКОРИЛОСЬ!»)
-  if(!g.dead&&!g.fin&&(g.fm&128)){const gap=g.px-g.wallX;C.farT=gap>1500?C.farT+dt:Math.max(0,C.farT-dt*.5);
+  if(!g.dead&&!g.fin&&(g.fc&128)){const gap=g.px-g.wallX;C.farT=gap>1500?C.farT+dt:Math.max(0,C.farT-dt*.5);
     if(C.farT>3){C.farT=0;C.acc=Math.min(3.5,C.acc+.4);C.n++;C.msgT=2.4;C.msg='РАЗРУШЕНИЕ УСКОРИЛОСЬ!'+(C.n>1?' ×'+C.n:'');g.shake=Math.max(g.shake,.2);sfx('beamhit',0)}}
   const fast=g.rmp?2.2:1,crack=g.rmp?.3:.6;   // в Corruption Rampage обвал быстрый
   for(const p of C.tiles){if(p.st>=2)continue;
@@ -5193,7 +5222,7 @@ function startSpectate(id){
   S.esc=m.esc!==undefined?m.esc|0:hostEsc();S.escN=2;S.spec=true;stopLobbyTimers();sfx('ding');
   teleport(()=>{if(!S.spec)return;
     startGame(diff,seed,mode,imp===uid?'~spec':imp);
-    const g=G;g.spec={id,end:0};g.shw=false;g.toast=null;g.hints=[];g.hintCur=null;g.shield=0;g.fm=0;g.starOK=false;g.t=3.6;
+    const g=G;g.spec={id,end:0};g.shw=false;g.toast=null;g.hints=[];g.hintCur=null;g.shield=0;g.fm=0;g.fc=0;g.curMsg=null;g.starOK=false;g.t=3.6;
     g.col=g.rmp&&!g.obby?Object.assign(colBase(),{told:true}):null;
     document.body.classList.add('spec');
     applyRoom(lastRoom||{meta:S.meta,players:S.players});
@@ -5268,7 +5297,7 @@ function wallShared(g,dt){
   if(g.decoy&&g.decoy!==g.wDec){g.wDec=g.decoy;if(!lead){const q=g.wq||(g.wq={d:0,sl:0,fz:0});q.sl=Math.max(q.sl,g.decoy.dur);g.wLoc=g.t}}   // копия отвлекает волну у всех
   let mw=g.mWall||1;if(g.mode===3){mw=1;for(const u of R){let d=1e9;for(const v of R)if(v!==u)d=Math.min(d,Math.abs(u.x-v.x));if(R.length>1&&d>750){mw=1.25;break}}}   // связка: кто-то оторвался — волна злее
   const eF=Math.max(0,Math.min(1,((hi-g.st0)/(g.stB-g.st0)-.55)/.45)),bA=g.beacons.find(b=>b.x>hi+20)||g.beacons[g.beacons.length-1],cap=Math.max(g.wallMax,bA.x-160);
-  const wf=.95*(g.nanK||1)*(g.rmp?1.1:1)*(solo&&g.ringAir?((L.D&&L.D.air)||1.15):1)*(g.decoy?.3:1)*(g._wsl>0?.35:1)*(g._wfz>0?0:1)*(solo&&(g.fm&8)?1+.1*g.sev:1)*mw;
+  const wf=.95*(g.nanK||1)*(g.rmp?1.1:1)*(solo&&g.ringAir?((L.D&&L.D.air)||1.15):1)*(g.decoy?.3:1)*(g._wsl>0?.35:1)*(g._wfz>0?0:1)*(g.fc&8?1+.1*g.sev:1)*mw;   // проклятие панциря — у всех одинаковое (как у овнера)
   const w0=g._wx;g._wx=Math.min(g._wx+(L.sp*1.1+Math.min(g.t*2.8,L.sp*L.chase*1.4)+eF*L.sp*(.12+L.chase*.6))*dt*wf,Math.max(cap,g._wx));
   const lg=g.lunge||(g.lunge={far:0,cd:4,st:null,t:0,from:0,to:0});
   if(lead){const gp=lo-g._wx;lg.cd-=dt;   // рывок — когда далеко оторвались все (по отстающему), к нему
@@ -5390,7 +5419,7 @@ function update(dt){
     g.endF=Math.max(0,Math.min(1,((g.px-g.st0)/(g.stB-g.st0)-.55)/.45));   // приближаемся к концу: коррупция ускоряется и охватывает карту
     if(g.endF>.03&&!g.endWarn){g.endWarn=true;toast(g,'ДАТА-КОРРУПЦИЯ ОХВАТЫВАЕТ КАРТУ!','#ff3b6b');g.shake=.8;sfx('engulf')}
     if(g.shw)wallShared(g,dt);else{   // мультиплеер — общая волна (wallShared), иначе своя
-    const wf=.95*(g.nanK||1)*(g.rmp?1.1:1)*(g.ringAir?((g.L.D&&g.L.D.air)||1.15):1)*(g.decoy?.3:1)*(g.wallSlowT>0?.35:1)*(g.wallFrzT>0?0:1)*(g.fm&8?1+.1*g.sev:1)*(g.mWall||1);   // копия отвлекает, ЭМИ замедляет; панцирь — коррупция быстрее (сильнее с каждой карточкой)
+    const wf=.95*(g.nanK||1)*(g.rmp?1.1:1)*(g.ringAir?((g.L.D&&g.L.D.air)||1.15):1)*(g.decoy?.3:1)*(g.wallSlowT>0?.35:1)*(g.wallFrzT>0?0:1)*(g.fc&8?1+.1*g.sev:1)*(g.mWall||1);   // копия отвлекает, ЭМИ замедляет; панцирь — коррупция быстрее (сильнее с каждой карточкой)
     g.wallX=Math.min(g.wallX+(L.sp*1.1+Math.min(g.t*2.8,L.sp*L.chase*1.4)+g.endF*L.sp*(.12+L.chase*.6))*dt*wf,g.wallMax);   // коррупция замедлена на 20%
     // игрок далеко оторвался (> 1100 px дольше 1,5 с) — коррупция предупреждает и делает массивный рывок к нему (до ~480 px позади); после — 9 с передышки
     {const lg=g.lunge||(g.lunge={far:0,cd:4,st:null,t:0,from:0,to:0}),gp=g.px-g.wallX;lg.cd-=dt;
@@ -5610,6 +5639,7 @@ function update(dt){
   g.flash=Math.max(0,g.flash-dt);g.shake=Math.max(0,g.shake-dt);g.hurt=Math.max(0,g.hurt-dt);g.land=Math.max(0,g.land-dt*5);
   if(g.coinFx){g.coinFx.t-=dt;if(g.coinFx.t<=0)g.coinFx=null}
   if(g.toast){g.toast.t-=dt;if(g.toast.t<=0)g.toast=null}
+  if(g.curMsg&&g.t>3.6&&!g.toast){toast(g,g.curMsg,'#ff6b8a');g.curMsg=null}
   g.trail.forEach(q=>q.l-=dt);g.trail=g.trail.filter(q=>q.l>0);
   g.cam+=(g.px-CAMX-(g.dash>0?50:0)-(g.kickT>0?70:0)-g.cam)*Math.min(1,dt*10);if(g.kickT>0)g.kickT-=dt;
   if(g.passFx)g.passFx.t+=dt;
@@ -6292,7 +6322,7 @@ function drawGame(ts){
   }
   for(const o of g.obs){
     const x=o.x-g.cam;if(o.brk!=null){if(g.t-o.brk<1.6)drawHangBroken(c,g,o,t);continue}
-    if(x<-120||x>W+20)continue;
+    if(x<-120||x>W+20){if(o._lit&&x<-400)o._lit=undefined;continue}   // ушло за экран — подсветку забываем (память)
     if(o.cf){const k=g.t-o.cf;if(k>1.6)continue;c.save();const cxo=x+o.w/2,top=o.type===9&&o.st!=='down'?(o.y||0):GY-(o.h||40);
       if(o.cv===0){const dir=RN(o.x)>.5?1:-1;c.translate(dir>0?x+o.w:x,GY);c.rotate(dir*Math.min(1.5,k*k*1.6));c.translate(-(dir>0?x+o.w:x),-GY+k*k*260)}   // опрокидывается и падает
       else if(o.cv===1){c.translate((Math.random()-.5)*5,k*k*k*220);c.globalAlpha=Math.max(0,1-k/1.6)}   // дрожит и тонет
@@ -6302,7 +6332,9 @@ function drawGame(ts){
       if(o.cv===2){for(const sd of[-1,1]){c.save();c.beginPath();c.rect(sd<0?x-40:cxo,top-40,o.w/2+40,(o.h||40)+400);c.clip();c.translate(cxo,GY);c.rotate(sd*k*.9);c.translate(-cxo+sd*k*30,-GY);drawObstacle(c,L.theme,o,x,t);c.restore()}}
       else drawObstacle(c,L.theme,o,x,t);
       c.restore();continue}
+    const lit=!o.hit&&!(g.emiT>0);if(lit)obsLightBack(c,o,x,t,L.theme);   // подсветка: ореол и пятно света
     c.globalAlpha=o.hit?.25:(g.emiT>0?.3:1);drawObstacle(c,L.theme,o,x,t);c.globalAlpha=1;
+    if(lit)obsLightFront(c,o,x);   // светлая кромка сверху
   }
   drawRings(c,g,t);
   for(const n of g.npcs)drawNPC(c,n,g,t);
