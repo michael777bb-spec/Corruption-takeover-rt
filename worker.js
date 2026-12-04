@@ -144,6 +144,8 @@ export class Room extends DurableObject {
       p.alive = !!b.alive;
       p.finished = !!b.finished;
       p.hp = clampInt(b.hp ?? 100, 0, 100);
+      if (b.sd !== undefined) p.sd = clampInt(b.sd, 0, 2147483647); // какой забег (зерно) и сложность — чтобы из лобби можно было следить
+      if (b.rd !== undefined) p.rd = clampInt(b.rd, 0, 3);
       if (b.pz && typeof b.pz === "object") p.pz = { to: cleanId(b.pz.to), n: clampInt(b.pz.n, 0, 9e15) };
       if (b.kill && typeof b.kill === "object") p.kill = { to: cleanId(b.kill.to), n: clampInt(b.kill.n, 0, 9e15) };
       // общая волна коррупции: ведущий раздаёт её положение, скорость, рывок и таймеры замедления/заморозки
@@ -155,7 +157,7 @@ export class Room extends DurableObject {
       if (b.wp && typeof b.wp === "object") p.wp = { d: clampInt(b.wp.d, 0, 5000), sl: clampInt(b.wp.sl, 0, 600), fz: clampInt(b.wp.fz, 0, 600), n: clampInt(b.wp.n, 0, 9e15) };
     } else {
       delete p.x; delete p.y; delete p.alive; delete p.finished; delete p.hp; delete p.pz; delete p.kill;
-      delete p.w; delete p.wv; delete p.wl; delete p.wsl; delete p.wfz; delete p.wp;
+      delete p.w; delete p.wv; delete p.wl; delete p.wsl; delete p.wfz; delete p.wp; delete p.sd; delete p.rd;
     }
     ws.serializeAttachment(p);
     this.broadcast();

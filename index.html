@@ -556,6 +556,15 @@ button.tile{padding:clamp(9px,1.8dvh,13px) 14px}
 .lp{animation-duration:.7s;animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.9,.3,1.2)}
 .lp.lpL{transform:perspective(1100px) rotateY(11deg);transform-origin:left center;animation-name:aL}
 .lp.lpR{transform:perspective(1100px) rotateY(-11deg);transform-origin:right center;animation-name:aR}
+.lp .pl.run{opacity:.85;background:rgba(255,40,70,.06)!important;border-style:dashed!important}
+.lp .pl .pst{font-style:normal;font-size:10.5px;color:#8d99b5;display:block;margin-top:1px}.lp .pl>.pst{display:inline;margin:0}
+.lp .pl .spb{padding:4px 9px;font-size:11.5px;border-radius:8px;background:rgba(79,195,247,.14);border:1px solid rgba(79,195,247,.55);color:#bfe9ff;white-space:nowrap}
+.lp .pl .spb:hover{background:rgba(79,195,247,.3)}
+#specUI{display:none;position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;gap:8px;align-items:center;padding:7px 9px;border-radius:14px;background:rgba(8,10,18,.78);border:1px solid rgba(79,195,247,.45);box-shadow:0 0 30px rgba(79,195,247,.25);backdrop-filter:blur(4px)}
+body.spec #specUI{display:flex}body.spec #abil{display:none!important}
+#specUI button{padding:9px 13px;border-radius:10px;font-weight:800;font-size:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);color:#fff}
+#specUI #spName{min-width:150px;text-align:center;font:800 14px monospace;letter-spacing:.04em}
+#specUI #spOut{background:rgba(255,40,70,.2);border-color:rgba(255,70,90,.6)}
 .lp .pl{animation:aU .4s both}.lp .pl:nth-child(2){animation-delay:.1s}.lp .pl:nth-child(3){animation-delay:.2s}.lp .pl:nth-child(4){animation-delay:.3s}
 .lp .code{animation:bob 2.6s ease-in-out infinite}
 .diffs .df{animation:aZ .45s both}.diffs .df:nth-child(2){animation-delay:.08s}.diffs .df:nth-child(3){animation-delay:.16s}.diffs .df:nth-child(4){animation-delay:.24s}
@@ -1047,6 +1056,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <section id="game" class="scr">
   <canvas id="cv" width="960" height="540"></canvas>
   <canvas id="cvx"></canvas>
+  <div id="specUI"><button id="spPrev" title="Предыдущий игрок">◀</button><div id="spName"></div><button id="spNext" title="Следующий игрок">▶</button><button id="spOut">✕ В лобби</button></div>
   <div id="abil">
     <button id="bSlide"><b>⬇</b><span>Слайд</span></button>
     <button id="bDash"><b>⚡</b><span>Даш</span></button>
@@ -3856,10 +3866,15 @@ DIFF.forEach((D,i)=>{
   };
   dfEl.appendChild(b);
 });
+/* кто в лобби, а кто в забеге: игрок в забеге шлёт своё положение (x), в лобби — нет. Проиграл или вышел из итогов в лобби — снова в лобби */
+const inRun=p=>p&&p.id!==uid&&p.x!==undefined;
+const lobbyPl=()=>(S.players||[]).filter(p=>!inRun(p));
+const canSpec=p=>inRun(p)&&p.alive!==false&&!p.finished&&S.meta&&p.sd!==undefined&&p.sd===S.meta.seed;   // бежит в текущем забеге — за ним можно следить
 const me=()=>({id:uid,name:myName,char:profile.sel,ms:msLook(profile.sel),sk:skLook(profile.sel),lv:lvlOf(profile.xp),ft:myFate()});
 
-async function enterLobby(){
-  show('lobby');AUD.duck(false);sfx('ding');S.desc=null;S.doorO=1;S.players=[me()];S.isHost=true;S.meta=null;S.rolling=false;S.rollSeen=undefined;S.voteSeen=undefined;S.vote=null;$('#modeBox').style.display='none';
+async function enterLobby(keep){   // keep — вернулся из наблюдения: голосование/забег, начатые сейчас, не пропускаем
+  show('lobby');AUD.duck(false);sfx('ding');S.desc=null;S.doorO=1;S.players=[me()];S.isHost=true;S.meta=null;S.rolling=false;S.vote=null;S.spec=false;document.body.classList.remove('spec');
+  if(!keep){S.rollSeen=undefined;S.voteSeen=undefined;S.lobFirst=true}$('#modeBox').style.display='none';
   const urlRoom=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
   if(S.code){await pollRoom()}
   else if(urlRoom){await joinRoom(urlRoom)}
@@ -3878,6 +3893,7 @@ async function joinRoom(code){
   }else{$('#lNet').textContent='Комната не найдена или заполнена';}
 }
 $('#bJoin').onclick=()=>joinRoom($('#joinIn').value);
+$('#lPl').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sp]');if(b&&!S.desc&&!S.rolling)startSpectate(b.dataset.sp)});
 // «Поделиться»: системное окно «Поделиться» (iOS, Android, Windows, macOS); где его нет — ссылка копируется
 $('#bCopy').onclick=async()=>{
   if(!S.code)return;
@@ -3948,7 +3964,7 @@ function drawModeArt(cv,m,t){
 }
 $('#bGo').onclick=()=>{
   if(!S.isHost||S.desc||S.rolling)return;
-  const np=S.players.length,pool=[0,1,4,5];if(np>=2)pool.push(3);if(np>=3&&np<=4)pool.push(2);pool.sort((a,b)=>a-b);   // ИМПОСТЕР — 3–4 игрока, СВЯЗКА — 2–4
+  const np=lobbyPl().length,pool=[0,1,4,5];   // играют только те, кто в лоббиif(np>=2)pool.push(3);if(np>=3&&np<=4)pool.push(2);pool.sort((a,b)=>a-b);   // ИМПОСТЕР — 3–4 игрока, СВЯЗКА — 2–4
   const id=Math.floor(Math.random()*2e9)+1;
   S.voteSeen=id;
   if(S.code)api('/api/room/'+S.code+'/set','POST',{id:uid,action:'meta',vote:{id,pool}});   // голосование за режим — у всех в комнате
@@ -3982,12 +3998,12 @@ function castVote(m){const V=S.vote;if(!V||V.done||!V.pool.includes(m))return;
   V.my=m;AUD.tick(.6);renderVotes();
   if(S.code)api('/api/room/'+S.code+'/set','POST',Object.assign(me(),{action:'player',vote:{id:V.id,m}}));}
 function voteList(){const V=S.vote,out=[];if(!V)return out;   // кто за что: [{id,char,name,m}]
-  for(const p of (S.players||[])){if(p.id===uid)continue;if(p.vote&&p.vote.id===V.id&&V.pool.includes(p.vote.m))out.push({id:p.id,char:p.char|0,m:p.vote.m})}
+  for(const p of lobbyPl()){if(p.id===uid)continue;if(p.vote&&p.vote.id===V.id&&V.pool.includes(p.vote.m))out.push({id:p.id,char:p.char|0,m:p.vote.m})}
   if(V.my>=0)out.unshift({id:uid,char:profile.sel,m:V.my});return out}
 function renderVotes(){const V=S.vote;if(!V)return;const L=voteList();
   V.cards.forEach((d,m)=>{const vs=L.filter(v=>v.m===m),el=d.querySelector('.mv');d.classList.toggle('mine',V.my===m);
     const h=vs.length?'<b>'+vs.length+'</b>'+vs.map(v=>'<i style="background:'+CH[v.char].color+'" title="'+CH[v.char].n+'"></i>').join(''):'';if(el._h!==h){el.innerHTML=h;el._h=h}});
-  const n=Math.max(1,(S.players||[]).length);V.nv=L.length;V.np=n;
+  const n=Math.max(1,lobbyPl().length);V.nv=L.length;V.np=n;
   if(!V.done&&L.length>=n&&V.end-performance.now()>900)V.end=performance.now()+900;   // проголосовали все — подсчёт сразу
   vHint()}
 function vHint(){const V=S.vote;if(!V)return;const h=V.done?'Подсчёт голосов…':'Нажми на карточку режима'+(matchMedia('(pointer:fine)').matches?' (или 1–6)':'')+' · больше голосов — тот режим, ничья — решит рулетка · голосов: <b>'+(V.nv|0)+' из '+(V.np|0)+'</b>';const el=$('#mVhint');if(el._h!==h){el.innerHTML=h;el._h=h}}
@@ -4029,24 +4045,27 @@ function showRoulette(pool,pick,host){
 }
 function startRun(mode){
   if(!S.isHost||S.desc)return;
-  if(mode===2&&(S.players.length<3||S.players.length>4))mode=0;
-  if(mode===3&&S.players.length<2)mode=0;
+  const LP=lobbyPl();   // в новый забег идут только те, кто в лобби
+  if(mode===2&&(LP.length<3||LP.length>4))mode=0;
+  if(mode===3&&LP.length<2)mode=0;
   if(!(mode>=0&&mode<MODES.length))mode=0;
   const seed=Math.floor(Math.random()*2e9)+1;
-  const imp=mode===2?S.players[Math.floor(Math.random()*S.players.length)].id:'';
-  S.lastSeed=seed;S.mode=mode;S.imp=imp;S.esc=escMask();S.escN=S.players.length;   // уровень побега хоста — для всех в комнате
+  const imp=mode===2?LP[Math.floor(Math.random()*LP.length)].id:'';
+  S.lastSeed=seed;S.mode=mode;S.imp=imp;S.esc=escMask();S.escN=LP.length;   // уровень побега хоста — для всех в комнате
   if(S.code)api('/api/room/'+S.code+'/set','POST',{id:uid,action:'meta',state:'playing',seed,level:S.diff,mode,imp,esc:S.esc});
   startDescent(seed);
 }
 function renderLobby(){
   $('#lCode').textContent=S.code||'----';
   $('#lNet').textContent=S.offline?'Офлайн: играешь один (нужен запущенный Worker)':(S.code?'Ждём игроков…':'');
-  {const box=$('#lPl'),ids=S.players.map(p=>String(p.id));   // строки по id: существующие не пересоздаются, поэтому их анимация не проигрывается заново
+  {const box=$('#lPl'),PL=[...lobbyPl(),...S.players.filter(inRun)],ids=PL.map(p=>String(p.id));   // строки по id: существующие не пересоздаются, поэтому их анимация не проигрывается заново
    [...box.children].forEach(el=>{if(!ids.includes(el.dataset.id))el.remove()});
-   S.players.forEach((p,i)=>{const host=S.meta&&p.id===S.meta.host,q=CH[p.char||0];
-     const html='<span style="color:'+q.color+'">'+(host?'👑 ':'')+q.n+(p.id===uid?' <small>(ты)</small>':'')+'</span>';
+   PL.forEach((p,i)=>{const host=S.meta&&p.id===S.meta.host,q=CH[p.char||0],run=inRun(p);   // кто в забеге — не в лифте, а отдельной строкой; за бегущим можно следить
+     const st=!run?'':canSpec(p)?'<button class="spb" data-sp="'+p.id+'">👁 Следить</button>':'<i class="pst">'+(p.finished?'смотрит итоги':p.alive===false?'выбыл':'в забеге')+'</i>';
+     const html='<span style="color:'+q.color+'">'+(host?'👑 ':'')+q.n+(p.id===uid?' <small>(ты)</small>':'')+(run&&canSpec(p)?' <i class="pst">в забеге · '+Math.max(0,Math.floor((p.x||0)/100))+' м</i>':'')+'</span>'+st;
      let el=[...box.children].find(e=>e.dataset.id===String(p.id));
      if(!el){el=document.createElement('div');el.className='pl';el.dataset.id=String(p.id);box.appendChild(el)}
+     el.classList.toggle('run',run);
      if(el._h!==html){el.innerHTML=html;el._h=html}
      if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null)})}
   dfEl.querySelectorAll('.df').forEach(b=>{
@@ -4077,7 +4096,10 @@ function applyRoom(r){
   if(S.screen==='lobby'&&S.players&&r.players.length>S.players.length)sfx('join');
   S.meta=r.meta;S.players=r.players;
   const amHost=r.meta.host===uid||(!r.players.some(p=>p.id===r.meta.host)&&r.players[0]&&r.players[0].id===uid);
+  if(S.spec&&G&&G.spec){const vt=r.meta.vote;   // следишь за игроком, а хост начал голосование или новый забег — обратно в лобби
+    if((vt&&vt.id&&vt.id!==S.voteSeen)||(r.meta.state==='playing'&&r.meta.seed!==G.seed))stopSpectate()}
   if(S.screen==='lobby'){
+    if(S.lobFirst){S.lobFirst=false;if(r.meta.state==='playing')S.lastSeed=r.meta.seed}   // забег уже идёт — не влетаем в него посередине, ждём в лобби (можно следить)
     S.isHost=amHost;
     if(!amHost)S.diff=r.meta.level;
     renderLobby();
@@ -4090,11 +4112,12 @@ function applyRoom(r){
     if(S.vote)renderVotes();
     if(r.meta.state==='playing'&&r.meta.seed!==S.lastSeed&&!S.desc){
       if(S.rolling&&!amHost){S.rolling=false;$('#modeBox').style.display='none'}   // забег от хоста уже начался — окно закрываем
-      S.lastSeed=r.meta.seed;S.diff=r.meta.level;S.mode=r.meta.mode|0;S.imp=r.meta.imp||'';S.esc=r.meta.esc!==undefined?r.meta.esc|0:hostEsc(r);S.escN=r.players.length;startDescent(r.meta.seed);   // уровень побега — как у овнера
+      S.lastSeed=r.meta.seed;S.diff=r.meta.level;S.mode=r.meta.mode|0;S.imp=r.meta.imp||'';S.esc=r.meta.esc!==undefined?r.meta.esc|0:hostEsc(r);S.escN=r.players.filter(p=>!inRun(p)).length;startDescent(r.meta.seed);   // уровень побега — как у овнера
     }
   }else if(S.screen==='game'&&G){
     const now=performance.now();
-    G.ghosts=r.players.filter(p=>p.id!==uid).map(p=>{
+    if(G.spec)specRoom(r);
+    G.ghosts=r.players.filter(p=>p.id!==uid&&p.x!==undefined&&(p.sd===undefined||p.sd===G.seed)).map(p=>{   // только те, кто в этом забеге (не лобби, не прошлый забег)
       const o=G.ghosts.find(g=>g.id===p.id);
       return {id:p.id,name:CH[p.char||0].n,char:p.char||0,x:p.x||0,y:p.y||GY,hp:p.hp===undefined?100:p.hp,killed:!!(o&&o.killed),alive:p.alive!==false&&!(o&&o.killed),fin:!!p.finished,rt:now,dx:o?o.dx:(p.x||0),dy:o?o.dy:GY,ms:p.ms===undefined?-1:(p.ms|0),sk:p.sk|0,ft:p.ft|0};
     });
@@ -4231,7 +4254,7 @@ function drawLobby(ts){
   tower(18,84,1);tower(W-18-84,84,-1);
   // свет платформы на полу перед игроками
   {const g=c.createRadialGradient(cxp,cyp+20,10,cxp,cyp+20,rx*.8);g.addColorStop(0,'rgba(255,30,50,.12)');g.addColorStop(1,'rgba(255,30,50,0)');c.fillStyle=g;c.fillRect(cxp-rx,cyp-ry,rx*2,ry*3)}
-  const pl=S.players.slice(0,4);
+  const pl=lobbyPl().slice(0,4);   // кто в забеге — не в лифте
   pl.forEach((p,i)=>{
     const x=480+(i-(pl.length-1)/2)*112,y=488;
     c.fillStyle='rgba(0,0,0,.4)';c.beginPath();c.ellipse(x,y+2,26,7,0,0,7);c.fill();
@@ -5143,6 +5166,7 @@ addEventListener('keyup',e=>{
 });
 addEventListener('keydown',e=>{
   if(S.screen!=='game')return;
+  if(G&&G.spec){if(e.code==='ArrowLeft'||e.code==='KeyA')specStep(-1);else if(e.code==='ArrowRight'||e.code==='KeyD')specStep(1);else if(e.code==='Escape')stopSpectate();return}   // наблюдатель: ← → — другой игрок, Esc — в лобби
   if(e.repeat){if(['Space','ArrowUp','KeyW','ArrowDown','KeyS','ShiftLeft','ShiftRight','KeyD','ArrowRight','KeyE','KeyQ','KeyF'].includes(e.code))e.preventDefault();return}
   if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();btnFx('#bJump');jump()}
   else if(['ArrowDown','KeyS'].includes(e.code)){e.preventDefault();btnFx('#bSlide');$('#bSlide').classList.add('held');slide()}
@@ -5156,9 +5180,67 @@ function btnFx(sel,cls){const b=$(sel);if(!b)return;if(!cls)cls=(sel==='#bJump'|
   b.addEventListener('contextmenu',e=>e.preventDefault());
 });
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>{$('#bSlide').addEventListener(ev,()=>$('#bSlide').classList.remove('held'));$('#bSlide').addEventListener(ev,slideRelease);$('#bJump').addEventListener(ev,jumpUp);cv.addEventListener(ev,jumpUp)});
-cv.addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(G&&G.spec)return;jump()});
 document.addEventListener('contextmenu',e=>{if(S.screen==='game')e.preventDefault()});
 
+/* ===== НАБЛЮДЕНИЕ: из лобби можно следить за игроком, который ещё в забеге =====
+   Карта строится по тому же зерну, сложности, режиму и уровню побега овнера; камера едет за выбранным игроком (его положение приходит 10 раз в секунду),
+   общая волна коррупции — от ведущего. Сам наблюдатель ничего не шлёт и в лобби остаётся «в лобби». ◀ ▶ (или ← →) — другой бегущий, ✕ / Esc — в лобби.
+   Выбранный игрок дошёл или выбыл — через 2,4 с камера переходит к следующему, никого нет — обратно в лобби. Хост начал голосование или новый забег — тоже в лобби. */
+function startSpectate(id){
+  const p=(S.players||[]).find(q=>q.id===id);if(!p||!canSpec(p)||!S.meta)return;
+  const m=S.meta,seed=p.sd,diff=p.rd!==undefined?p.rd|0:m.level|0,mode=m.mode|0,imp=m.imp||'';
+  S.esc=m.esc!==undefined?m.esc|0:hostEsc();S.escN=2;S.spec=true;stopLobbyTimers();sfx('ding');
+  teleport(()=>{if(!S.spec)return;
+    startGame(diff,seed,mode,imp===uid?'~spec':imp);
+    const g=G;g.spec={id,end:0};g.shw=false;g.toast=null;g.hints=[];g.hintCur=null;g.shield=0;g.fm=0;g.starOK=false;g.t=3.6;
+    g.col=g.rmp&&!g.obby?Object.assign(colBase(),{told:true}):null;
+    document.body.classList.add('spec');
+    applyRoom(lastRoom||{meta:S.meta,players:S.players});
+    const o=g.ghosts.find(q=>q.id===id);if(o){o.dx=o.x;o.dy=o.y;g.px=o.x;g.py=o.y;g.cam=g.px-CAMX;g.wallX=Math.min(g.px-300,S.specW?S.specW.w:g.px-600)}
+    specUI();toast(g,'Следишь за: '+(o?o.name:'игроком'),'#bfe9ff')})}
+function stopSpectate(){if(!S.spec)return;S.spec=false;document.body.classList.remove('spec');if(G){clearInterval(G.pollT);G.over=true}teleport(()=>enterLobby(true))}
+function specList(){return (S.players||[]).filter(canSpec)}
+function specStep(d,auto){const g=G;if(!g||!g.spec)return false;const L=specList();if(!L.length)return false;
+  let i=L.findIndex(p=>p.id===g.spec.id);const n=i<0?L[0]:L[(i+d+L.length)%L.length];
+  if(n.id===g.spec.id&&(auto||!L.length))return !auto;
+  g.spec={id:n.id,end:0};const o=g.ghosts.find(q=>q.id===n.id);if(o){o.dx=o.x;o.dy=o.y;g.px=o.x;g.py=o.y;g.cam=g.px-CAMX}g.hpG=undefined;
+  specUI();toast(g,'Следишь за: '+CH[n.char||0].n,'#bfe9ff');return true}
+function specUI(){const g=G;if(!g||!g.spec)return;const p=(S.players||[]).find(q=>q.id===g.spec.id),q=CH[(p&&p.char)||0],n=specList().length;
+  const h='<span style="color:'+q.color+'">👁 '+q.n+'</span>';const el=$('#spName');if(el._h!==h){el.innerHTML=h;el._h=h}
+  $('#spPrev').style.visibility=$('#spNext').style.visibility=n>1?'visible':'hidden'}
+function specRoom(r){const g=G,sp=g.spec;   // откуда брать общую волну: у самого игрока (если он её считает) или у ведущего
+  const run=r.players.filter(p=>p.id!==uid&&p.x!==undefined&&p.sd===g.seed&&p.alive!==false&&!p.finished),src=run.find(p=>p.id===sp.id&&p.w!==undefined)||run.find(p=>p.w!==undefined);
+  if(src){const k=[src.id,src.w,src.wv].join();if(!S.specW||S.specW.k!==k)S.specW={w:src.w,wv:src.wv|0,rt:performance.now(),k}}
+  specUI()}
+function specUpdate(g,dt){
+  g.t+=dt;const sp=g.spec,now=performance.now(),L=g.L;
+  g.ghosts.forEach(o=>{const est=o.alive&&!o.fin?o.x+L.sp*(now-o.rt)/1000:o.x;o.dx+=(est-o.dx)*Math.min(1,dt*6);o.dy+=(o.y-o.dy)*Math.min(1,dt*8)});
+  const o=g.ghosts.find(q=>q.id===sp.id);
+  if(o){g.px=o.dx;g.py=o.dy;g.hp=Math.max(0,o.hp===undefined?100:o.hp)/100*g.ch.hp;g.ground=o.dy>=GY-2;
+    if((!o.alive||o.fin)&&!sp.end){sp.end=g.t;toast(g,o.fin?o.name+' дошёл до луча света!':o.name+' выбыл',o.fin?'#ffe9a0':'#ff6b8a')}}
+  else if(!sp.end){sp.end=g.t;toast(g,'Игрок вышел из забега','#9fb3c8')}
+  if(sp.end&&g.t-sp.end>2.4){sp.end=0;if(!specStep(1,true))stopSpectate();return}
+  if(g.multi)while(g.stage<g.beacons.length-1&&g.px>g.beacons[g.stage].x+40){g.beacons[g.stage].passed=true;g.stage++}   // маяки, которые он уже пролетел
+  const Wd=S.specW;if(Wd){const tg=Wd.w+Wd.wv*Math.min(.6,(now-Wd.rt)/1000);if(Math.abs(tg-g.wallX)>800)g.wallX=tg;else g.wallX+=(tg-g.wallX)*Math.min(1,dt*6)}
+  g.near=sp.end?0:Math.max(0,Math.min(1,1-(g.px-g.wallX-30)/300));g.endF=Math.max(0,Math.min(1,((g.px-g.st0)/(g.stB-g.st0)-.55)/.45));AUD.corrupt(g.near,g.endF);
+  if(g.rmp){const V=g.rmpV;if(!g.rmpFin&&rmpIsFinal(g))rmpStartFinal(g);if(g.rmpFin)g.rmpF=Math.min(1,g.rmpF+dt*.5);V.next-=dt;if(V.next<=0){V.req=1;V.mode=Math.random()<.5?'fly':'dis';V.next=g.rmpFin?.45+Math.random()*.7:1.6+Math.random()*2.4}}
+  if(g.col)fateCollapse(g,dt);
+  if(g.toast){g.toast.t-=dt;if(g.toast.t<=0)g.toast=null}
+  g.flash=Math.max(0,g.flash-dt);g.shake=Math.max(0,g.shake-dt);
+  g.cam+=(g.px-CAMX-g.cam)*Math.min(1,dt*10);
+  g.particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.gr*dt;p.l-=dt});g.particles=g.particles.filter(p=>p.l>0);
+}
+function drawSpecHUD(c,g,t,W,NAR){
+  const o=g.ghosts.find(q=>q.id===g.spec.id),q=CH[(o&&o.char)||0];
+  c.textAlign='left';c.font='bold 13px monospace';c.fillStyle='#bfe9ff';c.fillText('👁 СЛЕДИШЬ ЗА',14,52);
+  c.fillStyle=q.color;c.font='bold 15px monospace';c.fillText(q.n,14+c.measureText('👁 СЛЕДИШЬ ЗА ').width*1.05,52);
+  c.fillStyle='#9fb3c8';c.font='bold 13px monospace';c.fillText('Режим: '+MODES[g.mode],14,92);
+  if(g.toast){const ty=NAR?212:120;c.globalAlpha=Math.min(1,g.toast.t);c.textAlign='center';c.font=NAR?'bold 17px monospace':'bold 22px monospace';c.fillStyle='rgba(0,0,0,.6)';c.fillText(g.toast.txt,W/2+2,ty+2);c.fillStyle=g.toast.col;c.fillText(g.toast.txt,W/2,ty);c.globalAlpha=1}
+  if(g.near>.55&&o&&o.alive&&!o.fin){c.fillStyle='rgba(255,59,107,'+(0.5+0.4*Math.sin(t*12))+')';c.textAlign='center';c.font=NAR?'bold 16px monospace':'bold 22px monospace';c.fillText('⚠ ДАТА-КОРРУПЦИЯ РЯДОМ ⚠',W/2,NAR?190:90)}
+  c.textAlign='left';
+}
+$('#spPrev').onclick=()=>specStep(-1);$('#spNext').onclick=()=>specStep(1);$('#spOut').onclick=()=>stopSpectate();
 /* ===== мультиплеер: одна общая волна коррупции =====
    Ведущий — первый по входу в комнату игрок, который ещё бежит (жив, не дошёл, не импостер). Он считает волну и раздаёт её (w, скорость, рывок, таймеры);
    остальные считают ту же формулу и подтягиваются к ведущему. Скорость общая: уровень побега и режим как у овнера, конец карты — по лидеру забега,
@@ -5213,8 +5295,8 @@ function safeSpot(g,x0){
   for(const p of g.plats){if(p.gone>0||p.start||p.kind==='crumble'||p.kind==='move'||p.x1-p.x0<90||p.x0+20<x0||p.x0>lim)continue;if(!best||p.x0<best.p.x0)best={x:p.x0+40,top:ptop(p),p}}
   return best}
 function sendState(){
-  if(!S.code||!G)return;
-  const b={id:uid,action:'player',name:myName,char:profile.sel,ms:msLook(profile.sel),sk:skLook(profile.sel),lv:lvlOf(profile.xp),ft:myFate(),x:Math.round(G.px),y:Math.round(G.py),alive:!G.dead,finished:G.fin,hp:Math.max(0,Math.round(G.hp/G.ch.hp*100))};
+  if(!S.code||!G||G.spec||S.spec)return;
+  const b={id:uid,action:'player',name:myName,char:profile.sel,ms:msLook(profile.sel),sk:skLook(profile.sel),lv:lvlOf(profile.xp),ft:myFate(),sd:G.seed,rd:G.diff,x:Math.round(G.px),y:Math.round(G.py),alive:!G.dead,finished:G.fin,hp:Math.max(0,Math.round(G.hp/G.ch.hp*100))};
   if(G.pz)b.pz=G.pz;
   if(G.kill)b.kill=G.kill;
   if(G.shw){if(G.shA){const lg=G.lunge;b.w=Math.round(G._wx);b.wv=Math.round(G.wv||0);b.wl=lg&&lg.st==='warn'?1:lg&&lg.st==='go'?2:0;b.wsl=Math.round(G._wsl*10);b.wfz=Math.round(G._wfz*10)}   // ведущий раздаёт общую волну
@@ -5661,7 +5743,7 @@ function drawHUD(c,g,t,ext){
   c.save();if(!ext)c.scale(HS,HS);const W=ext||hudW(),NAR=W<800;if(NAR)c.translate(0,22);   // на телефоне HUD крупнее; на узком экране полоса прогресса — отдельной строкой сверху
   drawHpBar(c,g,t);   // ХП: бейдж с бьющимся сердцем, скошенная полоса с сегментами, след урона, блик
   c.fillStyle='#fff';c.textAlign='left';c.textBaseline='alphabetic';
-  c.font='bold 15px monospace';c.fillText('⏱ '+fmtT(g.t),14,52);
+  c.font='bold 15px monospace';if(!g.spec)c.fillText('⏱ '+fmtT(g.t),14,52);
   c.fillText(Math.max(0,Math.floor(g.px/100))+' / '+Math.floor(g.total/100)+' м',14,72);
   const X0=NAR?14:Math.round(W/2-230),WD=NAR?W-28:520,PY=NAR?-14:18;
   hudPlate(c,X0-9,PY-5,WD+18,18,6);c.fillStyle=hudShade(c,PY-5,PY-5,18,'rgba(14,12,24,.82)','rgba(4,4,10,.88)');c.fill();c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=1;c.stroke();   // рамка полосы пути
@@ -5678,6 +5760,7 @@ function drawHUD(c,g,t,ext){
    c.font='bold 9px monospace';c.textAlign='center';for(const d of g.hudD){d.l-=hdt*1.1;d.x+=d.vx*hdt;d.y+=d.vy*hdt;c.globalAlpha=Math.max(0,d.l);c.fillStyle=d.l>.6?'#ffb0bc':'#ff3b52';c.fillText(d.ch,d.x,d.y)}c.globalAlpha=1;
    g.hudD=g.hudD.filter(d=>d.l>0)}
   mark(g.wallX,'#ff3b6b',6);g.ghosts.forEach(o=>mark(o.dx,CH[o.char].color,4));mark(g.px,'#fff',6);
+  if(g.spec){drawSpecHUD(c,g,t,W,NAR);c.restore();return}   // наблюдатель: только его ХП, путь, режим и сообщения
   if(g.shield>0){c.fillStyle='#4fc3f7';c.font='bold 16px monospace';c.fillText('🛡 '+g.shield,NAR?170:X0+WD+14,NAR?72:28)}
   const BH=NAR?22:26,BW=NAR?176:230,BX=W-BW-14-HRM;const bar=(x,y,w,txt,frac,ready,col)=>hudCdBar(c,t,x,y,w,BH,txt,frac,ready,col,NAR);   // перезарядка: скошенная плашка, заряд с бегущими полосками, готово — сияет
   const ab=g.ch,ready=g.abCd<=0,st=ready?'[E] ГОТОВО':(g.abCd<10?g.abCd.toFixed(1):Math.ceil(g.abCd))+' с';
@@ -6247,19 +6330,20 @@ function drawGame(ts){
     const isI=g.mode===2&&o.id===g.imp;
     const ge={low:Math.max(0,Math.min(1,(50-(o.hp===undefined?100:o.hp))/50))};
     if(isI){ge.corrupt=true;ge.sword=true;ge.low=0;if(g.ghosts.some(q=>q!==o&&q.alive&&Math.abs(q.dx-o.dx)<190))ge.windup=true}
-    drawChar(c,o.char,x,o.dy,1,t,o.alive&&!o.fin,o.dy<GY-2,isI?.9:(o.alive?.55:.2),Object.assign(ge,{ms:o.ms===undefined?-1:o.ms,sk:o.sk||0,ft:o.ft|0,ftBoost:1.7}));
-    c.fillStyle=isI?'#ff6b8a':'rgba(255,255,255,.7)';c.font='12px monospace';c.textAlign='center';c.fillText((isI?'☠ ':'')+o.name,x,o.dy-82);
+    const wt=g.spec&&o.id===g.spec.id;   // за ним следишь — рисуем ярко, как своего
+    drawChar(c,o.char,x,o.dy,1,t,o.alive&&!o.fin,o.dy<GY-2,wt?1:isI?.9:(o.alive?.55:.2),Object.assign(ge,{ms:o.ms===undefined?-1:o.ms,sk:o.sk||0,ft:o.ft|0,ftBoost:wt?1:1.7}));
+    c.fillStyle=wt?'#bfe9ff':isI?'#ff6b8a':'rgba(255,255,255,.7)';c.font=wt?'bold 13px monospace':'12px monospace';c.textAlign='center';c.fillText((wt?'👁 ':isI?'☠ ':'')+o.name,x,o.dy-82);
   });
   drawStarFx(c,g,t);   // сверхскорость: след пикирования и взрыв о землю
   drawDashFx(c,g,t,0);   // даш: звуковой удар и световая лента — за персонажем
   if(g.trail.length&&!g.dashFx){BXFLAT=true;c.globalCompositeOperation='lighter';g.trail.forEach(q=>drawChar(c,profile.sel,q.x-g.cam,q.y,1,t,true,q.y<GY-2,q.l/.28*.5,{dash:true,ms:msLook(profile.sel),sk:skLook(profile.sel)}));c.globalCompositeOperation='source-over';BXFLAT=false}
-  if(!g.fin&&g.py<H){   // тень и световое пятно игрока на полу
+  if(!g.fin&&g.py<H&&!g.spec){   // тень и световое пятно игрока на полу
     charShadow(c,g,pxs,g.px,g.py,.6);
   }
   // игрок
   const carry=g.sp&&g.sp.phase==='carry';
   const bl=g.stumble>0&&Math.floor(t*20)%2;
-  if(g.deathFx&&g.dead){}   // анимация смерти рисуется поверх коррупции (ниже)
+  if(g.spec||(g.deathFx&&g.dead)){}   // анимация смерти рисуется поверх коррупции (ниже); наблюдатель сам не бежит
   else if(!bl){
     const e={dive:!!(g.star&&g.star.on&&g.star.dive&&!g.ground),vy:g.vy,slide:g.slide>0,dash:g.dash>0,dashK:g.dashFx&&!g.dashFx.end&&g.dash>0?Math.min(1,(g.t-g.dashFx.t0)/g.dashFx.dur):undefined,land:g.land,hurt:g.hurt>0||g.dead,inv:g.inv>0,carry:!!carry,throwT:g.throwT,low:g.isImp?0:Math.max(0,Math.min(1,(.5-g.hp/g.ch.hp)/.5)),spin:g.spinT>0?1-g.spinT/.8:0,dj:g.djT>0?1-g.djT/.42:0};
     if(profile.sel===1&&!g.isImp&&!g.dead){e.scared=true;e.fear=Math.min(1,.25+g.near*1.1)}   // Мэллиот боится и в забеге
@@ -7075,7 +7159,7 @@ function loop(ts){
   else if(S.screen==='shop')drawStage(sc2,$('#sprev'),S.shop,ts,profile.owned.includes(S.shop));
   else if(S.screen==='lobby')drawLobby(ts);
   else if(S.screen==='over')drawOverFx(ts);
-  else if(S.screen==='game'&&G){if(PQ.refit){PQ.refit=false;fitRS()}update(dt);drawGame(ts)}
+  else if(S.screen==='game'&&G){if(PQ.refit){PQ.refit=false;fitRS()}if(G.spec)specUpdate(G,dt);else update(dt);drawGame(ts)}
   perfTick(ts,performance.now()-w0);
   requestAnimationFrame(loop);
 }
