@@ -457,8 +457,6 @@ button.tile{padding:clamp(9px,1.8dvh,13px) 14px}
 .lp .small{font-size:10px!important;letter-spacing:.2em;text-transform:uppercase;color:#ff8a98!important;display:flex;align-items:center;gap:8px}
 .lp .small::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,70,90,.5),transparent)}
 .lp #lNet,.lp #lHostNote{letter-spacing:normal;text-transform:none;color:#8d99b5!important}
-.lp #lEsc{margin:7px 0 3px;padding:6px 10px;border-radius:9px;background:rgba(255,40,70,.08);border:1px solid rgba(255,70,90,.25);font-size:12px;color:#c9d2e6;line-height:1.35}
-.lp #lEsc:empty{display:none}.lp #lEsc b{font-weight:800;margin-left:4px}.lp #lEsc i{display:block;font-style:normal;font-size:10.5px;color:#8d99b5}
 .lp #lNet::after{display:none}
 #bCopy{display:flex;align-items:center;justify-content:center;gap:8px}
 #bCopy .shIco{width:18px;height:18px;flex:none;margin-top:-2px}
@@ -1023,7 +1021,6 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <div class="small" style="margin-top:8px">Сложность <span id="lHostNote"></span></div>
     <div class="diffs" id="diffs"></div>
     <div class="small">Карта выбирается случайно</div>
-    <div id="lEsc"></div>
     <button class="big" id="bGo">СПУСК В ЛИФТЕ</button>
   </div>
   <div id="modeBox"><div class="mbox"><div id="mTitle">Выбираем режим…</div>
@@ -3996,7 +3993,6 @@ function renderLobby(){
     b.innerHTML=D.n+'<div class="small">×'+D.xm+' опыта</div>';
   });
   $('#lHostNote').textContent=S.isHost?'(выбираешь ты — хост)':'(выбирает хост)';
-  {const e=S.code?hostEsc():escMask(),el=$('#lEsc'),h='Уровень побега:<b style="color:'+(e&4?'#ff3b4a':e&2?'#c77dff':'#ffe9a0')+'">'+escName(e)+'</b>'+(S.code&&(S.players||[]).length>1?'<i>у всех в комнате — как у '+(S.isHost?'тебя (ты овнер)':'овнера')+'; коррупция одна на всех</i>':'');if(el._h!==h){el.innerHTML=h;el._h=h}}
   $('#bGo').disabled=!S.isHost||!!S.desc;
   $('#bGo').textContent=S.isHost?'СПУСК В ЛИФТЕ':'Ждём хоста…';
 }
