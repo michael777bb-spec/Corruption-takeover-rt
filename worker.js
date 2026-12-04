@@ -122,6 +122,10 @@ export class Room extends DurableObject {
         const pick = clampInt(b.roll.pick, 0, 5);
         if (pool.includes(pick)) this.meta.roll = { id: clampInt(b.roll.id, 1, 2147483647), pick, pool };
       }
+      if (b.vote && typeof b.vote === "object") { // голосование за режим: хост открывает (13 с), игроки голосуют полем vote у себя
+        const pool = Array.isArray(b.vote.pool) ? [...new Set(b.vote.pool.slice(0, 6).map((x) => clampInt(x, 0, 5)))] : [];
+        if (pool.length) this.meta.vote = { id: clampInt(b.vote.id, 1, 2147483647), pool };
+      }
       await this.ctx.storage.put("meta", this.meta);
       this.broadcast();
       return;
@@ -133,6 +137,7 @@ export class Room extends DurableObject {
     if (b.sk !== undefined) p.sk = clampInt(b.sk, 0, 9);
     if (b.lv !== undefined) p.lv = clampInt(b.lv, 1, 999);
     if (b.ft !== undefined) p.ft = clampInt(b.ft, 0, 255); // карточки Take Your Fate (битовая маска внешности)
+    if (b.vote && typeof b.vote === "object") p.vote = { id: clampInt(b.vote.id, 1, 2147483647), m: clampInt(b.vote.m, 0, 5) }; // голос за режим
     if (b.x !== undefined) {
       p.x = clampInt(b.x, 0, 100000);
       p.y = clampInt(b.y, 0, 1000);

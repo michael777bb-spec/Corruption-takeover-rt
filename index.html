@@ -483,6 +483,19 @@ button.tile{padding:clamp(9px,1.8dvh,13px) 14px}
 .mc span{text-shadow:0 0 12px rgba(255,255,255,.3)}
 .mc.hl{border-color:#ffd54f!important}
 .mc.win{border-color:#39ff88!important}
+/* голосование за режим */
+#mVbar{display:none;width:100%;height:8px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:-6px}
+#mVbar i{display:block;height:100%;width:100%;border-radius:5px;background:linear-gradient(90deg,#ff3b52,#ffd54f);box-shadow:0 0 12px rgba(255,80,90,.7);transform-origin:left;transition:transform .1s linear}
+#mVhint{display:none;font-size:12px;color:#c9d2e6;text-align:center;letter-spacing:.04em}#mVhint b{color:#ffe9a0}
+.mc.vt{cursor:pointer;opacity:.9}.mc.vt:hover{opacity:1;transform:translateY(-4px);border-color:rgba(255,255,255,.4)!important}
+.mc.mine{opacity:1;border-color:#4fc3f7!important;box-shadow:0 0 34px rgba(79,195,247,.55)!important;transform:translateY(-6px)}
+.mc .my{display:none;position:absolute;z-index:2;left:8px;bottom:calc(100% - 8px - 22px);font:900 10px Impact,'Arial Black',sans-serif;letter-spacing:.12em;color:#03202c;background:#4fc3f7;padding:3px 7px;border-radius:6px;font-style:normal}
+.mc.mine .my{display:block;top:36px;bottom:auto}
+.mc .mv{position:absolute;z-index:2;top:8px;right:8px;display:flex;gap:4px;align-items:center}
+.mc .mv b{font:900 14px Impact,'Arial Black',sans-serif;color:#111;background:#fff;border-radius:7px;padding:1px 7px;box-shadow:0 0 12px rgba(255,255,255,.6)}
+.mc .mv i{width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 8px rgba(0,0,0,.7)}
+.mc.out{opacity:.22!important;filter:grayscale(.85)}
+@media (max-height:560px){.mc .mv{top:4px;right:4px;gap:2px}.mc .mv b{font-size:11px;padding:0 5px}.mc .mv i{width:9px;height:9px}.mc.mine .my{top:24px;font-size:8px;padding:2px 5px}}
 /* экран результата */
 .scr#over{background:radial-gradient(ellipse at 50% 22%,color-mix(in srgb,var(--neon,#39ff88) 16%,#000),#000 72%)!important}
 .scr#over::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
@@ -1024,7 +1037,9 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <button class="big" id="bGo">СПУСК В ЛИФТЕ</button>
   </div>
   <div id="modeBox"><div class="mbox"><div id="mTitle">Выбираем режим…</div>
+    <div id="mVbar"><i></i></div>
     <div class="mcards" id="mcards"></div>
+    <div id="mVhint"></div>
     <div class="small" id="mImpS" style="text-align:center"></div></div></div>
 </section>
 
@@ -3844,7 +3859,7 @@ DIFF.forEach((D,i)=>{
 const me=()=>({id:uid,name:myName,char:profile.sel,ms:msLook(profile.sel),sk:skLook(profile.sel),lv:lvlOf(profile.xp),ft:myFate()});
 
 async function enterLobby(){
-  show('lobby');AUD.duck(false);sfx('ding');S.desc=null;S.doorO=1;S.players=[me()];S.isHost=true;S.meta=null;S.rolling=false;S.rollSeen=undefined;$('#modeBox').style.display='none';
+  show('lobby');AUD.duck(false);sfx('ding');S.desc=null;S.doorO=1;S.players=[me()];S.isHost=true;S.meta=null;S.rolling=false;S.rollSeen=undefined;S.voteSeen=undefined;S.vote=null;$('#modeBox').style.display='none';
   const urlRoom=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
   if(S.code){await pollRoom()}
   else if(urlRoom){await joinRoom(urlRoom)}
@@ -3934,35 +3949,83 @@ function drawModeArt(cv,m,t){
 $('#bGo').onclick=()=>{
   if(!S.isHost||S.desc||S.rolling)return;
   const np=S.players.length,pool=[0,1,4,5];if(np>=2)pool.push(3);if(np>=3&&np<=4)pool.push(2);pool.sort((a,b)=>a-b);   // ИМПОСТЕР — 3–4 игрока, СВЯЗКА — 2–4
-  const pick=pool[Math.floor(Math.random()*pool.length)],id=Math.floor(Math.random()*2e9)+1;
-  S.rollSeen=id;
-  if(S.code)api('/api/room/'+S.code+'/set','POST',{id:uid,action:'meta',roll:{id,pick,pool}});   // рулетку видят все в комнате
-  showRoulette(pool,pick,true);
+  const id=Math.floor(Math.random()*2e9)+1;
+  S.voteSeen=id;
+  if(S.code)api('/api/room/'+S.code+'/set','POST',{id:uid,action:'meta',vote:{id,pool}});   // голосование за режим — у всех в комнате
+  showVote(pool,id,true);
 };
 // окно выбора режима: у хоста по окончании запускает забег, у остальных — та же анимация и тот же результат, забег придёт от хоста
-function showRoulette(pool,pick,host){
-  if(S.rolling||S.desc)return;
+function modeCards(pool){   // карточки режимов (для голосования и рулетки)
   const box=$('#mcards');box.innerHTML='';
   for(const m of [0,1,2,3,4,5]){
     const d=document.createElement('div');d.className='mc'+(pool.includes(m)?'':' off');d.style.setProperty('--mc',MCARD[m][3]);
-    d.innerHTML='<i class="mn">0'+(m+1)+'</i><canvas></canvas><div class="mt"><span>'+MCARD[m][0]+'</span><small>'+MCARD[m][1]+'</small><div class="mch">'+MCARD[m][2].map(q=>'<b>'+q+'</b>').join('')+'</div></div>';
+    d.innerHTML='<i class="mn">0'+(m+1)+'</i><em class="my">ТВОЙ ГОЛОС</em><div class="mv"></div><canvas></canvas><div class="mt"><span>'+MCARD[m][0]+'</span><small>'+MCARD[m][1]+'</small><div class="mch">'+MCARD[m][2].map(q=>'<b>'+q+'</b>').join('')+'</div></div>';
     box.appendChild(d);drawModeArt(d.querySelector('canvas'),m);
   }
-  {const t0=performance.now(),anim=()=>{if($('#modeBox').style.display==='none')return;[...box.children].forEach((d,m)=>{if(d.classList.contains('hl')||d.classList.contains('win'))drawModeArt(d.querySelector('canvas'),m,2.3+(performance.now()-t0)/1000)});requestAnimationFrame(anim)};requestAnimationFrame(anim)}
-  const cards=[...box.children];
+  {const t0=performance.now(),anim=()=>{if($('#modeBox').style.display==='none')return;[...box.children].forEach((d,m)=>{if(d.classList.contains('hl')||d.classList.contains('win')||d.classList.contains('mine'))drawModeArt(d.querySelector('canvas'),m,2.3+(performance.now()-t0)/1000)});requestAnimationFrame(anim)};requestAnimationFrame(anim)}
   $('#mImpS').textContent=[pool.includes(2)?'':'«ИМПОСТЕР» — для 3–4 игроков',pool.includes(3)?'':'«СВЯЗКА» — для 2–4 игроков'].filter(Boolean).join(' · ');
-  $('#mTitle').textContent=host?'Выбираем режим…':'Хост крутит рулетку…';
+  return [...box.children];
+}
+/* ГОЛОСОВАНИЕ ЗА РЕЖИМ: хост жмёт «Спуск в лифте» — у всех в комнате 13 с на голосование (клик по карточке или клавиши 1–6, голос можно поменять).
+   Побеждает режим с наибольшим числом голосов; ничья (или никто не проголосовал) — рулетка выбирает среди лидеров. Проголосовали все — подсчёт сразу. */
+const VOTE_MS=13000;
+function showVote(pool,id,host){
+  if(S.rolling||S.desc)return;
+  const V=S.vote={id,pool,host,t0:performance.now(),end:performance.now()+VOTE_MS,my:-1,done:false,last:-1};
+  V.cards=modeCards(pool);
+  V.cards.forEach((d,m)=>{if(pool.includes(m)){d.classList.add('vt');d.onclick=()=>castVote(m)}});
+  $('#mVbar').style.display='block';$('#mVhint').style.display='block';
+  $('#modeBox').style.display='flex';S.rolling=true;fitSoon();sfx('ding');
+  renderVotes();voteTick();
+}
+function castVote(m){const V=S.vote;if(!V||V.done||!V.pool.includes(m))return;
+  V.my=m;AUD.tick(.6);renderVotes();
+  if(S.code)api('/api/room/'+S.code+'/set','POST',Object.assign(me(),{action:'player',vote:{id:V.id,m}}));}
+function voteList(){const V=S.vote,out=[];if(!V)return out;   // кто за что: [{id,char,name,m}]
+  for(const p of (S.players||[])){if(p.id===uid)continue;if(p.vote&&p.vote.id===V.id&&V.pool.includes(p.vote.m))out.push({id:p.id,char:p.char|0,m:p.vote.m})}
+  if(V.my>=0)out.unshift({id:uid,char:profile.sel,m:V.my});return out}
+function renderVotes(){const V=S.vote;if(!V)return;const L=voteList();
+  V.cards.forEach((d,m)=>{const vs=L.filter(v=>v.m===m),el=d.querySelector('.mv');d.classList.toggle('mine',V.my===m);
+    const h=vs.length?'<b>'+vs.length+'</b>'+vs.map(v=>'<i style="background:'+CH[v.char].color+'" title="'+CH[v.char].n+'"></i>').join(''):'';if(el._h!==h){el.innerHTML=h;el._h=h}});
+  const n=Math.max(1,(S.players||[]).length);V.nv=L.length;V.np=n;
+  if(!V.done&&L.length>=n&&V.end-performance.now()>900)V.end=performance.now()+900;   // проголосовали все — подсчёт сразу
+  vHint()}
+function vHint(){const V=S.vote;if(!V)return;const h=V.done?'Подсчёт голосов…':'Нажми на карточку режима'+(matchMedia('(pointer:fine)').matches?' (или 1–6)':'')+' · больше голосов — тот режим, ничья — решит рулетка · голосов: <b>'+(V.nv|0)+' из '+(V.np|0)+'</b>';const el=$('#mVhint');if(el._h!==h){el.innerHTML=h;el._h=h}}
+function voteTick(){const V=S.vote;if(!V||V!==S.vote||V.done&&V.fin)return;
+  const left=Math.max(0,V.end-performance.now()),sec=Math.ceil(left/1000);
+  $('#mVbar i').style.transform='scaleX('+(left/VOTE_MS).toFixed(3)+')';
+  if(!V.done){$('#mTitle').textContent='Голосуй за режим · '+sec;if(sec!==V.last){V.last=sec;if(sec<=5&&sec>0)AUD.tick(1-sec/6)}}
+  if(left<=0&&!V.done){V.done=true;V.cards.forEach(d=>{d.classList.remove('vt');d.onclick=null});$('#mTitle').textContent='Подсчёт голосов…';vHint();
+    if(V.host)setTimeout(finishVote,400);   // небольшой запас на голоса «в пути»
+    else V.to=setTimeout(()=>{if(S.vote===V){S.vote=null;S.rolling=false;$('#modeBox').style.display='none';voteUI(false)}},6000)}   // хост пропал — окно закрываем
+  if(!V.fin)setTimeout(voteTick,100)}
+function voteUI(on){$('#mVbar').style.display=on?'block':'none';$('#mVhint').style.display=on?'block':'none'}
+function finishVote(){const V=S.vote;if(!V||!V.host)return;
+  const L=voteList(),cnt={};for(const m of V.pool)cnt[m]=0;for(const v of L)cnt[v.m]++;
+  const mx=Math.max(...V.pool.map(m=>cnt[m])),tied=V.pool.filter(m=>cnt[m]===mx),pick=tied[Math.floor(Math.random()*tied.length)],id=Math.floor(Math.random()*2e9)+1;
+  S.rollSeen=id;
+  if(S.code)api('/api/room/'+S.code+'/set','POST',{id:uid,action:'meta',roll:{id,pick,pool:tied}});   // результат видят все
+  showRoulette(tied,pick,true);}
+addEventListener('keydown',e=>{const V=S.vote;if(!V||V.done||S.screen!=='lobby')return;const k=+e.key;if(k>=1&&k<=6)castVote(k-1)});
+function showRoulette(pool,pick,host){
+  if(S.desc)return;
+  const V=S.vote;if(S.rolling&&!V)return;
+  let cards;
+  if(V){V.done=true;V.fin=true;clearTimeout(V.to);cards=V.cards;cards.forEach((d,m)=>{d.classList.remove('vt');d.onclick=null;d.classList.toggle('out',V.pool.includes(m)&&!pool.includes(m))});$('#mVbar i').style.transform='scaleX(0)';
+    $('#mVhint').innerHTML=pool.length>1?'Ничья: '+pool.map(m=>MODES[m]).join(' · ')+' — выбирает рулетка':'Больше всего голосов: <b>'+MODES[pick]+'</b>'}
+  else{cards=modeCards(pool);voteUI(false)}
+  $('#mTitle').textContent=V?(pool.length>1?'Ничья! Решает рулетка…':'Голосование окончено'):host?'Выбираем режим…':'Хост крутит рулетку…';
   $('#modeBox').style.display='flex';S.rolling=true;fitSoon();
-  let i=0,delay=80;const steps=pool.length*4+pool.indexOf(pick);
+  let i=0,delay=80;const steps=pool.length>1?pool.length*4+pool.indexOf(pick):0;
   const tick=()=>{
     if(!S.rolling)return;
     cards.forEach(k=>k.classList.remove('hl'));
     if(i>=steps){cards[pick].classList.add('win');sfx('win'+pick,0);$('#mTitle').textContent='Режим: '+MODES[pick];
-      setTimeout(()=>{$('#modeBox').style.display='none';S.rolling=false;if(host)startRun(pick)},1500);return}
+      setTimeout(()=>{$('#modeBox').style.display='none';S.rolling=false;S.vote=null;voteUI(false);if(host)startRun(pick)},1700);return}
     cards[pool[i%pool.length]].classList.add('hl');AUD.tick(i/steps);
     i++;delay+=i>steps-8?42:4;setTimeout(tick,delay);
   };
-  tick();
+  setTimeout(tick,V?600:0);
 }
 function startRun(mode){
   if(!S.isHost||S.desc)return;
@@ -4021,6 +4084,10 @@ function applyRoom(r){
     {const rl=r.meta.roll;if(rl&&rl.id){if(S.rollSeen===undefined)S.rollSeen=rl.id;   // зашёл в комнату — старую рулетку не показываем
       else if(rl.id!==S.rollSeen){S.rollSeen=rl.id;if(!amHost&&r.meta.state==='lobby'&&Array.isArray(rl.pool)&&rl.pool.includes(rl.pick))showRoulette(rl.pool,rl.pick,false)}}
       else if(S.rollSeen===undefined)S.rollSeen=0}
+    {const vt=r.meta.vote;if(vt&&vt.id){if(S.voteSeen===undefined)S.voteSeen=vt.id;   // голосование за режим (старое при входе в комнату не показываем)
+      else if(vt.id!==S.voteSeen){S.voteSeen=vt.id;if(!amHost&&r.meta.state==='lobby'&&Array.isArray(vt.pool)&&vt.pool.length)showVote(vt.pool,vt.id,false)}}
+      else if(S.voteSeen===undefined)S.voteSeen=0}
+    if(S.vote)renderVotes();
     if(r.meta.state==='playing'&&r.meta.seed!==S.lastSeed&&!S.desc){
       if(S.rolling&&!amHost){S.rolling=false;$('#modeBox').style.display='none'}   // забег от хоста уже начался — окно закрываем
       S.lastSeed=r.meta.seed;S.diff=r.meta.level;S.mode=r.meta.mode|0;S.imp=r.meta.imp||'';S.esc=r.meta.esc!==undefined?r.meta.esc|0:hostEsc(r);S.escN=r.players.length;startDescent(r.meta.seed);   // уровень побега — как у овнера
