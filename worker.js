@@ -53,7 +53,7 @@ export class Room extends DurableObject {
     if (url.pathname === "/create") {
       if (this.meta) return json({ error: "exists" }, 409);
       const b = await readBody(req);
-      this.meta = { host: cleanId(b.id), level: 0, state: "lobby", seed: 0, mode: 0, imp: "" };
+      this.meta = { host: cleanId(b.id), level: 0, state: "lobby", seed: 0, mode: 0, imp: "", esc: 0 };
       await this.ctx.storage.put("meta", this.meta);
       await this.ctx.storage.setAlarm(Date.now() + ROOM_TTL_MS);
       return json({ ok: true });
@@ -116,6 +116,7 @@ export class Room extends DurableObject {
       if (b.seed) this.meta.seed = clampInt(b.seed, 1, 2147483647);
       if (b.mode !== undefined) this.meta.mode = clampInt(b.mode, 0, 5); // 0 обычный · 1 вирусы · 2 импостер · 3 связка · 4 форсаж · 5 хаос
       if (b.imp !== undefined) this.meta.imp = cleanId(b.imp) || "";
+      if (b.esc !== undefined) this.meta.esc = clampInt(b.esc, 0, 7); // уровень побега овнера для всех: 1 этапы · 2 NaN_Run · 4 Corruption Rampage
       if (b.roll && typeof b.roll === "object") { // рулетка режима: хост крутит, все в комнате видят ту же анимацию и результат
         const pool = Array.isArray(b.roll.pool) ? [...new Set(b.roll.pool.slice(0, 6).map((x) => clampInt(x, 0, 5)))] : [];
         const pick = clampInt(b.roll.pick, 0, 5);
@@ -140,8 +141,16 @@ export class Room extends DurableObject {
       p.hp = clampInt(b.hp ?? 100, 0, 100);
       if (b.pz && typeof b.pz === "object") p.pz = { to: cleanId(b.pz.to), n: clampInt(b.pz.n, 0, 9e15) };
       if (b.kill && typeof b.kill === "object") p.kill = { to: cleanId(b.kill.to), n: clampInt(b.kill.n, 0, 9e15) };
+      // общая волна коррупции: ведущий раздаёт её положение, скорость, рывок и таймеры замедления/заморозки
+      if (b.w !== undefined) {
+        p.w = clampInt(b.w, -100000, 1000000); p.wv = clampInt(b.wv, -50000, 50000); p.wl = clampInt(b.wl, 0, 2);
+        p.wsl = clampInt(b.wsl, 0, 600); p.wfz = clampInt(b.wfz, 0, 600);
+      } else { delete p.w; delete p.wv; delete p.wl; delete p.wsl; delete p.wfz; }
+      // отброс / замедление / заморозка волны от способностей игрока (применяет ведущий)
+      if (b.wp && typeof b.wp === "object") p.wp = { d: clampInt(b.wp.d, 0, 5000), sl: clampInt(b.wp.sl, 0, 600), fz: clampInt(b.wp.fz, 0, 600), n: clampInt(b.wp.n, 0, 9e15) };
     } else {
       delete p.x; delete p.y; delete p.alive; delete p.finished; delete p.hp; delete p.pz; delete p.kill;
+      delete p.w; delete p.wv; delete p.wl; delete p.wsl; delete p.wfz; delete p.wp;
     }
     ws.serializeAttachment(p);
     this.broadcast();

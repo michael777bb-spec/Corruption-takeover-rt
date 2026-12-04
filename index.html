@@ -457,6 +457,8 @@ button.tile{padding:clamp(9px,1.8dvh,13px) 14px}
 .lp .small{font-size:10px!important;letter-spacing:.2em;text-transform:uppercase;color:#ff8a98!important;display:flex;align-items:center;gap:8px}
 .lp .small::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,70,90,.5),transparent)}
 .lp #lNet,.lp #lHostNote{letter-spacing:normal;text-transform:none;color:#8d99b5!important}
+.lp #lEsc{margin:7px 0 3px;padding:6px 10px;border-radius:9px;background:rgba(255,40,70,.08);border:1px solid rgba(255,70,90,.25);font-size:12px;color:#c9d2e6;line-height:1.35}
+.lp #lEsc:empty{display:none}.lp #lEsc b{font-weight:800;margin-left:4px}.lp #lEsc i{display:block;font-style:normal;font-size:10.5px;color:#8d99b5}
 .lp #lNet::after{display:none}
 #bCopy{display:flex;align-items:center;justify-content:center;gap:8px}
 #bCopy .shIco{width:18px;height:18px;flex:none;margin-top:-2px}
@@ -1021,6 +1023,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <div class="small" style="margin-top:8px">Сложность <span id="lHostNote"></span></div>
     <div class="diffs" id="diffs"></div>
     <div class="small">Карта выбирается случайно</div>
+    <div id="lEsc"></div>
     <button class="big" id="bGo">СПУСК В ЛИФТЕ</button>
   </div>
   <div id="modeBox"><div class="mbox"><div id="mTitle">Выбираем режим…</div>
@@ -1221,6 +1224,12 @@ const FATE=[
  {id:'nth',bit:64,n:'Nowhere To Hide',ru:'Негде спрятаться',col:'#ff1030',forced:1,gift:'Когда ХП мало, лучи креста сходятся на тебе: +25 ХП, а яркая красная звезда отбрасывает коррупцию.',curse:'МЕЧИ ЛЕТЯТ ОТОВСЮДУ. УКЛОНЯЙСЯ.'}];
 const FATE_LV=[10,30,60,68,75,90,95,100];   // C · A · SS · SSS · X · XX · XXX — к рангу ∞ все 7 судеб; на ∞ (YOU ARE THE CORRUPTION) — Nowhere To Hide
 let _fmK=null,_fm=0;
+/* уровень побега: бит 1 — этапы с маяками (SS, 60+), 2 — NaN_Run (4+ судьбы), 4 — Corruption Rampage (X, 75+). В мультиплеере у всех — как у овнера (хоста) */
+function escMask(lv,nf){lv=lv===undefined?lvlOf(profile.xp):lv;nf=nf===undefined?(profile.fate||[]).length:nf;return (lv>=60?1:0)|(nf>=4?2:0)|(lv>=75?4:0)}
+function escName(m){return m&4?'Corruption Rampage':m&2?'NaN_Run':m&1?'обычный · 3 этапа':'обычный'}
+function hostEsc(r){r=r||{meta:S.meta,players:S.players};const m=r.meta||{};if(m.host===uid||!m.host)return escMask();
+  const h=(r.players||[]).find(p=>p.id===m.host);if(h&&h.lv)return escMask(h.lv,popc(h.ft|0));return escMask()}
+function popc(x){let n=0;while(x){n+=x&1;x>>>=1}return n}
 function myFate(){const f=profile.fate||[],k=f.join(',');if(k!==_fmK){_fmK=k;_fm=f.reduce((m,id)=>m|((FATE.find(q=>q.id===id)||{bit:0}).bit),0)}return _fm}
 function fateSev(n){n=n===undefined?(profile.fate||[]).length:n;return 1+.15*Math.max(0,n-1)}   // проклятия усиливаются с каждой новой карточкой
 function fatePending(){const l=lvlOf(profile.xp),n=FATE_LV.filter(v=>l>=v).length;let ch=false;
@@ -3965,8 +3974,8 @@ function startRun(mode){
   if(!(mode>=0&&mode<MODES.length))mode=0;
   const seed=Math.floor(Math.random()*2e9)+1;
   const imp=mode===2?S.players[Math.floor(Math.random()*S.players.length)].id:'';
-  S.lastSeed=seed;S.mode=mode;S.imp=imp;
-  if(S.code)api('/api/room/'+S.code+'/set','POST',{id:uid,action:'meta',state:'playing',seed,level:S.diff,mode,imp});
+  S.lastSeed=seed;S.mode=mode;S.imp=imp;S.esc=escMask();S.escN=S.players.length;   // уровень побега хоста — для всех в комнате
+  if(S.code)api('/api/room/'+S.code+'/set','POST',{id:uid,action:'meta',state:'playing',seed,level:S.diff,mode,imp,esc:S.esc});
   startDescent(seed);
 }
 function renderLobby(){
@@ -3987,6 +3996,7 @@ function renderLobby(){
     b.innerHTML=D.n+'<div class="small">×'+D.xm+' опыта</div>';
   });
   $('#lHostNote').textContent=S.isHost?'(выбираешь ты — хост)':'(выбирает хост)';
+  {const e=S.code?hostEsc():escMask(),el=$('#lEsc'),h='Уровень побега:<b style="color:'+(e&4?'#ff3b4a':e&2?'#c77dff':'#ffe9a0')+'">'+escName(e)+'</b>'+(S.code&&(S.players||[]).length>1?'<i>у всех в комнате — как у '+(S.isHost?'тебя (ты овнер)':'овнера')+'; коррупция одна на всех</i>':'');if(el._h!==h){el.innerHTML=h;el._h=h}}
   $('#bGo').disabled=!S.isHost||!!S.desc;
   $('#bGo').textContent=S.isHost?'СПУСК В ЛИФТЕ':'Ждём хоста…';
 }
@@ -4017,7 +4027,7 @@ function applyRoom(r){
       else if(S.rollSeen===undefined)S.rollSeen=0}
     if(r.meta.state==='playing'&&r.meta.seed!==S.lastSeed&&!S.desc){
       if(S.rolling&&!amHost){S.rolling=false;$('#modeBox').style.display='none'}   // забег от хоста уже начался — окно закрываем
-      S.lastSeed=r.meta.seed;S.diff=r.meta.level;S.mode=r.meta.mode|0;S.imp=r.meta.imp||'';startDescent(r.meta.seed);
+      S.lastSeed=r.meta.seed;S.diff=r.meta.level;S.mode=r.meta.mode|0;S.imp=r.meta.imp||'';S.esc=r.meta.esc!==undefined?r.meta.esc|0:hostEsc(r);S.escN=r.players.length;startDescent(r.meta.seed);   // уровень побега — как у овнера
     }
   }else if(S.screen==='game'&&G){
     const now=performance.now();
@@ -4025,6 +4035,7 @@ function applyRoom(r){
       const o=G.ghosts.find(g=>g.id===p.id);
       return {id:p.id,name:CH[p.char||0].n,char:p.char||0,x:p.x||0,y:p.y||GY,hp:p.hp===undefined?100:p.hp,killed:!!(o&&o.killed),alive:p.alive!==false&&!(o&&o.killed),fin:!!p.finished,rt:now,dx:o?o.dx:(p.x||0),dy:o?o.dy:GY,ms:p.ms===undefined?-1:(p.ms|0),sk:p.sk|0,ft:p.ft|0};
     });
+    if(G.shw)shRoom(G,r);   // общая волна: данные ведущего, отбросы от других
     // убийства импостера
     if(G.mode===2){
       for(const p of r.players){
@@ -4385,7 +4396,8 @@ function startGame(diff,seed,mode,imp){
   AUD.init();AUD.duck(false);
   const L=makeLevel(diff,seed),ch=effChar(profile.sel),rnd=mb(seed*31+diff*977+5);
   const isImp=mode===2&&imp===uid;
-  const rmp=!isImp&&lvlOf(profile.xp)>=75;if(rmp&&!L.obby)L.len=Math.round(L.len*1.35);   // Corruption Rampage (ранг X): карты длиннее
+  const mp=!!S.code&&(S.escN|0)>=2&&S.esc!==undefined,esc=mp?S.esc|0:escMask();   // мультиплеер: уровень побега (этапы / NaN_Run / Rampage) у всех как у овнера
+  const rmp=!isImp&&!!(esc&4);if(rmp&&!L.obby)L.len=Math.round(L.len*1.35);   // Corruption Rampage (ранг X): карты длиннее
   // рельеф: горки (слайд вниз) и «долины» (вниз → вверх → обрыв), только на обычных картах
   const terr=[];
   if(!L.obby){
@@ -4453,7 +4465,7 @@ function startGame(diff,seed,mode,imp){
     }
   }
   // ранги после S (SS, уровень 60+): за маяком обби из 3 платформ и следующий этап; всего 3 маяка
-  const multi=!L.obby&&mode!==2&&!isImp&&lvlOf(profile.xp)>=60;
+  const multi=!L.obby&&mode!==2&&!isImp&&!!(esc&1);
   const segs=[{x0:-1e9,x1:L.len}],beacons=[{x:beaconX,top:lp.top,final:!multi,plat:lp,passed:false}];
   if(multi){
     const sr=mb(seed*41+diff*13+7);let prev=lp;
@@ -4488,9 +4500,10 @@ function startGame(diff,seed,mode,imp){
    if(fm&128)ch.speed*=1.15;   // Runaway Legs
    const r0=mb(seed*7+13);G.fr=r0;G.beamT=(12+r0()*10)/sev;G.silT=(6+r0()*5)/sev;G.frzT=0;G.frzN=(16+r0()*10)/sev;G.gustN=(14+r0()*10)/sev;
    G.col=(fm&128)&&!L.obby?makeBreak(G,sev):null;G.glT=0;G.glareCd=4;G.twinCd=0;G.sils=[];G.beam=null;G.gust=null;G.revived=false;G.jHeld=false;G.glide=false;G.crampT=0;G.crampN=14+r0()*10}
-  G.nan=!isImp&&(profile.fate||[]).length>=4;G.nanK=G.nan?1.2:1;   // NaN_Run: с 4 судьбами — карты в коррупции, игрок и коррупция ×1.2
+  G.nan=!isImp&&!!(esc&2);G.nanK=G.nan?1.2:1;G.esc=esc;G.escHost=mp&&(esc&4)&&!(escMask()&4);   // NaN_Run: с 4 судьбами — карты в коррупции, игрок и коррупция ×1.2
   G.rings=makeRings(G,seed);G.ringSp=1;G.ringAir=false;G.airDash=0;G.ringHold=0;G.ringTxt=null;
   G.starOK=!!(G.fm&16)&&!isImp&&!L.obby&&lvlOf(profile.xp)>=68;G.star=null;G.starFx=null;   // красная звезда сверхскорости: Data Wings + ранг SSS
+  G.shw=mp&&!isImp;G.shA=false;G.wq=null;G.wLoc=-9;S.wA=null;S.wpSeen={};S.pT={};for(const p of (S.players||[]))if(p.wp)S.wpSeen[p.id]=p.wp.n;if(G.shw)shInit(G);   // мультиплеер: одна общая волна коррупции на всех
   G.rmp=rmp;G.rmpV={m:new Map(),next:2.5,req:0,mode:'fly'};G.rmpFin=false;G.rmpF=0;if(rmp&&!L.obby&&!G.col)G.col=Object.assign(colBase(),{told:true});   // в Rampage пол на финальном этапе отрывается и без проклятия   // Corruption Rampage: всё в коррупции, предметы карты исчезают в 0/1 или улетают
   G.hints=lvlOf(profile.xp)<30?makeHints():[];G.hintCur=G.hintOld=null;G.titleCut=null;   // ранги F–B: мини-подсказки, когда действие нужно
   G.dark=0;G.grav=1;G.jm=1;G.mSp=1;G.mWall=1;G.jx=2;G.tie={near:0,far:0,k:0,lone:0,lt:0};
@@ -4934,8 +4947,9 @@ function respawn(g){g.dashFx=null;
       if(fx++<14&&p.x0-c.x<1400)for(let i=0;i<5;i++)g.particles.push({x:p.x0+Math.random()*BTW,y:GY+6+Math.random()*14,vx:(Math.random()-.5)*30,vy:-20-Math.random()*60,l:.7,l0:.7,col:Math.random()<.6?'#ff2a3a':'#ffd0d8',s:10+Math.random()*3,gr:-20,txt:Math.random()<.5?'0':'1'})}
     C.lifts=C.lifts.filter(L=>!L.gone)}
   if(!c.p&&g.col&&inHole(g,c.x)){let x=c.x;for(let k=0;k<20&&inHole(g,x);k++)x+=BTW;c.x=x+20}   // чекпоинт над пропастью — ставим за её край
-  g.px=c.x;g.py=c.top;g.vy=0;g.ground=true;g.onP=c.p||null;g.grace=1.4;g.stumble=0;g.slide=0;g.dash=0;g.trail=[];
-  g.wallX=Math.min(g.wallX,g.px-260);g.cam=g.px-CAMX;g.hurt=g.isImp?0:.4;g.shake=.3;
+  if(g.shw&&c.x<g.wallX+300){const sp=safeSpot(g,g.wallX+340);if(sp)g.check=sp}   // общая волна не откатывается: чекпоинт уже в коррупции — встаёшь прямо перед ней
+  {const c2=g.check;g.px=c2.x;g.py=c2.top;g.vy=0;g.ground=true;g.onP=c2.p||null}g.grace=1.4;g.stumble=0;g.slide=0;g.dash=0;g.trail=[];
+  if(!g.shw)g.wallX=Math.min(g.wallX,g.px-260);g.cam=g.px-CAMX;g.hurt=g.isImp?0:.4;g.shake=.3;
   g.spd=1;g.spdHold=0;g.sliding=false;g.comboT=0;
   ring(g,g.px,g.py-30,'#ffb300',120,.5);burst(g,g.px,g.py-30,24,'#ffd27a',420,4,.7,200);
 }
@@ -5082,11 +5096,66 @@ function btnFx(sel,cls){const b=$(sel);if(!b)return;if(!cls)cls=(sel==='#bJump'|
 cv.addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 document.addEventListener('contextmenu',e=>{if(S.screen==='game')e.preventDefault()});
 
+/* ===== мультиплеер: одна общая волна коррупции =====
+   Ведущий — первый по входу в комнату игрок, который ещё бежит (жив, не дошёл, не импостер). Он считает волну и раздаёт её (w, скорость, рывок, таймеры);
+   остальные считают ту же формулу и подтягиваются к ведущему. Скорость общая: уровень побега и режим как у овнера, конец карты — по лидеру забега,
+   личные ускорители (Crimson Carapace, полёт по кольцам) — только когда бежит один. Способности, отбрасывающие/замедляющие/замораживающие коррупцию,
+   действуют на волну для всех (у не-ведущего — сразу у себя и событием ведущему). Рывок — когда далеко оторвались все, к отстающему. Ведущий выбыл — ведёт следующий. */
+function shInit(g){const w=g.wallX,sl=g.wallSlowT,fz=g.wallFrzT;delete g.wallX;delete g.wallSlowT;delete g.wallFrzT;g._wx=w;g._wsl=sl;g._wfz=fz;
+  const P=(k,f)=>Object.defineProperty(g,k,{get(){return this[f]},set(v){wallSet(this,f,v)},configurable:true,enumerable:true});P('wallX','_wx');P('wallSlowT','_wsl');P('wallFrzT','_wfz')}
+function wallSet(g,f,v){const o=g[f];g[f]=v;if(!g.shw||g.shA||g.dead||g.fin)return;
+  const q=g.wq||(g.wq={d:0,sl:0,fz:0});if(f==='_wx'){if(v<o-.5){q.d+=o-v;g.wLoc=g.t}}else if(v>o+.05){const k=f==='_wsl'?'sl':'fz';q[k]=Math.max(q[k],v);g.wLoc=g.t}}
+function shRun(g){const out=[],me=!g.dead&&!g.fin&&!g.isImp,now=performance.now(),T=S.pT||{};
+  for(const p of (S.players||[])){if(p.id===uid){if(me)out.push({id:uid,x:g.px});continue}
+    if(p.id===g.imp||p.x===undefined||p.alive===false||p.finished||now-(T[p.id]||0)>1600)continue;out.push({id:p.id,x:p.x})}   // молчит дольше 1,6 с (свернул игру, обрыв) — не считаем
+  if(me&&!out.some(o=>o.id===uid))out.push({id:uid,x:g.px});return out}
+function shRoom(g,r){
+  const now=performance.now(),T=S.pT||(S.pT={});for(const p of r.players){if(p.id===uid)continue;const k=[p.x,p.y,p.hp,p.w,p.alive].join();if(T['k'+p.id]!==k){T['k'+p.id]=k;T[p.id]=now}}
+  const R=shRun(g),A=R.length?R[0].id:null;
+  for(const p of r.players){if(p.id===uid||!p.wp)continue;const n=p.wp.n;if(n>(S.wpSeen[p.id]||0)){S.wpSeen[p.id]=n;   // отбросы волны от других игроков применяет ведущий
+    if(A===uid&&!g.dead&&!g.fin){g._wx-=p.wp.d;g._wsl=Math.max(g._wsl,p.wp.sl/10);g._wfz=Math.max(g._wfz,p.wp.fz/10)}}}
+  if(A&&A!==uid){const p=r.players.find(q=>q.id===A);if(p&&p.w!==undefined){const k=[p.w,p.wv,p.wl,p.wsl,p.wfz,p.x].join();
+    if(!S.wA||S.wA.id!==A||S.wA.k!==k)S.wA={id:A,w:p.w,wv:p.wv|0,wl:p.wl|0,wsl:p.wsl|0,wfz:p.wfz|0,rt:performance.now(),k}}}}
+function wallShared(g,dt){
+  const L=g.L,R=shRun(g),A=R.length?R[0].id:uid,now=performance.now(),a=S.wA&&S.wA.id===A&&now-S.wA.rt<1500?S.wA:null,lead=A===uid||!a;g.shA=R.length>0&&A===uid;
+  const xs=R.map(o=>o.x),hi=xs.length?Math.max(...xs):g.px,lo=xs.length?Math.min(...xs):g.px,solo=R.length===1&&R[0].id===uid;
+  if(!lead&&g.t<5&&a.w-g._wx>900){g.shw=false;return}   // зашёл в забег поздно — волна уже далеко: играешь со своей
+  if(g.decoy&&g.decoy!==g.wDec){g.wDec=g.decoy;if(!lead){const q=g.wq||(g.wq={d:0,sl:0,fz:0});q.sl=Math.max(q.sl,g.decoy.dur);g.wLoc=g.t}}   // копия отвлекает волну у всех
+  let mw=g.mWall||1;if(g.mode===3){mw=1;for(const u of R){let d=1e9;for(const v of R)if(v!==u)d=Math.min(d,Math.abs(u.x-v.x));if(R.length>1&&d>750){mw=1.25;break}}}   // связка: кто-то оторвался — волна злее
+  const eF=Math.max(0,Math.min(1,((hi-g.st0)/(g.stB-g.st0)-.55)/.45)),bA=g.beacons.find(b=>b.x>hi+20)||g.beacons[g.beacons.length-1],cap=Math.max(g.wallMax,bA.x-160);
+  const wf=.95*(g.nanK||1)*(g.rmp?1.1:1)*(solo&&g.ringAir?((L.D&&L.D.air)||1.15):1)*(g.decoy?.3:1)*(g._wsl>0?.35:1)*(g._wfz>0?0:1)*(solo&&(g.fm&8)?1+.1*g.sev:1)*mw;
+  const w0=g._wx;g._wx=Math.min(g._wx+(L.sp*1.1+Math.min(g.t*2.8,L.sp*L.chase*1.4)+eF*L.sp*(.12+L.chase*.6))*dt*wf,Math.max(cap,g._wx));
+  const lg=g.lunge||(g.lunge={far:0,cd:4,st:null,t:0,from:0,to:0});
+  if(lead){const gp=lo-g._wx;lg.cd-=dt;   // рывок — когда далеко оторвались все (по отстающему), к нему
+    if(!lg.st){lg.far=(R.length&&gp>(g.rmp?1000:1100)&&!g.decoy&&g._wfz<=0&&!(g.sp&&g.sp.phase))?lg.far+dt:0;
+      if(lg.far>(g.rmp?1.1:1.5)&&lg.cd<=0){lg.st='warn';lg.t=0;sfx('engulf',0);toast(g,'КОРРУПЦИЯ ГОТОВИТ РЫВОК!','#ff3b6b')}}
+    else{lg.t+=dt;
+      if(lg.st==='warn'&&lg.t>=.65){lg.st='go';lg.t=0;lg.from=g._wx;g.shake=Math.max(g.shake,.7);g.flash=Math.max(g.flash,.12)}
+      if(lg.st==='go'){const u=Math.min(1,lg.t/.75),e=1-Math.pow(1-u,3);lg.to=Math.min(cap,Math.max(lg.from,lo-Math.max(300,CAMX-60)));g._wx=Math.max(g._wx,lg.from+(lg.to-lg.from)*e);if(u>=1){lg.st=null;lg.cd=g.rmp?7:9;lg.far=0;g._wsl=Math.max(g._wsl,g.rmp?1:1.6)}}}}
+  else{   // не ведущий: рывок показываем по сигналу ведущего, волну подтягиваем к нему
+    if(a.wl===1&&!lg.st){lg.st='warn';lg.t=0;sfx('engulf',0);toast(g,'КОРРУПЦИЯ ГОТОВИТ РЫВОК!','#ff3b6b')}
+    else if(a.wl===2&&lg.st!=='go'){lg.st='go';lg.t=0;g.shake=Math.max(g.shake,.7);g.flash=Math.max(g.flash,.12)}
+    else if(!a.wl&&lg.st&&(lg.st==='warn'||lg.t>=.75))lg.st=null;
+    if(lg.st)lg.t+=dt;
+    const age=Math.min(.5,(now-a.rt)/1000),tgt=a.w+a.wv*age,err=tgt-g._wx,loc=g.t-g.wLoc<.9;   // свой отброс ещё не дошёл до ведущего — вперёд не тянем
+    if(!(loc&&err>0)){if(Math.abs(err)>700)g._wx=tgt;else g._wx+=err*Math.min(1,dt*(a.wl===2?12:4))}
+    if(!loc){g._wsl=Math.max(0,a.wsl/10-age);g._wfz=Math.max(0,a.wfz/10-age)}}
+  g.wv=(g._wx-w0)/Math.max(dt,1e-3);
+}
+// чекпоинт оказался в общей волне: ровное безопасное место прямо перед ней (не дальше своего маяка)
+function safeSpot(g,x0){
+  const lim=(g.beacons[g.stage]||g.beacons[g.beacons.length-1]).x-220;let best=null;
+  if(!g.obby)for(let x=x0;x<Math.min(x0+1600,lim);x+=40){if(groundH(g,x)!==GY)continue;if(g.terr.some(f=>x>f.x0-200&&x<f.x1+120))continue;
+    if(g.obs.some(o=>!o.hit&&!o.cf&&x>o.x-180&&x<o.x+(o.w||40)+80))continue;if(g.col&&(inHole(g,x-30)||inHole(g,x)||inHole(g,x+90)))continue;return {x,top:GY}}
+  for(const p of g.plats){if(p.gone>0||p.start||p.kind==='crumble'||p.kind==='move'||p.x1-p.x0<90||p.x0+20<x0||p.x0>lim)continue;if(!best||p.x0<best.p.x0)best={x:p.x0+40,top:ptop(p),p}}
+  return best}
 function sendState(){
   if(!S.code||!G)return;
   const b={id:uid,action:'player',name:myName,char:profile.sel,ms:msLook(profile.sel),sk:skLook(profile.sel),lv:lvlOf(profile.xp),ft:myFate(),x:Math.round(G.px),y:Math.round(G.py),alive:!G.dead,finished:G.fin,hp:Math.max(0,Math.round(G.hp/G.ch.hp*100))};
   if(G.pz)b.pz=G.pz;
   if(G.kill)b.kill=G.kill;
+  if(G.shw){if(G.shA){const lg=G.lunge;b.w=Math.round(G._wx);b.wv=Math.round(G.wv||0);b.wl=lg&&lg.st==='warn'?1:lg&&lg.st==='go'?2:0;b.wsl=Math.round(G._wsl*10);b.wfz=Math.round(G._wfz*10)}   // ведущий раздаёт общую волну
+    const q=G.wq;if(q&&(q.d>0||q.sl>0||q.fz>0)){b.wp={d:Math.round(q.d),sl:Math.round(q.sl*10),fz:Math.round(q.fz*10),n:Date.now()};G.wq=null}}   // остальные — свои отбросы/замедления волны
   api('/api/room/'+S.code+'/set','POST',b);
 }
 
@@ -5095,7 +5164,7 @@ function update(dt){
   const g=G;if(g.over){if(g.deathFx)deathTick(g,dt);return}
   if(g.hitStop>0){g.hitStop-=dt;return}   // стоп-кадр при броске NPC в коррупцию
   if(g.frzT>0&&!g.dead&&!g.fin){   // Broken Halo: всё замерло, кроме коррупции
-    g.frzT-=dt;g.wallX=Math.min(g.wallX+g.L.sp*1.25*dt,g.wallMax);
+    g.frzT-=dt;if(g.shw)wallShared(g,dt);else g.wallX=Math.min(g.wallX+g.L.sp*1.25*dt,g.wallMax);
     if(g.px-g.wallX<30){g.frzT=0}else return}
   g.t+=dt;
   const ch=g.ch,L=g.L;
@@ -5175,6 +5244,7 @@ function update(dt){
     // --- коррупция ---
     g.endF=Math.max(0,Math.min(1,((g.px-g.st0)/(g.stB-g.st0)-.55)/.45));   // приближаемся к концу: коррупция ускоряется и охватывает карту
     if(g.endF>.03&&!g.endWarn){g.endWarn=true;toast(g,'ДАТА-КОРРУПЦИЯ ОХВАТЫВАЕТ КАРТУ!','#ff3b6b');g.shake=.8;sfx('engulf')}
+    if(g.shw)wallShared(g,dt);else{   // мультиплеер — общая волна (wallShared), иначе своя
     const wf=.95*(g.nanK||1)*(g.rmp?1.1:1)*(g.ringAir?((g.L.D&&g.L.D.air)||1.15):1)*(g.decoy?.3:1)*(g.wallSlowT>0?.35:1)*(g.wallFrzT>0?0:1)*(g.fm&8?1+.1*g.sev:1)*(g.mWall||1);   // копия отвлекает, ЭМИ замедляет; панцирь — коррупция быстрее (сильнее с каждой карточкой)
     g.wallX=Math.min(g.wallX+(L.sp*1.1+Math.min(g.t*2.8,L.sp*L.chase*1.4)+g.endF*L.sp*(.12+L.chase*.6))*dt*wf,g.wallMax);   // коррупция замедлена на 20%
     // игрок далеко оторвался (> 1100 px дольше 1,5 с) — коррупция предупреждает и делает массивный рывок к нему (до ~480 px позади); после — 9 с передышки
@@ -5183,7 +5253,7 @@ function update(dt){
         if(lg.far>(g.rmp?1.1:1.5)&&lg.cd<=0){lg.st='warn';lg.t=0;sfx('engulf',0);toast(g,'КОРРУПЦИЯ ГОТОВИТ РЫВОК!','#ff3b6b')}}
       else{lg.t+=dt;
         if(lg.st==='warn'&&lg.t>=.65){lg.st='go';lg.t=0;lg.from=g.wallX;lg.to=Math.min(g.wallMax,Math.max(g.wallX,g.px-Math.max(300,CAMX-60)));g.shake=Math.max(g.shake,.7);g.flash=Math.max(g.flash,.12)}
-        if(lg.st==='go'){const u=Math.min(1,lg.t/.75),e=1-Math.pow(1-u,3);lg.to=Math.min(g.wallMax,Math.max(lg.from,g.px-Math.max(300,CAMX-60)));g.wallX=Math.max(g.wallX,lg.from+(lg.to-lg.from)*e);if(u>=1){lg.st=null;lg.cd=g.rmp?7:9;lg.far=0;g.wallSlowT=Math.max(g.wallSlowT,g.rmp?1:1.6)}}}}
+        if(lg.st==='go'){const u=Math.min(1,lg.t/.75),e=1-Math.pow(1-u,3);lg.to=Math.min(g.wallMax,Math.max(lg.from,g.px-Math.max(300,CAMX-60)));g.wallX=Math.max(g.wallX,lg.from+(lg.to-lg.from)*e);if(u>=1){lg.st=null;lg.cd=g.rmp?7:9;lg.far=0;g.wallSlowT=Math.max(g.wallSlowT,g.rmp?1:1.6)}}}}}
     const gap=g.px-g.wallX;
     g.near=Math.max(0,Math.min(1,1-(gap-30)/(ch.stealth?250:300)));
     AUD.corrupt(g.near,g.endF);
@@ -5905,7 +5975,7 @@ function modeUpdate(g,dt){
     if(C.ev){C.t-=dt;if(C.t<=0){C.ev=null;C.next=3.5+C.R()*3.5}}
     else{C.next-=dt;if(C.next<=0){let k;do k=Math.floor(C.R()*CHAOS.length);while(k===C.last);C.last=k;C.ev=CHAOS[k];C.t=C.dur=C.ev.d;C.fx=1;sfx('chaos');
       ring(g,g.px,g.py-40,C.ev.col,140,.5);digits(g,g.px,g.py-50,12,[C.ev.col,'#fff'],320,.6);
-      if(C.ev.id==='push'){g.wallX-=320;g.wallSlowT=Math.max(g.wallSlowT,1.2);g.shake=Math.max(g.shake,.3)}}}
+      if(C.ev.id==='push'&&!(g.shw&&!g.shA)){g.wallX-=320;g.wallSlowT=Math.max(g.wallSlowT,1.2);g.shake=Math.max(g.shake,.3)}}}
     const id=C.ev&&C.ev.id;
     if(id==='heavy'){grav=1.3;jm=1.14}else if(id==='dark')dark=1;
     else if(id==='turbo'){ps=1.3;ws=1.12}else if(id==='rage')ws=1.3;else if(id==='jump3')jx=3}
@@ -6593,7 +6663,7 @@ function drawRmpIntro(c,g,t,W,NAR){   // заставка Rampage: шторки,
     c.fillStyle='rgba(0,229,255,.75)';c.fillText(ch,-3,0);c.fillStyle='rgba(255,20,60,.95)';c.fillText(ch,3,0);c.fillStyle=a<1?'#ffffff':'#ffd8de';c.fillText(ch,0,0);c.restore()}
   if(brk>0){c.font='bold 12px monospace';for(let q=0;q<30;q++){const u=brk,px=W/2-tw/2+RN(q*3.3)*tw,py=yy-u*(40+RN(q)*120);c.globalAlpha=(1-u)*.9;c.fillStyle=q%3?'#ff2a3a':'#ffd0d8';c.fillText(q%2?'1':'0',px+(RN(q*7)-.5)*40*u,py)}c.globalAlpha=1}
   const ul=Math.max(0,Math.min(1,(T-1)/.35))*(1-brk);if(ul>0){c.fillStyle='#ff2a3a';c.fillRect(W/2-tw/2*ul,yy+fs*.6,tw*ul,3);c.fillStyle='rgba(255,220,228,.9)';c.fillRect(W/2-tw/2*ul,yy+fs*.6,tw*ul,1)}
-  const sub='РАНГ X · ВСЯ КАРТА В КОРРУПЦИИ',n=Math.floor(Math.max(0,Math.min(1,(T-1.2)/.6))*sub.length);
+  const sub=g.escHost?'ПОБЕГ ОВНЕРА · ВСЯ КАРТА В КОРРУПЦИИ':'РАНГ X · ВСЯ КАРТА В КОРРУПЦИИ',n=Math.floor(Math.max(0,Math.min(1,(T-1.2)/.6))*sub.length);
   if(n>0&&brk<1){c.globalAlpha=1-brk;c.font=(NAR?'bold 11px':'bold 15px')+' monospace';c.fillStyle='#ff8a9a';c.fillText(sub.slice(0,n)+(n<sub.length&&fr%2?'█':''),W/2,yy+fs*.6+(NAR?16:22));c.globalAlpha=1}
   c.textBaseline='alphabetic';
 }
