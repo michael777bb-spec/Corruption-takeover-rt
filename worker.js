@@ -9,6 +9,7 @@ const json = (d, s = 200) =>
 const ROOM_TTL_MS = 15 * 60 * 1000; // пустая комната удаляется через 15 минут
 const MAX_PLAYERS = 4;
 const FATE_IDS = ["arm", "eye", "halo", "twin", "wings", "heart", "nth", "legs"]; // карточки Take Your Fate (nth — Nowhere To Hide)
+const ACC_IDS = ["radar", "mag", "spring", "kit"]; // аксессуары магазина
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
@@ -138,6 +139,7 @@ export class Room extends DurableObject {
     if (b.sk !== undefined) p.sk = clampInt(b.sk, 0, 9);
     if (b.lv !== undefined) p.lv = clampInt(b.lv, 1, 999);
     if (b.ft !== undefined) p.ft = clampInt(b.ft, 0, 255); // карточки Take Your Fate (битовая маска внешности)
+    if (b.ac !== undefined) p.ac = clampInt(b.ac, 0, 15); // надетые аксессуары (1 наушники · 2 перчатки · 4 кроссовки · 8 рюкзак)
     if (b.vote && typeof b.vote === "object") p.vote = { id: clampInt(b.vote.id, 1, 2147483647), m: clampInt(b.vote.m, 0, 5) }; // голос за режим
     if (b.x !== undefined) {
       p.x = clampInt(b.x, 0, 100000);
@@ -228,7 +230,11 @@ export default {
             // Take Your Fate: выбранные карточки (навсегда) и сколько окон уже пройдено
             fate: [...new Set((Array.isArray(b.profile.fate) ? b.profile.fate : []).filter((f) => FATE_IDS.includes(f)))].slice(0, 8),
             fateT: clampInt(b.profile.fateT, 0, 8),
+            // аксессуары: купленные (acO) и надетые (acE) — по одному на слот: голова, руки, ноги, спина
+            acO: [...new Set((Array.isArray(b.profile.acO) ? b.profile.acO : []).filter((a) => ACC_IDS.includes(a)))],
+            acE: [],
           };
+          profile.acE = [...new Set((Array.isArray(b.profile.acE) ? b.profile.acE : []).filter((a) => profile.acO.includes(a)))];
           for (let i = 0; i <= 4; i++) {
             profile.cx[i] = clampInt((b.profile.cx || {})[i], 0, 1e9);
             profile.skins[i] = [...new Set(((b.profile.skins || {})[i] || []).filter((k) => Number.isInteger(k) && k >= 1 && k <= 9))];
