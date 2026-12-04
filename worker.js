@@ -10,6 +10,7 @@ const ROOM_TTL_MS = 15 * 60 * 1000; // пустая комната удаляе�
 const MAX_PLAYERS = 4;
 const FATE_IDS = ["arm", "eye", "halo", "twin", "wings", "heart", "nth", "legs"]; // карточки Take Your Fate (nth — Nowhere To Hide)
 const ACC_IDS = ["radar", "mag", "spring", "kit"]; // аксессуары магазина
+const MAX_CHAR = 5; // персонажи 0…5 (5 — Колди)
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
@@ -87,7 +88,7 @@ export class Room extends DurableObject {
       server.serializeAttachment({
         id,
         name: cleanName(url.searchParams.get("name")),
-        char: clampInt(url.searchParams.get("char"), 0, 4),
+        char: clampInt(url.searchParams.get("char"), 0, MAX_CHAR),
         joined: Date.now(),
       });
       await this.ctx.storage.deleteAlarm();
@@ -134,7 +135,7 @@ export class Room extends DurableObject {
     }
 
     // обновление своего игрока
-    const p = { ...me, name: cleanName(b.name ?? me.name), char: clampInt(b.char ?? me.char, 0, 4) };
+    const p = { ...me, name: cleanName(b.name ?? me.name), char: clampInt(b.char ?? me.char, 0, MAX_CHAR) };
     if (b.ms !== undefined) p.ms = clampInt(b.ms, -1, 3);
     if (b.sk !== undefined) p.sk = clampInt(b.sk, 0, 9);
     if (b.lv !== undefined) p.lv = clampInt(b.lv, 1, 999);
@@ -216,7 +217,7 @@ export default {
           const b = await readBody(req);
           const id = cleanId(b.id);
           if (!id || !b.profile) return json({ error: "bad" }, 400);
-          const owned = [...new Set([0, ...(b.profile.owned || [])].filter((i) => Number.isInteger(i) && i >= 0 && i <= 4))];
+          const owned = [...new Set([0, ...(b.profile.owned || [])].filter((i) => Number.isInteger(i) && i >= 0 && i <= MAX_CHAR))];
           const profile = {
             xp: clampInt(b.profile.xp, 0, 1e9),
             money: clampInt(b.profile.money, 0, 1e9),
@@ -235,7 +236,7 @@ export default {
             acE: [],
           };
           profile.acE = [...new Set((Array.isArray(b.profile.acE) ? b.profile.acE : []).filter((a) => profile.acO.includes(a)))];
-          for (let i = 0; i <= 4; i++) {
+          for (let i = 0; i <= MAX_CHAR; i++) {
             profile.cx[i] = clampInt((b.profile.cx || {})[i], 0, 1e9);
             profile.skins[i] = [...new Set(((b.profile.skins || {})[i] || []).filter((k) => Number.isInteger(k) && k >= 1 && k <= 9))];
             profile.skinSel[i] = clampInt((b.profile.skinSel || {})[i], 0, 9);

@@ -1220,7 +1220,10 @@ const CH=[
   abn:'Блок',abd:'Кнопка: 2,5 с полного блока урона и отброс дата-коррупции. Плюс щит от 1 удара, восстанавливается за 12 с. Перезарядка 12 с'},
  {n:'Хакер',price:12000,xp:14000,wins:20,color:'#66ff99',hp:130,speed:1.08,jump:1.05,shield:1,dcd:2.5,ab:'sudo',cd:45,drainMul:.85,
   perk:'Сильнейший: +8% скорость, щит, быстрый даш (2,5 с), 130 ХП',
-  abn:'Взлом системы',abd:'Кнопка: 4 с неуязвимости, ускорение, +30 ХП и мощный отброс дата-коррупции. Перезарядка 45 с'}
+  abn:'Взлом системы',abd:'Кнопка: 4 с неуязвимости, ускорение, +30 ХП и мощный отброс дата-коррупции. Перезарядка 45 с'},
+ {n:'Колди',price:5000,xp:0,wins:0,color:'#72b3d1',hp:100,speed:1.07,jump:1.3,shield:0,dcd:1.2,ab:'chill',cd:2,frz:2,drainMul:1,
+  perk:'Ледяная кошка: скорость +7%, прыжок +30%, очень быстрый рывок (1,2 с), 100 ХП',
+  abn:'Заморозка',abd:'Кнопка: дата-коррупция замерзает на 2 с. Перезарядка 2 с — начинается, когда лёд растает'}
 ];
 /* ===== скины ===== (pal — перекраска; lv — нужный уровень персонажа) */
 const SKINS=[
@@ -1248,7 +1251,8 @@ const SKINS=[
   {n:'Красный хакер',price:1200,lv:1,pal:{shirt:'#3a1418',pants:'#1c1016',acs:['visor','antenna'],ac:'#ff3b3b'}},
   {n:'Золотой хакер',price:2800,lv:4,pal:{shirt:'#3a2f12',pants:'#201a0c',acs:['visor','jet'],ac:'#ffd54f'}},
   {n:'Матрица',price:3400,lv:6,pal:{shirt:'#0f2a1a',pants:'#08140d',acs:['visor','rain'],ac:'#39ff88'}},
-  {n:'Фиолетовый',price:4000,lv:8,pal:{shirt:'#2c1a4a',pants:'#140c24',acs:['halo','antenna'],ac:'#b388ff'}}]
+  {n:'Фиолетовый',price:4000,lv:8,pal:{shirt:'#2c1a4a',pants:'#140c24',acs:['halo','antenna'],ac:'#b388ff'}}],
+ [{n:'Классика',price:0,pal:{}}]   // Колди
 ];
 const skinOf=id=>{const k=(profile.skinSel||{})[id]||0;return (k===0||((profile.skins||{})[id]||[]).includes(k))?k:0};
 /* ===== уровни персонажей (растут, когда играешь за него) и майлстоуны M1–M4 ===== */
@@ -1258,7 +1262,7 @@ const cLvl=id=>Math.floor(Math.sqrt(((profile.cx||{})[id]||0)/50))+1;
 /* майлстоун — это скин: надет либо обычный скин, либо открытый майлстоун (вид M1–M4), не вместе. Если ещё не выбирал — на обычном образе виден последний открытый майлстоун */
 const msLook=id=>{const sel=(profile.msSel||{})[id],m=msOf(id);if(sel===undefined||sel===null)return ((profile.skinSel||{})[id]||0)===0?m:-1;return sel>=0&&sel<=m?sel:-1};
 const skLook=id=>msLook(id)>=0?0:skinOf(id);
-const msOf=id=>{const x=((profile.cx||{})[id])||0,T=MSXC(id);return x>=T[3]?3:x>=T[2]?2:x>=T[1]?1:x>=T[0]?0:-1};   // -1 = обычный образ (Мэллиот до M1)
+const msOf=id=>{if(!MSD[id])return -1;const x=((profile.cx||{})[id])||0,T=MSXC(id);return x>=T[3]?3:x>=T[2]?2:x>=T[1]?1:x>=T[0]?0:-1};   // -1 = обычный образ (Мэллиот до M1)
 const MSD=[
  ['Новый образ: большой термокороб со светоотражающей полосой. Второе дыхание лечит 50 ХП вместо 40.','Срочный заказ: жилет со светоотражающими полосами. После Второго дыхания 3 с бежишь на 20% быстрее; перезарядка 45 → 38 с.','Посылка (кнопка Q): гарнитура и посылки на коробе. Бросаешь посылку назад — дата-коррупция отброшена на 260 и замедлена на 3 с (перезарядка 35 с).','Легенда доставки: короб горит оранжевым неоном, за тобой тянется шлейф. Скорость +4%, рывок 3 → 2,5 с.'],
  ['Новый образ: коробки с пиццей на голове. Пицца лечит союзника на 35 ХП.','Горячая доставка: перезарядка пиццы 20 → 14 с, а бросая пиццу ты лечишь себя на 10 ХП. Появляется немного дата-коррупции.','Красный поток (кнопка Q): красные цифры отбрасывают дата-коррупцию на 300 и замедляют её на 2,5 с (перезарядка 40 с). Дата-коррупции становится больше.','Красная кровь: +4% скорости, регенерация +1,2 ХП/с, призрак друга возвращается чаще (22/34 с). Дата-коррупция охватывает Мэллиота.'],
@@ -1429,7 +1433,8 @@ const CS=[
  {skin:'#c9a98a',shirt:'#c0372d',sl:0,pants:'#0b0b0b',shoe:'#0b0b0b',hair:'#33241f'},
  {skin:'#f3d3bd',shirt:'#1a1730',sl:.92,pants:'#100e1c',shoe:'#f1f0f8',hair:'#7d4a3a'},
  {skin:'#d9b08c',shirt:'#3d4b63',sl:.6,pants:'#1c212b',shoe:'#0d0f13',hair:'#2a1d12'},
- {skin:'#d9b99b',shirt:'#17191e',sl:.8,pants:'#2a2f38',shoe:'#0d0f13',hair:'#0b0b0e'}];
+ {skin:'#d9b99b',shirt:'#17191e',sl:.8,pants:'#2a2f38',shoe:'#0d0f13',hair:'#0b0b0e'},
+ {skin:'#fde9cc',shirt:'#3f7591',sl:.36,pants:'#72b3d1',shoe:'#73aecc',hair:'#664429'}];   // Колди: синяя футболка, голубые шорты, каштановые волосы
 /* ===== объёмные блоки персонажей: свет сверху-слева, тень снизу-справа, контур, блик ===== */
 let BXFLAT=false,BXD=0;   // BXFLAT — без затенения (шлейф даша); BXD — затемнение дальних конечностей
 function shadeBox(c,x,y,w,h){   // накладывается на уже залитый текущий путь
@@ -1560,6 +1565,50 @@ function accModel(c,id,x,y,s,t,hl){   // модель на прилавке/ка
     if(!BXFLAT){c.strokeStyle='rgba(90,170,255,.7)';c.lineWidth=.8;for(let q=0;q<2;q++){const u=(t*1.5+q*.5)%1;c.globalAlpha=1-u;c.beginPath();c.arc(0,-4,4+u*7,Math.PI*1.15,Math.PI*1.85);c.stroke()}c.globalAlpha=1}}
   else if(id==='spring'){c.scale(1.9,1.9);const sq=hl?Math.abs(Math.sin(t*4))*1.2:0;c.save();c.translate(-6,-26+sq);accShoe(c);c.restore();c.save();c.translate(6,-25.4+sq);accShoe(c);c.restore()}   // пара кроссовок
   else if(id==='kit'){accPack(c,-9,-30,1.4);c.fillStyle='#8a857a';c.fillRect(-7,-33,3,4);c.fillRect(4,-33,3,4);c.fillRect(-7,-34,14,2)}
+  c.restore()}
+/* ===== Колди: длинные каштановые волосы, кошачье ушко, хвост с узором, гетры и голубые туфли ===== */
+function flake(c,x,y,r,a){   // снежинка из 6 лучиков (цвет и толщина — снаружи)
+  c.beginPath();for(let k=0;k<3;k++){const q=a+k*Math.PI/3,dx=Math.cos(q)*r,dy=Math.sin(q)*r;c.moveTo(x-dx,y-dy);c.lineTo(x+dx,y+dy)}
+  for(let k=0;k<6;k++){const q=a+k*Math.PI/3,mx=x+Math.cos(q)*r*.6,my=y+Math.sin(q)*r*.6;for(const d of[-.6,.6]){c.moveTo(mx,my);c.lineTo(mx+Math.cos(q+d)*r*.32,my+Math.sin(q+d)*r*.32)}}c.stroke()}
+function kolLeg(c){   // в координатах ноги: шорты сверху (это сама нога), кожа, гетры со складкой, туфля с тёмной подошвой
+  bx(c,-5.5,7.5,11,5,'#fde9cc',0);bx(c,-5.5,12,11,7.5,'#a0c4d4',0);
+  if(!BXFLAT){c.fillStyle='rgba(0,0,0,.24)';c.fillRect(-5.5,7.5,11,1.1);c.fillStyle='rgba(0,0,0,.14)';c.fillRect(-5.5,12,11,.9);
+    c.strokeStyle='#45798f';c.lineWidth=.8;c.lineCap='round';c.beginPath();c.moveTo(-3,14);c.quadraticCurveTo(0,15.6,3,14);c.stroke();c.lineCap='butt'}
+  bx(c,-6,18.5,12.5,6,'#73aecc',2);c.fillStyle='#3e7691';c.fillRect(-6,22.4,12.5,2.1);
+  if(!BXFLAT){c.fillStyle='rgba(255,255,255,.22)';c.fillRect(-5,19.3,8,1)}}
+function kolHairBack(c,col,hy,torTop,hipY,t,run){   // волосы за спиной до бёдер, кончики острые; на бегу развеваются назад
+  const sw=Math.sin(t*(run?11:2))*(run?1.6:.8)-(run?6:0),b=hipY+3;
+  c.fillStyle=col;c.beginPath();c.moveTo(3,hy-1);c.quadraticCurveTo(-11,hy-4,-12.5,hy+12);
+  c.quadraticCurveTo(-14+sw*.5,torTop+14,-15+sw,b);c.lineTo(-12.5+sw*.95,b-4.5);c.lineTo(-10.5+sw*.9,b+1.5);c.lineTo(-8+sw*.8,b-5);c.lineTo(-5.8+sw*.7,b-.5);c.lineTo(-3.5+sw*.5,b-6);
+  c.lineTo(-2,torTop+4);c.lineTo(3,hy+14);c.closePath();c.fill();shadeBox(c,-15+Math.min(0,sw),hy-4,18,b-hy+6);
+  if(!BXFLAT){c.strokeStyle='rgba(0,0,0,.22)';c.lineWidth=.8;c.beginPath();c.moveTo(-10,hy+10);c.quadraticCurveTo(-11.5+sw*.3,torTop+12,-11.5+sw*.85,b-3);c.moveTo(-6,hy+14);c.quadraticCurveTo(-7+sw*.3,torTop+14,-7.5+sw*.75,b-4);c.stroke()}}
+function kolTail(c,t,hipY,torTop,run,air,sl,cmp){   // хвост: голубой, по нему тёмно-синие завитки и точки; качается, на бегу тянется назад
+  const sw=Math.sin(t*(run?10:2.2)),k=sl?0:run?1:air?.6:0,x0=-8,y0=hipY-2;
+  let cx=(cmp?-17:-20)-k*8,cy=hipY+30-k*18,x2=(cmp?-36:-44)-k*6+sw*(run?1.5:2.5),   /* cmp — хвост покороче для витрин и карточек */y2=torTop+2+k*14+sw*(run?3:2);
+  c.save();c.translate(x0,y0);if(sl){c.rotate(1.3);cx=-20;cy=-3;x2=-42+sw*1.5;y2=-12+sw*2}else{cx-=x0;cy-=y0;x2-=x0;y2-=y0}   // в слайде тело лежит — хвост рисуется «по миру», назад и чуть вверх
+  const P=u=>{const v=1-u;return [2*v*u*cx+u*u*x2,2*v*u*cy+u*u*y2]},D=u=>{const v=1-u;return [2*v*cx+2*u*(x2-cx),2*v*cy+2*u*(y2-cy)]};
+  const path=()=>{c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(cx,cy,x2,y2)};
+  c.lineCap='round';c.lineJoin='round';
+  path();c.strokeStyle=BXFLAT?'#86adc0':'#2f5f78';c.lineWidth=10.4;c.stroke();   // контур
+  path();c.strokeStyle='#9fc5d2';c.lineWidth=8.4;c.stroke();
+  if(!BXFLAT){
+    const line=(u0,u1,n,off,al)=>{c.beginPath();for(let i=0;i<=n;i++){const u=u0+(u1-u0)*i/n,[px,py]=P(u),[dx,dy]=D(u),l=Math.hypot(dx,dy)||1,o=off(i,u),a=al?al(i):0,X=px-dy/l*o+dx/l*a,Y=py+dx/l*o+dy/l*a;i?c.lineTo(X,Y):c.moveTo(X,Y)}c.stroke()};
+    c.strokeStyle='rgba(0,0,0,.16)';c.lineWidth=2.2;line(.05,.97,24,()=>3);   // тень снизу
+    c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=1.4;line(.08,.95,24,()=>-2.8);   // блик сверху
+    c.strokeStyle='#45798f';c.lineWidth=1.3;line(.1,.97,110,i=>Math.sin(i*.62)*2.4,i=>-Math.cos(i*.62)*1.3);   // завитки-петельки
+    c.fillStyle='#45798f';for(const [u,o] of[[.28,2.9],[.52,-2.8],[.74,2.7],[.92,-1.8]]){const [px,py]=P(u),[dx,dy]=D(u),l=Math.hypot(dx,dy)||1;c.beginPath();c.arc(px-dy/l*o,py+dx/l*o,.85,0,7);c.fill()}}
+  c.restore()}
+function kolHead(c,col,hy,lk,t){   // шапка волос с пробором, две пряди на лице (левый глаз почти закрыт), кошачье ушко справа
+  const px=.8+lk*.4;
+  c.fillStyle=col;c.beginPath();c.moveTo(-9.6,hy+18);c.lineTo(-9.6,hy+1);c.quadraticCurveTo(-9.4,hy-3.4,-3,hy-3.4);c.lineTo(3,hy-3.4);c.quadraticCurveTo(9.4,hy-3.4,9.7,hy+1);c.lineTo(9.9,hy+21);
+  c.lineTo(7.4,hy+17.5);c.lineTo(6.6+lk*.2,hy+10);c.quadraticCurveTo(5.8+lk*.25,hy+3.6,px+1.2,hy+1.2);
+  c.lineTo(px,hy+1.6);c.quadraticCurveTo(-2.2,hy+6,-4.6,hy+11.5);c.lineTo(-7.2,hy+18);c.closePath();c.fill();shadeBox(c,-9.8,hy-3.4,19.7,24.4);
+  if(!BXFLAT){c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=.8;c.beginPath();c.moveTo(px,hy-2.8);c.lineTo(px,hy+1.4);c.moveTo(-6.4,hy+3);c.quadraticCurveTo(-7.6,hy+9,-8.3,hy+15.5);c.moveTo(8.2,hy+4);c.lineTo(8.7,hy+16);c.stroke();
+    c.fillStyle='rgba(255,255,255,.14)';c.beginPath();c.ellipse(-3.6,hy-1.6,3.6,1,-.15,0,7);c.fill()}
+  c.save();c.translate(6.2,hy-1.4);c.rotate(.1+Math.pow(Math.max(0,Math.sin(t*1.3)),30)*.28);   // ушко иногда дёргается
+  c.fillStyle='#3e7691';c.beginPath();c.moveTo(-5.4,1.4);c.lineTo(4.6,1.4);c.lineTo(3.8,-7.6);c.quadraticCurveTo(3.3,-8.8,2.3,-8.1);c.closePath();c.fill();
+  c.fillStyle='#9fc5d2';c.beginPath();c.moveTo(.2,1);c.lineTo(4,1);c.lineTo(3.4,-6.6);c.quadraticCurveTo(.8,-3.4,.2,1);c.closePath();c.fill();
+  if(!BXFLAT){c.fillStyle='rgba(0,0,0,.2)';c.fillRect(-5.2,.4,9.8,1.2)}
   c.restore()}
 function bx(c,x,y,w,h,col,r){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r===undefined?2:r);c.fill();
   if(BXFLAT){c.fillStyle='rgba(255,255,255,.1)';c.fillRect(x,y,w,2);c.fillStyle='rgba(0,0,0,.16)';c.fillRect(x,y+h-3,w,3);return}
@@ -1754,6 +1803,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
       const lim=(x0,y0,an,w,l)=>{c.save();c.translate(x0,y0);c.rotate(an);c.beginPath();c.roundRect(-w/2,-1,w,l,2);c.fill();c.restore()};
       lim(-16,shY,aB,10,26);lim(-5.5,hipY,lB,11,25);lim(5.5,hipY,lF,11,25);c.beginPath();c.roundRect(-11,torTop,22,26,3);c.roundRect(-8.5,hy,17,17,4);c.roundRect(-14,hy+3,17,40,5);c.fill();lim(16,shY,aF,10,26);
       c.restore()}c.globalAlpha=alpha}
+  if(id===5){kolHairBack(c,K.hair,hy,torTop,hipY,t,rn||fast);kolTail(c,t,hipY,torTop,rn||fast,air,!!e.slide,!!e.tailC)}   // Колди: длинные волосы и хвост за спиной
   if((ACM&8)&&!(id===0&&MSO>=0))accPack(c,-23,torTop+2);   // рюкзак-аптечка за спиной
   if(id===0){
     if(MSO>=0){const X=-32,Y=-57+bob;   // Курьер M1+: большой термокороб
@@ -1814,7 +1864,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   BXD=.34;rArm(c,-16,shY,aB,LK&&LK.armB||K.shirt,LK&&LK.slB!==undefined?LK.slB:slv,K.skin,null);if(LK)limbFx(c,LK,-16,shY,aB,0,'armB',3.1);
   if(ACM&2){c.save();c.translate(-16,shY);c.rotate(aB);accGlove(c);c.restore()}
   // ----- ноги -----
-  rLeg(c,-5.5,hipY,lB,K.pants,K.shoe);if(ACM&4){c.save();c.translate(-5.5,hipY);c.rotate(lB);accShoe(c);c.restore()}if(LK)limbFx(c,LK,-5.5,hipY,lB,1,'legB',7.7);if(FT&128)legFx(c,-5.5,hipY,lB,1,t,FA,e.cramp);BXD=0;rLeg(c,5.5,hipY,lF,K.pants,K.shoe);if(ACM&4){c.save();c.translate(5.5,hipY);c.rotate(lF);accShoe(c);c.restore()}if(LK)limbFx(c,LK,5.5,hipY,lF,1,'legF',11.3);if(FT&128)legFx(c,5.5,hipY,lF,0,t,FA,e.cramp);c.globalAlpha=alpha;
+  rLeg(c,-5.5,hipY,lB,K.pants,K.shoe);if(id===5){c.save();c.translate(-5.5,hipY);c.rotate(lB);kolLeg(c);c.restore()}if(ACM&4){c.save();c.translate(-5.5,hipY);c.rotate(lB);accShoe(c);c.restore()}if(LK)limbFx(c,LK,-5.5,hipY,lB,1,'legB',7.7);if(FT&128)legFx(c,-5.5,hipY,lB,1,t,FA,e.cramp);BXD=0;rLeg(c,5.5,hipY,lF,K.pants,K.shoe);if(id===5){c.save();c.translate(5.5,hipY);c.rotate(lF);kolLeg(c);c.restore()}if(ACM&4){c.save();c.translate(5.5,hipY);c.rotate(lF);accShoe(c);c.restore()}if(LK)limbFx(c,LK,5.5,hipY,lF,1,'legF',11.3);if(FT&128)legFx(c,5.5,hipY,lF,0,t,FA,e.cramp);c.globalAlpha=alpha;
   // ----- торс -----
   bx(c,-11,torTop,22,26,K.shirt,2);
   if(!BXFLAT){c.fillStyle='rgba(0,0,0,.3)';c.fillRect(-7,torTop+.6,14,2.6);   // тень от головы
@@ -1823,6 +1873,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   if(id===0){c.fillStyle='#ececec';c.fillRect(-11,torTop+13,22,3);c.fillStyle='#7a3a10';c.fillRect(-.7,torTop,1.4,26);
     if(MSO>=1){c.fillStyle='#c8ff3a';c.fillRect(-9,torTop+1,4,24);c.fillRect(5,torTop+1,4,24);c.fillStyle='#e8eef5';c.fillRect(-11,torTop+17,22,2.6);c.fillStyle='rgba(255,255,255,.7)';c.fillRect(-9,torTop+1,1.2,24);c.fillRect(5,torTop+1,1.2,24)}}   // Курьер M2: светоотражающий жилет
   if(id===1){c.fillStyle='rgba(0,0,0,.12)';c.fillRect(-11,torTop+20,22,2)}
+  if(id===5){c.fillStyle=K.skin;c.beginPath();c.ellipse(1.2,torTop+.3,6.6,3.8,0,0,Math.PI);c.fill();if(!BXFLAT){c.fillStyle='rgba(0,0,0,.16)';c.fillRect(-4.5,torTop,10,1.3)}}   // Колди: круглый вырез футболки
   if(MSL>=1){ // принт на футболке: взрыв → силуэты → зелёная фигура
     const cx0=0,cy0=torTop+13;
     const fig=(x,y,col,k)=>{c.fillStyle=col;c.beginPath();c.arc(x,y-4.5*k,2.1*k,0,7);c.fill();c.fillRect(x-2.2*k,y-2.4*k,4.4*k,7*k)};
@@ -1891,22 +1942,25 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   c.fillStyle=ec;c.strokeStyle=ec;c.lineWidth=2;   // цвет глаз (раньше съедался комментарием — глаза рисовались цветом кожи или волос)
   if(e.hurt){for(const ex of[-4,4]){c.beginPath();c.moveTo(ex-2+lk,ey-2);c.lineTo(ex+2+lk,ey+2);c.moveTo(ex+2+lk,ey-2);c.lineTo(ex-2+lk,ey+2);c.stroke()}}
   else if(fast||low>.4){c.lineWidth=1.8;for(const ex of[-4,4]){c.beginPath();c.moveTo(ex-2.5+lk,ey-2.5);c.lineTo(ex+2.5+lk,ey);c.stroke()}c.fillRect(-6+lk,ey-1,3,3);c.fillRect(3+lk,ey-1,3,3)}
+  else if(id===5){c.beginPath();c.ellipse(-3.8+lk,ey+.4,2.4,1.15,0,0,7);c.moveTo(3.5+lk+2.5,ey+.4);c.ellipse(3.5+lk,ey+.4,2.5,1.2,0,0,7);c.fill()}   // Колди: глаза закрыты
   else{const h=SC?5.5:(t%3.7)<.12?1:4;c.beginPath();c.ellipse(-4+lk,ey,1.5,h/2+.2,0,0,7);c.moveTo(4+lk+1.5,ey);c.ellipse(4+lk,ey,1.5,h/2+.2,0,0,7);c.fill();
     if(h>2&&!BXFLAT){c.fillStyle='rgba(255,255,255,.95)';c.fillRect(-4.6+lk,ey-1.6,1.1,1.1);c.fillRect(3.4+lk,ey-1.6,1.1,1.1)}}   // блики в глазах
-  if(id!==4&&!e.corrupt&&!BXFLAT){   // брови и румянец
+  if(id!==4&&id!==5&&!e.corrupt&&!BXFLAT){   // брови и румянец
     c.strokeStyle=id===2?'#5a3020':'rgba(30,20,16,.85)';c.lineWidth=1.25;c.lineCap='round';c.beginPath();
     const by=ey-3.6,ang=fast||low>.4?.5:SC?-.45:e.hurt?-.3:.08;
     for(const ex of[-4,4]){const d=ex<0?1:-1;c.moveTo(ex-2.2+lk,by-ang*d*1.3);c.lineTo(ex+2.2+lk,by+ang*d*1.3)}c.stroke();c.lineCap='butt';
     c.fillStyle='rgba(255,90,90,.2)';c.beginPath();c.ellipse(-5.6+lk,hy+11.3,2.2,1.2,0,0,7);c.ellipse(5.4+lk,hy+11.3,2.2,1.2,0,0,7);c.fill()}
   c.strokeStyle=LK?'#ff3350':id===4?'#e8f5ee':'#161616';c.lineWidth=1.5;c.beginPath();
   if(e.hurt)c.ellipse(lk,hy+13,2,2.4,0,0,7);
+  else if(id===5){c.lineWidth=1.1;c.lineCap='round';c.moveTo(-2.3+lk,hy+11.6);c.quadraticCurveTo(-1.8+lk,hy+13.4,.4+lk,hy+12.2);c.quadraticCurveTo(2.6+lk,hy+13.4,3.1+lk,hy+11.6)}   // рот «ω»
   else if(LK){c.moveTo(-3.5+lk,hy+13);c.lineTo(-1+lk,hy+12);c.lineTo(1.5+lk,hy+13.4);c.lineTo(4+lk,hy+12.3)}   // кривая ухмылка
   else if(SC){c.moveTo(-3.5+lk,hy+12.5);c.quadraticCurveTo(-1.5+lk,hy+11,0+lk,hy+12.5);c.quadraticCurveTo(1.5+lk,hy+14,4+lk,hy+12.5)}
   else if(fast||low>.4)c.moveTo(-3,hy+13),c.lineTo(4,hy+13);
   else c.arc(lk,hy+9.5,4.4,.3,Math.PI-.3);
-  c.stroke();
+  c.stroke();c.lineCap='butt';
   }
   // головные уборы и детали
+  if(id===5)kolHead(c,K.hair,hy,lk,t);   // Колди: волосы с прядями на лице и кошачье ушко
   if(id===0){c.fillStyle=K.cap||'#e87d2f';c.beginPath();c.roundRect(-9.5,hy-3,19,8,3);c.fill();shadeBox(c,-9.5,hy-3,19,8);c.fillStyle='#c2631a';c.fillRect(3,hy+3,12,3);if(!BXFLAT){c.fillStyle='rgba(0,0,0,.3)';c.fillRect(3,hy+5.4,12,.9)}}
   if(id===1){ // красная повязка
     c.fillStyle=K.band||'#e5392a';c.fillRect(-9.5,hy-1.5,19,5.5);c.fillStyle='#111';c.fillRect(-9.5,hy+4,19,1.2);c.fillRect(-9.5,hy-2,19,1);
@@ -3804,7 +3858,7 @@ mkCards(sCardsEl,i=>{S.shop=i;renderShop()});
 $('#pL').onclick=()=>stepOwned(-1);
 $('#pR').onclick=()=>stepOwned(1);
 function abHTML(ch){return '<b>Способность «'+ch.abn+'»</b> <span class="small">(кнопка E или на экране)</span><br>'+ch.abd+(ch.abn2?'<br><b>Способность «'+ch.abn2+'»</b> <span class="small">(кнопка Q или на экране)</span><br>'+ch.abd2:'')+(ch.pas?'<br><span class="pas">'+(ch.n==='Алина'?'✦':'👻')+' '+ch.pas+'</span>':'')}
-function drawCard(el,i,own){const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,56,70);drawChar(c,i,28,64,.85,0,false,false,1,{ms:msLook(i),sk:skLook(i)})}
+function drawCard(el,i,own){const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,56,70);drawChar(c,i,i===5?36:28,64,i===5?.78:.85,0,false,false,1,{ms:msLook(i),sk:skLook(i),tailC:true})}
 /* уровень персонажа + майлстоуны */
 function msHTML(id,pick){
   const cx=profile.cx[id]||0,lv=cLvl(id),ms=msOf(id),a=Math.pow(lv-1,2)*50,b=Math.pow(lv,2)*50;
@@ -3824,6 +3878,7 @@ function renderWard(){
   $('#wTabSk').classList.toggle('on',S.wTab==='sk');$('#wTabMs').classList.toggle('on',S.wTab==='ms');
   const box=$('#wBody');
   if(S.wTab==='ms'){   // блок-схема майлстоунов: что открыто и что даёт; выбрать здесь нельзя — открытый майлстоун надевается как скин во вкладке «Скины»
+    if(!MSD[id]){box.innerHTML='<div class="small" style="margin:6px 0">У персонажа '+ch.n+' пока нет майлстоунов.</div>';return}
     box.innerHTML='<div class="small" style="margin-bottom:4px">Майлстоуны открываются сами на уровнях персонажа и улучшают способности. Открытый майлстоун надевается как скин — во вкладке «Скины»</div>'+msHTML(id,true);
     return;
   }
@@ -3834,10 +3889,10 @@ function renderWard(){
     const on=mL<0&&k===cur;
     el.className='sk'+(on?' eq':'')+(k===pv?' pk':'')+(has?'':' lock');
     el.innerHTML='<canvas width="56" height="70"></canvas><div class="small">'+s.n+'</div><div class="pr">'+(on?'✔ надет':has?'✓ куплен':'💰'+s.price+(s.lv>lv?' · ур.'+s.lv:''))+'</div>';
-    const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);drawChar(c,id,28,64,.85,0,false,false,1,{ms:-1,sk:k});
+    const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);drawChar(c,id,id===5?36:28,64,id===5?.78:.85,0,false,false,1,{ms:-1,sk:k,tailC:true});
     el.onclick=()=>{if(has){profile.skinSel[id]=k;profile.msSel[id]=-1;S.skinPrev=null;saveProfile();renderWard()}else{S.skinPrev={id,k};renderWard()}};
     row.appendChild(el)});
-  {const ms=msOf(id),TT=MSXC(id);   // майлстоуны как скины
+  if(MSN[id]){const ms=msOf(id),TT=MSXC(id);   // майлстоуны как скины (у Колди их пока нет)
     for(let m=0;m<4;m++){const has=ms>=m,on=mL===m,el=document.createElement('div'),need=Math.round(Math.sqrt(TT[m]/50))+1;
       el.className='sk msk'+(on?' eq':'')+(m===pvm?' pk':'')+(has?'':' lock');
       el.innerHTML='<canvas width="56" height="70"></canvas><div class="small"><b style="color:#ff6a6a">M'+(m+1)+'</b> '+MSN[id][m]+'</div><div class="pr">'+(on?'✔ надет':has?'✓ открыт':'🔒 ур. '+need)+'</div>';
@@ -3845,7 +3900,7 @@ function renderWard(){
       el.onclick=()=>{if(has){profile.msSel[id]=m;S.skinPrev=null;saveProfile();renderWard()}else{S.skinPrev={id,m};renderWard()}};
       row.appendChild(el)}}
   const bt=box.querySelector('#bSkin');
-  if(pvm!==null&&msOf(id)<pvm){bt.style.display='';bt.disabled=true;bt.textContent='🔒 M'+(pvm+1)+' «'+MSN[id][pvm]+'» откроется на уровне персонажа '+(Math.round(Math.sqrt(MSXC(id)[pvm]/50))+1)}
+  if(pvm!==null&&MSN[id]&&msOf(id)<pvm){bt.style.display='';bt.disabled=true;bt.textContent='🔒 M'+(pvm+1)+' «'+MSN[id][pvm]+'» откроется на уровне персонажа '+(Math.round(Math.sqrt(MSXC(id)[pvm]/50))+1)}
   else if(pv!==null&&pv>0&&!owned.includes(pv)){
     const s=sk[pv],okLv=lv>=s.lv,okM=profile.money>=s.price;
     bt.style.display='';bt.textContent=!okLv?'🔒 Нужен уровень персонажа '+s.lv:!okM?'Не хватает 💰 ('+profile.money+'/'+s.price+')':'Купить скин «'+s.n+'» за 💰'+s.price;
@@ -3948,8 +4003,8 @@ function renderShop(){
   $('#sProg').textContent='Уровень '+lvlOf(profile.xp)+' · побегов: '+(profile.wins||0);
   $('#sName').textContent=ch.n;$('#sPerk').textContent=ch.perk;$('#sStats').innerHTML=statsHTML(ch);$('#shop .stage').style.setProperty('--cc',ch.color);$('#pAb2').innerHTML=abHTML(ch);
   $('#sReq').innerHTML=own?'<span class="ok">✔ Персонаж у тебя</span>':
-    '<span class="'+(r.a?'ok':'no')+'">'+(r.a?'✔':'✖')+' Побегов '+(profile.wins||0)+'/'+ch.wins+'</span> '+
-    '<span class="'+(r.b?'ok':'no')+'">'+(r.b?'✔':'✖')+' Уровень '+lvlOf(profile.xp)+'/'+lvlOf(ch.xp)+'</span> '+
+    (ch.wins?'<span class="'+(r.a?'ok':'no')+'">'+(r.a?'✔':'✖')+' Побегов '+(profile.wins||0)+'/'+ch.wins+'</span> ':'')+
+    (ch.xp?'<span class="'+(r.b?'ok':'no')+'">'+(r.b?'✔':'✖')+' Уровень '+lvlOf(profile.xp)+'/'+lvlOf(ch.xp)+'</span> ':'')+
     '<span class="'+(r.m?'ok':'no')+'">'+(r.m?'✔':'✖')+' 💰 '+profile.money+'/'+ch.price+'</span>';
   sCardsEl.querySelectorAll('.card').forEach(el=>{
     const k=+el.dataset.i,o=profile.owned.includes(k);
@@ -5289,7 +5344,7 @@ function useAbility(slot){
     return;
   }
   if(second&&ch.ab2==='freeze'){   // Хакер M3: коррупция замерла
-    g.ab2Cd=ch.cd2;g.wallFrzT=2.5;g.wallX-=150;g.shake=Math.max(g.shake,.3);
+    g.ab2Cd=ch.cd2;g.wallFrzT=2.5;g.frzBy={k:'code',t:g.t};g.wallX-=150;g.shake=Math.max(g.shake,.3);
     ring(g,g.px,cy,'#66ff99',300,.7);ring(g,g.px,cy,'#e8fff0',170,.5);
     for(let i=0;i<24;i++)g.particles.push({x:g.px+(Math.random()-.5)*50,y:cy+(Math.random()-.5)*80,vx:-300-Math.random()*500,vy:(Math.random()-.5)*160,l:.8,l0:.8,col:'#66ff99',s:12+Math.random()*6,gr:0,txt:Math.random()<.5?'0':'1'});
     toast(g,'ЗАМОРОЗКА! Дата-коррупция остановлена','#66ff99');
@@ -5325,6 +5380,11 @@ function useAbility(slot){
   }else if(ch.ab==='block'){
     const bd=ch.blkDur||2.5;g.abCd=ch.cd;g.blk=bd;g.wallX-=180;toast(g,'БЛОК! '+String(bd).replace('.',',')+' с без урона','#5b8def');
     ring(g,g.px,cy,'#8fb4ff',150,.5);burst(g,g.px,cy,20,'#8fb4ff',320,4,.5,100);
+  }else if(ch.ab==='chill'){   // Колди: дата-коррупция замерзает на 2 с; перезарядка 2 с идёт после того, как лёд растает
+    const fz=ch.frz||2;g.abCd=fz+ch.cd;g.wallFrzT=Math.max(g.wallFrzT,fz);g.frzBy={k:'ice',t:g.t};g.shake=Math.max(g.shake,.25);
+    ring(g,g.px,cy,'#9fe0ff',300,.7);ring(g,g.px,cy,'#ffffff',170,.5);
+    for(let i=0;i<26;i++)g.particles.push({x:g.px+(Math.random()-.5)*50,y:cy+(Math.random()-.5)*80,vx:-260-Math.random()*520,vy:(Math.random()-.5)*170,l:.9,l0:.9,col:Math.random()<.5?'#bfeaff':'#ffffff',s:3+Math.random()*3,gr:0,flake:1,rot:Math.random()*3});
+    toast(g,'ЗАМОРОЗКА! Дата-коррупция во льду на '+fz+' с','#8fd6ff');sfx('freeze');
   }else if(ch.ab==='sudo'){
     g.abCd=ch.cd;g.inv=ch.sudoT||4;heal(g,ch.sudoHeal||30);g.wallX-=400;g.shake=.35;
     toast(g,'ВЗЛОМ СИСТЕМЫ!','#66ff99');ring(g,g.px,cy,'#66ff99',260,.6);ring(g,g.px,cy,'#fff',160,.5);burst(g,g.px,cy,36,'#66ff99',560,5,.8,0);
@@ -6569,6 +6629,7 @@ function drawGame(ts){
     const a=Math.max(0,p.l/p.l0);c.globalAlpha=a;
     if(p.ring){c.strokeStyle=p.col;c.lineWidth=3*a+1;c.beginPath();c.arc(p.x-g.cam,p.y,p.ring*(1-a)+6,0,7);c.stroke()}
     else if(p.txt){c.fillStyle=p.col;c.font='bold '+p.s+'px monospace';c.textAlign='center';c.fillText(p.txt,p.x-g.cam,p.y)}
+    else if(p.flake){c.strokeStyle=p.col;c.lineWidth=1.2;flake(c,p.x-g.cam,p.y,p.s,(p.rot||0)+p.l*2)}   // снежинки Колди
     else{c.fillStyle=p.col;c.fillRect(p.x-g.cam-p.s/2,p.y-p.s/2,p.s,p.s)}
   });
   c.globalAlpha=1;c.globalCompositeOperation='source-over';
@@ -6588,7 +6649,15 @@ function drawGame(ts){
     for(let i=0;i<9;i++){c.globalAlpha=.4+Math.random()*.5;c.fillText(words[(i+Math.floor(t*6))%words.length],Math.max(4,wx-110+((i*37)%90)),30+i*55)}
     c.globalAlpha=1;
     const eg=c.createLinearGradient(wx-10,0,wx+90,0);eg.addColorStop(0,'rgba(255,59,107,.7)');eg.addColorStop(1,'rgba(255,59,107,0)');c.fillStyle=eg;c.fillRect(wx-10,0,100,H);
-    if(g.wallFrzT>0){const k=Math.min(1,g.wallFrzT/.3);c.save();c.globalAlpha=k;   // Хакер: коррупция заморожена — зелёная решётка кода
+    const ice=g.frzBy&&g.t-g.frzBy.t<3.2?g.frzBy.k==='ice':(g.ch.ab==='chill'||(g.ghosts||[]).some(o=>o.char===5&&o.alive));   // кто заморозил: Колди — лёд, Хакер — код
+    if(g.wallFrzT>0&&ice){const k=Math.min(1,g.wallFrzT/.3);c.save();c.globalAlpha=k;   // Колди: коррупция во льду — голубая корка, кристаллы по краю, трещинки и снежинки
+      const ig=c.createLinearGradient(wx-130,0,wx+34,0);ig.addColorStop(0,'rgba(150,210,240,.12)');ig.addColorStop(.72,'rgba(170,225,250,.42)');ig.addColorStop(1,'rgba(230,248,255,.78)');c.fillStyle=ig;c.fillRect(wx-130,0,164,H);
+      c.fillStyle='rgba(228,246,255,.9)';c.strokeStyle='rgba(110,180,220,.95)';c.lineWidth=1.2;
+      for(let y=-12;y<H+24;y+=24){const j=RN(y*.37+3),w=12+j*18;c.beginPath();c.moveTo(wx+30,y);c.lineTo(wx+30+w,y+8+j*5);c.lineTo(wx+30,y+20);c.closePath();c.fill();c.stroke()}
+      c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1;c.beginPath();for(let i=0;i<9;i++){const y=RN(i*7.3)*H,x=wx-110+RN(i*3.1)*120;c.moveTo(x,y);c.lineTo(x+12,y+10);c.lineTo(x+6,y+22);c.moveTo(x+12,y+10);c.lineTo(x+22,y+8)}c.stroke();
+      c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.3;for(let i=0;i<7;i++)flake(c,wx-96+((i*37)%118),(30+i*72+t*26)%H,4+RN(i)*3,t*.6+i);
+      c.restore()}
+    else if(g.wallFrzT>0){const k=Math.min(1,g.wallFrzT/.3);c.save();c.globalAlpha=k;   // Хакер: коррупция заморожена — зелёная решётка кода
       c.fillStyle='rgba(20,60,30,.45)';c.fillRect(wx-120,0,150,H);c.strokeStyle='rgba(102,255,153,.7)';c.lineWidth=1.5;
       for(let y=(t*40)%22;y<H;y+=22){c.beginPath();c.moveTo(wx-120,y);c.lineTo(wx+30,y);c.stroke()}
       c.font='bold 13px monospace';c.textAlign='center';c.fillStyle='#66ff99';for(let i=0;i<7;i++)c.fillText(i%2?'STOP':'||',wx-40+((i*29)%60),50+i*62);c.restore()}
@@ -7288,7 +7357,7 @@ function drawStage(c,el,id,ts,owned){
     if(S.screen==='menu'){c.font='bold 12px monospace';c.textAlign='center';for(let i=0;i<9;i++){const u=(t*.35+i*.113)%1;c.globalAlpha=(1-u)*.8;c.fillStyle=col;c.fillText((i+Math.floor(t*2))%2?'1':'0',60+((i*37)%200)+Math.sin(t+i)*8,290-u*230)}c.globalAlpha=1}
   }
   let fx=0;if(S.buyFx&&owned&&S.screen==='shop'&&performance.now()-S.buyFx<1400){fx=1-(performance.now()-S.buyFx)/1400}
-  drawChar(c,id,160,282,3.7,t,false,false,owned?1:.5,{idle:true,scared:id===1,ready:id===2,ms:(S.screen==='ward'&&S.skinPrev&&S.skinPrev.id===id)?(S.skinPrev.m===undefined?-1:S.skinPrev.m):msLook(id),sk:(S.screen==='ward'&&S.skinPrev&&S.skinPrev.id===id)?(S.skinPrev.m===undefined?S.skinPrev.k:0):skLook(id)});
+  drawChar(c,id,id===5?174:160,282,3.7,t,false,false,owned?1:.5,{tailC:id===5,idle:true,scared:id===1,ready:id===2,ms:(S.screen==='ward'&&S.skinPrev&&S.skinPrev.id===id)?(S.skinPrev.m===undefined?-1:S.skinPrev.m):msLook(id),sk:(S.screen==='ward'&&S.skinPrev&&S.skinPrev.id===id)?(S.skinPrev.m===undefined?S.skinPrev.k:0):skLook(id)});
   if(fx>0){c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,230,140,'+fx+')';c.lineWidth=4;c.beginPath();c.arc(160,200,40+(1-fx)*130,0,7);c.stroke();c.globalCompositeOperation='source-over'}
   if(!owned){c.fillStyle='#fff';c.font='bold 40px monospace';c.textAlign='center';c.fillText('🔒',160,150)}
 }
