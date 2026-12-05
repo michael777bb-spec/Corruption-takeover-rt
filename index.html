@@ -5338,8 +5338,8 @@ function fateRevive(g){   // Corrupted Heart: одна вторая жизнь �
   g.revived=true;g.hp=g.ch.hp*.4;g.inv=1.6;g.grace=1.6;g.wallX=Math.min(g.wallX,g.px-430);g.shake=.6;g.flash=.4;g.stumble=0;sfx('revive');
   toast(g,'ЗАРАЖЁННОЕ СЕРДЦЕ: ВТОРОЙ ШАНС','#ff2a2a');ring(g,g.px,g.py-30,'#ff2a2a',220,.7);ring(g,g.px,g.py-30,'#fff',120,.5);digits(g,g.px,g.py-30,20,['#ff2a2a','#ffd0d8'],460,.9);
   return true}
-/* ГИПЕРСКОРОСТЬ: спидометр ×2.0 и выше (кольца, слайд под горку), красная звезда сверхскорости или супер-рывок — игрок сносит любые препятствия на пути */
-const hyperOn=g=>!!((g.star&&g.star.on)||g.superT>0||g.spd*(g.ringSp||1)*(g.nanK||1)>=2);
+/* ГИПЕРСКОРОСТЬ — когда горит красная звезда сверхскорости (Data Wings + ранг SSS): игрок сносит любые препятствия на пути */
+const hyperOn=g=>!!(g.star&&g.star.on);
 function hyperSmash(g,x,y,big){const st=g.star&&g.star.on;burst(g,x,y,big?30:22,st?'#ff2a3a':'#7fe8ff',560,5,.6,900);burst(g,x,y,10,'#ffffff',380,3,.4,0);g.shake=Math.max(g.shake,.25);if(big)sfx('smash')}
 function damage(g,d,x,y){
   if(g.isImp)return;
@@ -5821,7 +5821,7 @@ function update(dt){
     }
     if(!landed){g.ground=false;g.onP=null}
     starTick(g,dt,landed);
-    if(hyperOn(g)&&!g.hypTold&&!(g.star&&g.star.on)){g.hypTold=1;toast(g,'ГИПЕРСКОРОСТЬ — сносишь все препятствия!','#7fe8ff')}
+    if(hyperOn(g)&&!g.hypTold){g.hypTold=1;toast(g,'ГИПЕРСКОРОСТЬ — сносишь все препятствия!','#ff6b8a')}
     if(profile.sel===5&&!g.isImp&&!g.dead&&msLook(5)>=2&&g.tsT<=0){   // Колди M3: в полёте с крыльев сыплются пёрышки, второй прыжок — облачко перьев
       if(!g.ground&&Math.random()<dt*(g.vy<0?7:3))g.particles.push({x:g.px+(Math.random()<.5?-28:28),y:g.py-44+Math.random()*16,vx:-50-Math.random()*70,vy:20+Math.random()*30,l:1.5,l0:1.5,col:'#ffffff',s:3.2,gr:0,feather:1,rot:Math.random()*6});
       if(g.djT>.36&&!g._djF){g._djF=1;for(let i=0;i<9;i++)g.particles.push({x:g.px+(Math.random()-.5)*60,y:g.py-30+Math.random()*20,vx:(Math.random()-.5)*160,vy:60+Math.random()*90,l:1.2,l0:1.2,col:'#ffffff',s:3+Math.random(),gr:-40,feather:1,rot:Math.random()*6})}
@@ -6813,9 +6813,6 @@ function drawGame(ts){
     charShadow(c,g,pxs,g.px,g.py,.6);
   }
   if(g.tsT>0)tsOverlay(c,g,t);   // заморозка времени: всё, что нарисовано до игрока, обесцвечено
-  if(hyperOn(g)&&!(g.star&&g.star.on)&&!g.dead&&!g.fin&&!g.spec){const x=pxs+28,y=g.py-34;c.save();c.globalCompositeOperation='lighter';   // гиперскорость: ударная волна перед игроком
-    for(let k=0;k<3;k++){const u=(t*3+k/3)%1;c.strokeStyle='rgba(150,235,255,'+(.55*(1-u)).toFixed(3)+')';c.lineWidth=3-u*2;c.beginPath();c.ellipse(x+u*20,y,9+u*8,30+u*10,0,-1.25,1.25);c.stroke()}
-    c.restore()}
   // игрок
   const carry=g.sp&&g.sp.phase==='carry';
   const bl=g.stumble>0&&Math.floor(t*20)%2;
