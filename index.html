@@ -5004,9 +5004,9 @@ function startGame(diff,seed,mode,imp){
      hp:ch.hp,hurt:0,grace:0,inv:0,land:0,near:0,abCd:0,abUsed:false,shieldT:0,toast:null,
      sp:null,pCd:0,ab2Cd:0,surviveT:0,emiT:0,wallSlowT:0,decoy:null,pizzas:[],pz:null,kill:null,coinFx:null,throwT:0,endT:0,startAt:Date.now(),djT:0,rushT:0,domeT:0,wallFrzT:0,phCd:0,parcels:[]};
   {const fm=isImp?0:myFate();G.fm=fm;   // fm — дары карточек (свои), fc — проклятия
-   const om=S.fcO|0,fc=isImp?0:mp?((om&~32)|(fm&32)):fm;G.fc=fc;   // мультиплеер: проклятия мира (луч, силуэты, цепи, панцирь, поток, разрушение, мечи) — как у овнера у всех; −ХП сердца — своё
+   const om=S.fcO|0,fc=isImp?0:mp?((om&~32)|fm):fm;G.fc=fc;G.fcW=isImp?0:mp?(om&~32):fm;   // свои проклятия действуют везде, и в мультиплеере; в мультиплеере к ним добавляются проклятия овнера (кроме −ХП сердца). fcW — проклятия общей волны (как у овнера)
    if(fm&1)ch.dcd=Math.max(.8,(ch.dcd||3)-1.2);
-   const sev=(fc?(mp?fateSev(popc(om)||1):fateSev()):1)*(rmp?1.25:1);G.sev=sev;   // в Rampage проклятия сильнее; в мультиплеере сила — по карточкам овнера
+   const sev=(fc?(mp?fateSev(Math.max(popc(om)||1,(profile.fate||[]).length)):fateSev()):1)*(rmp?1.25:1);G.sev=sev;   // в Rampage проклятия сильнее; в мультиплеере сила — по большему числу карточек: у овнера или у себя
    G.curMsg=mp&&(om&~32&~fm)?'На всех действуют проклятия овнера':null;
    if(fc&32){ch.hp=Math.round(ch.hp*(1-Math.min(.45,.25*sev)));G.hp=ch.hp}
    if(fm&128)ch.speed*=1.15;   // Runaway Legs
@@ -5121,7 +5121,7 @@ function fateNTH(g,dt){
       if(w.t>=.7){w.ph='fly';const dx=w.tx-w.sx,dy=w.ty-w.sy,l=Math.hypot(dx,dy)||1;const vs=1050*Math.sqrt(g.sev);w.vx=dx/l*vs;w.vy=dy/l*vs;w.ang=Math.atan2(dy,dx);sfx('glitch',40)}}
     else if(w.ph==='fly'){w.x+=w.vx*dt;w.y+=w.vy*dt;
       const tx=w.x+Math.cos(w.ang)*34,ty=w.y+Math.sin(w.ang)*34,top=g.slide>0?g.py-24:g.py-62;
-      if(tx>pxs-14&&tx<pxs+14&&ty>top&&ty<g.py){w.ph='gone';damage(g,18,g.px,ty);burst(g,g.px,ty,10,'#ff1030',300,3,.4,400)}
+      if(tx>pxs-14&&tx<pxs+14&&ty>top&&ty<g.py){w.ph='gone';if(hyperOn(g))hyperSmash(g,g.px,ty,false);else{damage(g,18,g.px,ty);burst(g,g.px,ty,10,'#ff1030',300,3,.4,400)}}   // гиперскорость: меч разбивается о тебя
       else if(ty>=GY&&g.groundOn!==false&&w.vy>0){w.ph='stuck';w.t=0;w.wx=w.x+g.cam;w.y=GY-Math.sin(w.ang)*34+3;burst(g,tx+g.cam,GY-2,8,'#9aa8b8',220,3,.4,500)}
       else if(w.x<-120||w.x>W+120||w.y>H+60)w.ph='gone'}
     else if(w.ph==='stuck'&&w.t>.9)w.ph='gone'}
@@ -5338,6 +5338,9 @@ function fateRevive(g){   // Corrupted Heart: одна вторая жизнь �
   g.revived=true;g.hp=g.ch.hp*.4;g.inv=1.6;g.grace=1.6;g.wallX=Math.min(g.wallX,g.px-430);g.shake=.6;g.flash=.4;g.stumble=0;sfx('revive');
   toast(g,'ЗАРАЖЁННОЕ СЕРДЦЕ: ВТОРОЙ ШАНС','#ff2a2a');ring(g,g.px,g.py-30,'#ff2a2a',220,.7);ring(g,g.px,g.py-30,'#fff',120,.5);digits(g,g.px,g.py-30,20,['#ff2a2a','#ffd0d8'],460,.9);
   return true}
+/* ГИПЕРСКОРОСТЬ: спидометр ×2.0 и выше (кольца, слайд под горку), красная звезда сверхскорости или супер-рывок — игрок сносит любые препятствия на пути */
+const hyperOn=g=>!!((g.star&&g.star.on)||g.superT>0||g.spd*(g.ringSp||1)*(g.nanK||1)>=2);
+function hyperSmash(g,x,y,big){const st=g.star&&g.star.on;burst(g,x,y,big?30:22,st?'#ff2a3a':'#7fe8ff',560,5,.6,900);burst(g,x,y,10,'#ffffff',380,3,.4,0);g.shake=Math.max(g.shake,.25);if(big)sfx('smash')}
 function damage(g,d,x,y){
   if(g.isImp)return;
   if(g.dash>0||g.inv>0||g.grace>0||(g.sp&&g.sp.phase==='carry'))return;
@@ -5708,7 +5711,7 @@ function wallShared(g,dt){
   if(g.decoy&&g.decoy!==g.wDec){g.wDec=g.decoy;if(!lead){const q=g.wq||(g.wq={d:0,sl:0,fz:0});q.sl=Math.max(q.sl,g.decoy.dur);g.wLoc=g.t}}   // копия отвлекает волну у всех
   let mw=g.mWall||1;if(g.mode===3){mw=1;for(const u of R){let d=1e9;for(const v of R)if(v!==u)d=Math.min(d,Math.abs(u.x-v.x));if(R.length>1&&d>750){mw=1.25;break}}}   // связка: кто-то оторвался — волна злее
   const eF=Math.max(0,Math.min(1,((hi-g.st0)/(g.stB-g.st0)-.55)/.45)),bA=g.beacons.find(b=>b.x>hi+20)||g.beacons[g.beacons.length-1],cap=Math.max(g.wallMax,bA.x-160);
-  const wf=.95*(g.nanK||1)*(g.rmp?1.1:1)*(solo&&g.ringAir?((L.D&&L.D.air)||1.15):1)*(g.decoy?.3:1)*(g._wsl>0?.35:1)*(g._wfz>0?0:1)*(g.fc&8?1+.1*g.sev:1)*mw;   // проклятие панциря — у всех одинаковое (как у овнера)
+  const wf=.95*(g.nanK||1)*(g.rmp?1.1:1)*(solo&&g.ringAir?((L.D&&L.D.air)||1.15):1)*(g.decoy?.3:1)*(g._wsl>0?.35:1)*(g._wfz>0?0:1)*((g.fcW|0)&8?1+.1*g.sev:1)*mw;   // проклятие панциря у общей волны — как у овнера, одинаковое для всех
   const w0=g._wx;g._wx=Math.min(g._wx+(L.sp*1.1+Math.min(g.t*2.8,L.sp*L.chase*1.4)+eF*L.sp*(.12+L.chase*.6))*dt*wf,Math.max(cap,g._wx));
   const lg=g.lunge||(g.lunge={far:0,cd:4,st:null,t:0,from:0,to:0});
   if(lead){const gp=lo-g._wx;lg.cd-=dt;   // рывок — когда далеко оторвались все (по отстающему), к нему
@@ -5818,6 +5821,7 @@ function update(dt){
     }
     if(!landed){g.ground=false;g.onP=null}
     starTick(g,dt,landed);
+    if(hyperOn(g)&&!g.hypTold&&!(g.star&&g.star.on)){g.hypTold=1;toast(g,'ГИПЕРСКОРОСТЬ — сносишь все препятствия!','#7fe8ff')}
     if(profile.sel===5&&!g.isImp&&!g.dead&&msLook(5)>=2&&g.tsT<=0){   // Колди M3: в полёте с крыльев сыплются пёрышки, второй прыжок — облачко перьев
       if(!g.ground&&Math.random()<dt*(g.vy<0?7:3))g.particles.push({x:g.px+(Math.random()<.5?-28:28),y:g.py-44+Math.random()*16,vx:-50-Math.random()*70,vy:20+Math.random()*30,l:1.5,l0:1.5,col:'#ffffff',s:3.2,gr:0,feather:1,rot:Math.random()*6});
       if(g.djT>.36&&!g._djF){g._djF=1;for(let i=0;i<9;i++)g.particles.push({x:g.px+(Math.random()-.5)*60,y:g.py-30+Math.random()*20,vx:(Math.random()-.5)*160,vy:60+Math.random()*90,l:1.2,l0:1.2,col:'#ffffff',s:3+Math.random(),gr:-40,feather:1,rot:Math.random()*6})}
@@ -5869,8 +5873,8 @@ function update(dt){
       const hitY=o.type===6?(geyPh(o,g.wt)===2&&g.py>GY-o.h+6):o.type===9?(o.st==='down'?g.py>GY-o.h+6:o.st==='fall'&&o.y>g.py-62&&o.y-o.h<g.py):
         o.type===3?(g.py-(g.slide>0?22:50)<GY-40):g.py>GY-o.h+6;   // висящая панель: задевает всё, кроме слайда (над ней не перепрыгнуть — цепи до неба)
       if(!(hitX&&hitY))continue;
-      if(o.type===6&&(g.dash>0||g.inv>0||g.grace>0||carry||ch.geyserSafe||g.domeT>0||(g.star&&g.star.on)))continue;   // сквозь выброс можно проскочить дашем
-      if(g.star&&g.star.on){o.hit=true;if(o.type===3)breakHang(g,o,g.px,g.py-40);else{const ox=o.x+o.w/2,oy=GY-o.h/2;burst(g,ox,oy,26,'#ff2a3a',560,5,.6,900);burst(g,ox,oy,10,'#ffffff',380,3,.4,0)}g.shake=Math.max(g.shake,.25);continue}   // сверхскорость: препятствия разносит
+      if(hyperOn(g)){o.hit=true;if(o.type===3)breakHang(g,o,g.px,g.py-40);else hyperSmash(g,o.x+o.w/2,GY-o.h/2,o.type===4||o.type===7);continue}   // гиперскорость: любое препятствие (стены, барьеры, выбросы, панели, падающие и катящиеся) разносит
+      if(o.type===6&&(g.dash>0||g.inv>0||g.grace>0||carry||ch.geyserSafe||g.domeT>0))continue;   // сквозь выброс можно проскочить дашем
       const ox=o.x+o.w/2,oy=GY-o.h/2;
       if(o.type===7&&g.dash>0&&g.superT<=0&&g.inv<=0){   // барьер дашем не пробить
         o.hit=true;g.dash=0;g.trail=[];damage(g,25,ox,oy);g.spd=1;g.spdHold=0;g.stumble=.4;toast(g,'Барьер не пробить — нужен ДВОЙНОЙ ПРЫЖОК','#ff6b8a');continue}
@@ -5893,14 +5897,17 @@ function update(dt){
       if(p.kind==='spin'){
         const cxp=(p.x0+p.x1)/2,cyp=p.top-78,a=g.wt*p.sspd*p.sdir+p.ph,dxs=Math.cos(a)*76,dys=Math.sin(a)*76;
         const qx=g.px-cxp,qy=g.py-26-cyp,tt=Math.max(-1,Math.min(1,(qx*dxs+qy*dys)/(dxs*dxs+dys*dys)));
-        if(Math.hypot(qx-tt*dxs,qy-tt*dys)<18)damage(g,25,g.px,g.py-26);
+        if(hyperOn(g)&&Math.hypot(qx,qy)<100){p.kind='static';hyperSmash(g,cxp,cyp,true)}   // гиперскорость: вертушку сносит
+        else if(Math.hypot(qx-tt*dxs,qy-tt*dys)<18)damage(g,25,g.px,g.py-26);
       }else if(p.kind==='vent'){
-        if(geyPh(p,g.wt)===2&&Math.abs(g.px-(p.x0+p.x1)/2)<22&&g.py>p.top-170&&g.py<=p.top+4)damage(g,25,g.px,g.py-30);
+        if(hyperOn(g)&&Math.abs(g.px-(p.x0+p.x1)/2)<40&&g.py>p.top-170&&g.py<=p.top+4){p.kind='static';hyperSmash(g,(p.x0+p.x1)/2,p.top-20,true)}   // гиперскорость: выброс на платформе разбит
+        else if(geyPh(p,g.wt)===2&&Math.abs(g.px-(p.x0+p.x1)/2)<22&&g.py>p.top-170&&g.py<=p.top+4)damage(g,25,g.px,g.py-30);
       }else if(p.kind==='brick'&&!p.hit){
         const b=p.brick,bx=p.x0+b.x;
         if(g.px+12>bx&&g.px-12<bx+b.w&&g.py>p.top-b.h+6&&g.py<p.top+30){
           p.hit=true;const ox=bx+b.w/2,oy=p.top-b.h/2;
-          if(g.dash>0){g.shake=.18;burst(g,ox,oy,22,'#ff6b8a',480,5,.6,900)}
+          if(hyperOn(g))hyperSmash(g,ox,oy,false);
+          else if(g.dash>0){g.shake=.18;burst(g,ox,oy,22,'#ff6b8a',480,5,.6,900)}
           else if(g.inv>0||g.grace>0||carry)burst(g,ox,oy,6,ch.color,150,3,.4,0);
           else damage(g,25,ox,oy);
         }
@@ -5995,7 +6002,7 @@ function update(dt){
       if(g.emiT>0&&n.st!=='dissolve')continue;   // ЭМИ замораживает вирусов
       const dx=n.x-g.px;
       if(n.st==='dissolve'){n.t+=dt;if(n.t>.7)n.st='gone';continue}
-      if(g.dash>0&&Math.abs(dx)<55){npcDissolve(g,n);g.shake=Math.max(g.shake,.15);continue}
+      if((g.dash>0||hyperOn(g))&&Math.abs(dx)<55){npcDissolve(g,n);g.shake=Math.max(g.shake,.15);continue}   // рывок или гиперскорость — враг рассыпается
       if(dx<-700){npcDissolve(g,n,true);continue}      // убежал от него — рассыпается в 0 и 1
       if(n.st==='idle'){if(dx<650&&dx>-300)n.st='walk'}
       else if(n.st==='walk'||n.st==='wind'){
@@ -6806,6 +6813,9 @@ function drawGame(ts){
     charShadow(c,g,pxs,g.px,g.py,.6);
   }
   if(g.tsT>0)tsOverlay(c,g,t);   // заморозка времени: всё, что нарисовано до игрока, обесцвечено
+  if(hyperOn(g)&&!(g.star&&g.star.on)&&!g.dead&&!g.fin&&!g.spec){const x=pxs+28,y=g.py-34;c.save();c.globalCompositeOperation='lighter';   // гиперскорость: ударная волна перед игроком
+    for(let k=0;k<3;k++){const u=(t*3+k/3)%1;c.strokeStyle='rgba(150,235,255,'+(.55*(1-u)).toFixed(3)+')';c.lineWidth=3-u*2;c.beginPath();c.ellipse(x+u*20,y,9+u*8,30+u*10,0,-1.25,1.25);c.stroke()}
+    c.restore()}
   // игрок
   const carry=g.sp&&g.sp.phase==='carry';
   const bl=g.stumble>0&&Math.floor(t*20)%2;
