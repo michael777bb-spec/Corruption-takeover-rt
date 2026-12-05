@@ -1279,15 +1279,16 @@ const cLvl=id=>Math.floor(Math.sqrt(((profile.cx||{})[id]||0)/50))+1;
 /* майлстоун — это скин: надет либо обычный скин, либо открытый майлстоун (вид M1–M4), не вместе. Если ещё не выбирал — на обычном образе виден последний открытый майлстоун */
 const msLook=id=>{const sel=(profile.msSel||{})[id],m=msOf(id);if(sel===undefined||sel===null)return ((profile.skinSel||{})[id]||0)===0?m:-1;return sel>=0&&sel<=m?sel:-1};
 const skLook=id=>msLook(id)>=0?0:skinOf(id);
-const msOf=id=>{if(!MSD[id])return -1;const x=((profile.cx||{})[id])||0,T=MSXC(id);return x>=T[3]?3:x>=T[2]?2:x>=T[1]?1:x>=T[0]?0:-1};   // -1 = обычный образ (Мэллиот до M1)
+const msOf=id=>{if(!MSD[id])return -1;const x=((profile.cx||{})[id])||0,T=MSXC(id);return Math.min(MSD[id].length-1,x>=T[3]?3:x>=T[2]?2:x>=T[1]?1:x>=T[0]?0:-1)};   /* у Колди пока только M1 — дальше не растёт */   // -1 = обычный образ (Мэллиот до M1)
 const MSD=[
  ['Новый образ: большой термокороб со светоотражающей полосой. Второе дыхание лечит 50 ХП вместо 40.','Срочный заказ: жилет со светоотражающими полосами. После Второго дыхания 3 с бежишь на 20% быстрее; перезарядка 45 → 38 с.','Посылка (кнопка Q): гарнитура и посылки на коробе. Бросаешь посылку назад — дата-коррупция отброшена на 260 и замедлена на 3 с (перезарядка 35 с).','Легенда доставки: короб горит оранжевым неоном, за тобой тянется шлейф. Скорость +4%, рывок 3 → 2,5 с.'],
  ['Новый образ: коробки с пиццей на голове. Пицца лечит союзника на 35 ХП.','Горячая доставка: перезарядка пиццы 20 → 14 с, а бросая пиццу ты лечишь себя на 10 ХП. Появляется немного дата-коррупции.','Красный поток (кнопка Q): красные цифры отбрасывают дата-коррупцию на 300 и замедляют её на 2,5 с (перезарядка 40 с). Дата-коррупции становится больше.','Красная кровь: +4% скорости, регенерация +1,2 ХП/с, призрак друга возвращается чаще (22/34 с). Дата-коррупция охватывает Мэллиота.'],
  ['Новый образ: неоновые кончики волос и яркий неон на худи. Ложный след держится 6 с вместо 4.','Чуткий инстинкт: голографический визор. Инстинкт выживания — +22% скорости на 3 с, перезарядка 18 → 14 с; Ложный след 30 → 26 с.','Импульс-ловушка: неоновый браслет-катушка. ЭМИ ещё и отбрасывает дата-коррупцию на 220 (перезарядка 35 → 30 с), а копия в конце взрывается и отбрасывает её на 200.','Фантом: за Алиной тянутся фиолетовые силуэты, глаза светятся. Когда ХП меньше 30%, сама появляется копия (раз в 40 с). Урон от дата-коррупции −10%.'],
  ['Новый образ: тяжёлые наплечники. Блок длится 3,2 с вместо 2,5.','Отражение: круглый щит за спиной и светящийся визор. Щит восстанавливается за 8 с вместо 12, удар по щиту отбрасывает коррупцию дальше.','Купол (кнопка Q): синий плащ. Энергетический купол на 3 с — препятствия разбиваются о него без урона, дата-коррупция замедлена (перезарядка 40 с).','Несокрушимый: золотая отделка брони и гребень на шлеме. Второй заряд щита и +20 ХП (140).'],
- ['Новый образ: зелёные дорожки схем на капюшоне. Взлом системы — 5 с неуязвимости вместо 4.','Бэкдор: рядом парит голо-экран. Взлом лечит 45 ХП вместо 30, перезарядка 45 → 38 с.','Заморозка (кнопка Q): за плечом летает дрон. Дата-коррупция полностью останавливается на 2,5 с и отброшена на 150 (перезарядка 40 с).','Администратор: плащ из зелёного кода, глаза горят ярче. Рывок 2,5 → 2 с, выбросы из пола больше не ранят.']
+ ['Новый образ: зелёные дорожки схем на капюшоне. Взлом системы — 5 с неуязвимости вместо 4.','Бэкдор: рядом парит голо-экран. Взлом лечит 45 ХП вместо 30, перезарядка 45 → 38 с.','Заморозка (кнопка Q): за плечом летает дрон. Дата-коррупция полностью останавливается на 2,5 с и отброшена на 150 (перезарядка 40 с).','Администратор: плащ из зелёного кода, глаза горят ярче. Рывок 2,5 → 2 с, выбросы из пола больше не ранят.'],
+ ['Новый образ «Огоньки»: рожка-веточка на макушке с гирляндой, гирлянда через плечо, заколки в волосах и звёздочка на шортах. Заморозка держится 2,5 с вместо 2.']   // Колди: пока только M1
 ];
-const MSN=[['Экспресс','Срочный заказ','Посылка','Легенда доставки'],['Доставщик','Горячая доставка','Красный поток','Красная кровь'],['Длинный след','Чуткий инстинкт','Импульс-ловушка','Фантом'],['Тяжёлый блок','Отражение','Купол','Несокрушимый'],['Root','Бэкдор','Заморозка','Администратор']];   // названия майлстоунов (карточки в гардеробе)
+const MSN=[['Экспресс','Срочный заказ','Посылка','Легенда доставки'],['Доставщик','Горячая доставка','Красный поток','Красная кровь'],['Длинный след','Чуткий инстинкт','Импульс-ловушка','Фантом'],['Тяжёлый блок','Отражение','Купол','Несокрушимый'],['Root','Бэкдор','Заморозка','Администратор'],['Огоньки']];   // названия майлстоунов (карточки в гардеробе)
 /* персонаж с учётом майлстоунов (улучшения способностей/пассивок/характеристик) */
 /* ===== TAKE YOUR FATE: карточки судьбы (навсегда меняют внешность всех персонажей) ===== */
 const FATE=[
@@ -1337,6 +1338,8 @@ function effChar(id){
     if(ms>=1){c.shieldRegen=8;c.blockPush=330}
     if(ms>=2){c.ab2='dome';c.cd2=40;c.abn2='Купол';c.abd2='Кнопка Q: энергетический купол на 3 с — препятствия разбиваются о него без урона, дата-коррупция замедлена. Перезарядка 40 с'}
     if(ms>=3){c.shield=2;c.hp=b.hp+20}
+  }else if(id===5){   // Колди: M1 — заморозка дольше
+    if(ms>=0)c.frz=2.5;
   }else if(id===4){   // Хакер: взлом дольше → бэкдор → заморозка (Q) → администратор
     if(ms>=0)c.sudoT=5;
     if(ms>=1){c.sudoHeal=45;c.cd=38}
@@ -1666,15 +1669,38 @@ function accModel(c,id,x,y,s,t,hl){   // модель на прилавке/ка
   else if(m&ACSM[3])accBack(c,m,-9,-30,1.4,t,{dash:hl&&Math.sin(t*3)>0});
   c.restore()}
 /* ===== Колди: длинные каштановые волосы, кошачье ушко, хвост с узором, гетры и голубые туфли ===== */
+const KGL=['#ff3040','#ff9a1f','#ffe03a','#3ddc5a','#4fd8ff','#2f6bff','#9b4dff','#ff3fc0','#a8f05a'];   // цвета лампочек гирлянды (M1 «Огоньки»)
+function kolBulb(c,x,y,col,a,rot){   // лампочка гирлянды: мерцает, яркие светятся
+  if(!BXFLAT&&a>.86)glow(c,x,y,3.4,col,.45);c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.ellipse(x,y,1.25,1.02,rot||0,0,7);c.fill();c.globalAlpha=1;
+  if(!BXFLAT){c.fillStyle='rgba(255,255,255,.6)';c.fillRect(x-.6,y-.65,.5,.45)}}
+function kolAntler(c,hy,t){   // M1: рожка-веточка из пробора вверх-влево (как оленья: длинный отросток влево, тонкий вверх-влево, ствол вверх), обвита гирляндой
+  c.save();c.lineCap='round';c.lineJoin='round';
+  const br=(w,col,tip)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(1,hy+1);c.quadraticCurveTo(-.6,hy-7,-3.8,hy-15.6);   // ствол
+    c.moveTo(-1.5,hy-7.6);c.quadraticCurveTo(-6.5,hy-10.4,-12.6,hy-9);   // длинный отросток влево
+    c.moveTo(-2.9,hy-12.2);c.lineTo(-8.4,hy-17.6);c.stroke();   // тонкий отросток вверх-влево
+    c.fillStyle=col;c.beginPath();c.arc(-12.8,hy-9.1,tip,0,7);c.arc(-3.9,hy-15.8,tip*.82,0,7);c.fill()};   // круглые кончики
+  br(4.2,'#2e1c10',2.5);br(2.9,'#6e4a2e',1.85);
+  if(!BXFLAT){c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=.8;c.beginPath();c.moveTo(.9,hy-2);c.quadraticCurveTo(-.2,hy-7.6,-2.8,hy-13.6);c.stroke()}
+  const B=[[-11.4,hy-9.5,0],[-9,hy-9.9,1],[-6.6,hy-9.8,2],[-3.2,hy-6.8,4],[-2.9,hy-8.9,3],[-2.2,hy-11.6,5],[-3.3,hy-14.2,7]];
+  c.strokeStyle='#15201a';c.lineWidth=.55;c.beginPath();B.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();
+  B.forEach(([x,y,k],i)=>kolBulb(c,x,y,KGL[k],.72+.28*Math.sin(t*3.2+i*1.9)));
+  c.restore()}
+function kolGarland(c,torTop,t){   // M1: гирлянда через плечо — от выреза у правого плеча вниз к левому бедру, провисает между лампочками
+  const x0=-5.8,y0=torTop+2.2,x1=10.8,y1=torTop+23,n=KGL.length,rot=Math.atan2(y1-y0,x1-x0);
+  c.strokeStyle='#15201a';c.lineWidth=.6;c.beginPath();c.moveTo(x0,y0);
+  for(let i=1;i<=n;i++){const u0=(i-1)/n,u1=i/n,ax=x0+(x1-x0)*u0,ay=y0+(y1-y0)*u0,bx2=x0+(x1-x0)*u1,by2=y0+(y1-y0)*u1;c.quadraticCurveTo((ax+bx2)/2-.6,(ay+by2)/2+1.2,bx2,by2)}
+  c.stroke();
+  for(let i=0;i<n;i++){const u=(i+.5)/n;kolBulb(c,x0+(x1-x0)*u-.3,y0+(y1-y0)*u+.6,KGL[i],.72+.28*Math.sin(t*3+i*1.3),rot)}}
 function flake(c,x,y,r,a){   // снежинка из 6 лучиков (цвет и толщина — снаружи)
   c.beginPath();for(let k=0;k<3;k++){const q=a+k*Math.PI/3,dx=Math.cos(q)*r,dy=Math.sin(q)*r;c.moveTo(x-dx,y-dy);c.lineTo(x+dx,y+dy)}
   for(let k=0;k<6;k++){const q=a+k*Math.PI/3,mx=x+Math.cos(q)*r*.6,my=y+Math.sin(q)*r*.6;for(const d of[-.6,.6]){c.moveTo(mx,my);c.lineTo(mx+Math.cos(q+d)*r*.32,my+Math.sin(q+d)*r*.32)}}c.stroke()}
-function kolLeg(c){   // в координатах ноги: шорты сверху (это сама нога), кожа, гетры со складкой, туфля с тёмной подошвой
+function kolLeg(c,star){   // в координатах ноги: шорты сверху (это сама нога), кожа, гетры со складкой, туфля с тёмной подошвой; star — жёлтая звёздочка на шортах (M1)
   bx(c,-5.5,7.5,11,5,'#fde9cc',0);bx(c,-5.5,12,11,7.5,'#a0c4d4',0);
   if(!BXFLAT){c.fillStyle='rgba(0,0,0,.24)';c.fillRect(-5.5,7.5,11,1.1);c.fillStyle='rgba(0,0,0,.14)';c.fillRect(-5.5,12,11,.9);
     c.strokeStyle='#45798f';c.lineWidth=.8;c.lineCap='round';c.beginPath();c.moveTo(-3,14);c.quadraticCurveTo(0,15.6,3,14);c.stroke();c.lineCap='butt'}
   bx(c,-6,18.5,12.5,6,'#73aecc',2);c.fillStyle='#3e7691';c.fillRect(-6,22.4,12.5,2.1);
-  if(!BXFLAT){c.fillStyle='rgba(255,255,255,.22)';c.fillRect(-5,19.3,8,1)}}
+  if(!BXFLAT){c.fillStyle='rgba(255,255,255,.22)';c.fillRect(-5,19.3,8,1)}
+  if(star){c.fillStyle='#ffe23a';c.strokeStyle='#2b2b2b';c.lineWidth=.45;c.beginPath();for(let k=0;k<10;k++){const r=k%2?1.05:2.5,a=-Math.PI/2+k*Math.PI/5;c.lineTo(1.6+Math.cos(a)*r,4.6+Math.sin(a)*r)}c.closePath();c.fill();c.stroke()}}
 function kolHairBack(c,col,hy,torTop,hipY,t,run){   // волосы за спиной до бёдер, кончики острые; на бегу развеваются назад
   const sw=Math.sin(t*(run?11:2))*(run?1.6:.8)-(run?6:0),b=hipY+3;
   c.fillStyle=col;c.beginPath();c.moveTo(3,hy-1);c.quadraticCurveTo(-11,hy-4,-12.5,hy+12);
@@ -1697,13 +1723,14 @@ function kolTail(c,t,hipY,torTop,run,air,sl,cmp){   // хвост: голубо�
     c.strokeStyle='#45798f';c.lineWidth=1.3;line(.1,.97,110,i=>Math.sin(i*.62)*2.4,i=>-Math.cos(i*.62)*1.3);   // завитки-петельки
     c.fillStyle='#45798f';for(const [u,o] of[[.28,2.9],[.52,-2.8],[.74,2.7],[.92,-1.8]]){const [px,py]=P(u),[dx,dy]=D(u),l=Math.hypot(dx,dy)||1;c.beginPath();c.arc(px-dy/l*o,py+dx/l*o,.85,0,7);c.fill()}}
   c.restore()}
-function kolHead(c,col,hy,lk,t){   // шапка волос с пробором, две пряди на лице (левый глаз почти закрыт), кошачье ушко справа
+function kolHead(c,col,hy,lk,t,m1){   // шапка волос с пробором, две пряди на лице (левый глаз почти закрыт), кошачье ушко справа; m1 — две заколки на пряди
   const px=.8+lk*.4;
   c.fillStyle=col;c.beginPath();c.moveTo(-9.6,hy+18);c.lineTo(-9.6,hy+1);c.quadraticCurveTo(-9.4,hy-3.4,-3,hy-3.4);c.lineTo(3,hy-3.4);c.quadraticCurveTo(9.4,hy-3.4,9.7,hy+1);c.lineTo(9.9,hy+21);
   c.lineTo(7.4,hy+17.5);c.lineTo(6.6+lk*.2,hy+10);c.quadraticCurveTo(5.8+lk*.25,hy+3.6,px+1.2,hy+1.2);
   c.lineTo(px,hy+1.6);c.quadraticCurveTo(-2.2,hy+6,-4.6,hy+11.5);c.lineTo(-7.2,hy+18);c.closePath();c.fill();shadeBox(c,-9.8,hy-3.4,19.7,24.4);
   if(!BXFLAT){c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=.8;c.beginPath();c.moveTo(px,hy-2.8);c.lineTo(px,hy+1.4);c.moveTo(-6.4,hy+3);c.quadraticCurveTo(-7.6,hy+9,-8.3,hy+15.5);c.moveTo(8.2,hy+4);c.lineTo(8.7,hy+16);c.stroke();
     c.fillStyle='rgba(255,255,255,.14)';c.beginPath();c.ellipse(-3.6,hy-1.6,3.6,1,-.15,0,7);c.fill()}
+  if(m1)for(const [y,col] of[[hy+3.3,'#e8283c'],[hy+5.1,'#ff9a1f']]){c.save();c.translate(px-2.1,y);c.rotate(-.15);c.fillStyle=col;c.beginPath();c.roundRect(-1.7,-.6,3.4,1.2,.6);c.fill();if(!BXFLAT){c.fillStyle='rgba(255,255,255,.45)';c.fillRect(-1.1,-.4,1.4,.35)}c.restore()}   // заколки: красная и оранжевая
   c.save();c.translate(6.2,hy-1.4);c.rotate(.1+Math.pow(Math.max(0,Math.sin(t*1.3)),30)*.28);   // ушко иногда дёргается
   c.fillStyle='#3e7691';c.beginPath();c.moveTo(-5.4,1.4);c.lineTo(4.6,1.4);c.lineTo(3.8,-7.6);c.quadraticCurveTo(3.3,-8.8,2.3,-8.1);c.closePath();c.fill();
   c.fillStyle='#9fc5d2';c.beginPath();c.moveTo(.2,1);c.lineTo(4,1);c.lineTo(3.4,-6.6);c.quadraticCurveTo(.8,-3.4,.2,1);c.closePath();c.fill();
@@ -1845,7 +1872,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   const ACM=e.ac!==undefined?e.ac:((e.corrupt||e.noprop||id!==profile.sel)?0:myAcc());   // надетые аксессуары (маска битов из ACC, по одному на слот)
   const SKN=(e.sk&&SKINS[id]&&SKINS[id][e.sk])?SKINS[id][e.sk].pal:null;
   const LK=e.look||null,K=LK?Object.assign({},CORR,LK.pal):e.corrupt?CORR:(SKN?Object.assign({},CS[id],SKN):CS[id]);
-  const MSO=(id!==1&&id<5&&!e.corrupt&&!LK)?(e.ms===undefined?-1:e.ms):-1;   // майлстоуны остальных персонажей: свой вид на M1–M4
+  const MSO=(id!==1&&id<=5&&!e.corrupt&&!LK)?(e.ms===undefined?-1:e.ms):-1;   // майлстоуны остальных персонажей: свой вид на M1–M4 (у Колди пока M1)
   const MSL=(id===1&&!e.corrupt)?(e.ms===undefined?-1:e.ms):-1,AC=K.acc||'#8a5cff',AX=n=>!!(K.acs&&K.acs.includes(n)),AXC=K.ac||'#ffd54f';
   const slv=MSL===3?.95:K.sl;const low=Math.max(0,Math.min(1,e.low||0));
   c.save();c.translate(x,y);c.globalAlpha=alpha;
@@ -1963,7 +1990,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   BXD=.34;rArm(c,-16,shY,aB,LK&&LK.armB||K.shirt,LK&&LK.slB!==undefined?LK.slB:slv,K.skin,null);if(LK)limbFx(c,LK,-16,shY,aB,0,'armB',3.1);
   if(ACM&ACSM[1]){c.save();c.translate(-16,shY);c.rotate(aB);accHand(c,ACM,t,0);c.restore()}
   // ----- ноги -----
-  rLeg(c,-5.5,hipY,lB,K.pants,K.shoe);if(id===5){c.save();c.translate(-5.5,hipY);c.rotate(lB);kolLeg(c);c.restore()}if(ACM&ACSM[2]){c.save();c.translate(-5.5,hipY);c.rotate(lB);accFoot(c,ACM);c.restore()}if(LK)limbFx(c,LK,-5.5,hipY,lB,1,'legB',7.7);if(FT&128)legFx(c,-5.5,hipY,lB,1,t,FA,e.cramp);BXD=0;rLeg(c,5.5,hipY,lF,K.pants,K.shoe);if(id===5){c.save();c.translate(5.5,hipY);c.rotate(lF);kolLeg(c);c.restore()}if(ACM&ACSM[2]){c.save();c.translate(5.5,hipY);c.rotate(lF);accFoot(c,ACM);c.restore()}if(LK)limbFx(c,LK,5.5,hipY,lF,1,'legF',11.3);if(FT&128)legFx(c,5.5,hipY,lF,0,t,FA,e.cramp);c.globalAlpha=alpha;
+  rLeg(c,-5.5,hipY,lB,K.pants,K.shoe);if(id===5){c.save();c.translate(-5.5,hipY);c.rotate(lB);kolLeg(c);c.restore()}if(ACM&ACSM[2]){c.save();c.translate(-5.5,hipY);c.rotate(lB);accFoot(c,ACM);c.restore()}if(LK)limbFx(c,LK,-5.5,hipY,lB,1,'legB',7.7);if(FT&128)legFx(c,-5.5,hipY,lB,1,t,FA,e.cramp);BXD=0;rLeg(c,5.5,hipY,lF,K.pants,K.shoe);if(id===5){c.save();c.translate(5.5,hipY);c.rotate(lF);kolLeg(c,MSO>=0);c.restore()}if(ACM&ACSM[2]){c.save();c.translate(5.5,hipY);c.rotate(lF);accFoot(c,ACM);c.restore()}if(LK)limbFx(c,LK,5.5,hipY,lF,1,'legF',11.3);if(FT&128)legFx(c,5.5,hipY,lF,0,t,FA,e.cramp);c.globalAlpha=alpha;
   // ----- торс -----
   bx(c,-11,torTop,22,26,K.shirt,2);
   if(!BXFLAT){c.fillStyle='rgba(0,0,0,.3)';c.fillRect(-7,torTop+.6,14,2.6);   // тень от головы
@@ -1972,7 +1999,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   if(id===0){c.fillStyle='#ececec';c.fillRect(-11,torTop+13,22,3);c.fillStyle='#7a3a10';c.fillRect(-.7,torTop,1.4,26);
     if(MSO>=1){c.fillStyle='#c8ff3a';c.fillRect(-9,torTop+1,4,24);c.fillRect(5,torTop+1,4,24);c.fillStyle='#e8eef5';c.fillRect(-11,torTop+17,22,2.6);c.fillStyle='rgba(255,255,255,.7)';c.fillRect(-9,torTop+1,1.2,24);c.fillRect(5,torTop+1,1.2,24)}}   // Курьер M2: светоотражающий жилет
   if(id===1){c.fillStyle='rgba(0,0,0,.12)';c.fillRect(-11,torTop+20,22,2)}
-  if(id===5){c.fillStyle=K.skin;c.beginPath();c.ellipse(1.2,torTop+.3,6.6,3.8,0,0,Math.PI);c.fill();if(!BXFLAT){c.fillStyle='rgba(0,0,0,.16)';c.fillRect(-4.5,torTop,10,1.3)}}   // Колди: круглый вырез футболки
+  if(id===5){c.fillStyle=K.skin;c.beginPath();c.ellipse(1.2,torTop+.3,6.6,3.8,0,0,Math.PI);c.fill();if(!BXFLAT){c.fillStyle='rgba(0,0,0,.16)';c.fillRect(-4.5,torTop,10,1.3)}if(MSO>=0)kolGarland(c,torTop,t)}   // Колди: круглый вырез футболки; M1 — гирлянда через плечо
   if(MSL>=1){ // принт на футболке: взрыв → силуэты → зелёная фигура
     const cx0=0,cy0=torTop+13;
     const fig=(x,y,col,k)=>{c.fillStyle=col;c.beginPath();c.arc(x,y-4.5*k,2.1*k,0,7);c.fill();c.fillRect(x-2.2*k,y-2.4*k,4.4*k,7*k)};
@@ -2059,7 +2086,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   c.stroke();c.lineCap='butt';
   }
   // головные уборы и детали
-  if(id===5)kolHead(c,K.hair,hy,lk,t);   // Колди: волосы с прядями на лице и кошачье ушко
+  if(id===5){if(MSO>=0)kolAntler(c,hy,t);kolHead(c,K.hair,hy,lk,t,MSO>=0)}   // Колди: волосы с прядями на лице и кошачье ушко; M1 — рожка с гирляндой и заколки
   if(id===0){c.fillStyle=K.cap||'#e87d2f';c.beginPath();c.roundRect(-9.5,hy-3,19,8,3);c.fill();shadeBox(c,-9.5,hy-3,19,8);c.fillStyle='#c2631a';c.fillRect(3,hy+3,12,3);if(!BXFLAT){c.fillStyle='rgba(0,0,0,.3)';c.fillRect(3,hy+5.4,12,.9)}}
   if(id===1){ // красная повязка
     c.fillStyle=K.band||'#e5392a';c.fillRect(-9.5,hy-1.5,19,5.5);c.fillStyle='#111';c.fillRect(-9.5,hy+4,19,1.2);c.fillRect(-9.5,hy-2,19,1);
@@ -3960,14 +3987,15 @@ mkCards(sCardsEl,i=>{S.shop=i;renderShop()});
 $('#pL').onclick=()=>stepOwned(-1);
 $('#pR').onclick=()=>stepOwned(1);
 function abHTML(ch){return '<b>Способность «'+ch.abn+'»</b> <span class="small">(кнопка E или на экране)</span><br>'+ch.abd+(ch.abn2?'<br><b>Способность «'+ch.abn2+'»</b> <span class="small">(кнопка Q или на экране)</span><br>'+ch.abd2:'')+(ch.pas?'<br><span class="pas">'+(ch.n==='Алина'?'✦':'👻')+' '+ch.pas+'</span>':'')}
-function drawCard(el,i,own){const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,56,70);drawChar(c,i,i===5?36:28,64,i===5?.78:.85,0,false,false,1,{ms:msLook(i),sk:skLook(i),tailC:true})}
+function drawCard(el,i,own){const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,56,70);drawChar(c,i,i===5?36:28,i===5?67:64,i===5?.72:.85,0,false,false,1,{ms:msLook(i),sk:skLook(i),tailC:true})}
 /* уровень персонажа + майлстоуны */
 function msHTML(id,pick){
   const cx=profile.cx[id]||0,lv=cLvl(id),ms=msOf(id),a=Math.pow(lv-1,2)*50,b=Math.pow(lv,2)*50;
   let h='<div class="cl"><b>Уровень персонажа '+lv+'</b> <span class="small">'+(cx-a)+' / '+(b-a)+' XP · растёт, когда играешь за него</span><div class="bar"><i style="width:'+Math.min(100,(cx-a)/(b-a)*100)+'%"></i></div></div><div class="msl">';
   const TT=MSXC(id);
-  for(let m=-1;m<4;m++){const on=ms>=m,sel=false;   // в схеме ничего не выбирается — только видно, что открыто и что даёт
+  for(let m=-1;m<MSD[id].length;m++){const on=ms>=m,sel=false;   // в схеме ничего не выбирается — только видно, что открыто и что даёт
     h+='<div class="ms'+(on?' on':'')+(sel?' pk':'')+'" data-m="'+m+'"><b>'+(m<0?'Обычный':'M'+(m+1))+'</b> <span class="small">'+(m<0?'с начала':(on?'открыт':'нужен уровень персонажа '+(Math.round(Math.sqrt(TT[m]/50))+1)))+'</span><br>'+(m<0?(id===1?'Обычный образ: красная повязка в точках и красная футболка.':'Обычный образ.'):MSD[id][m])+'</div>'}
+  if(MSD[id].length<4)h+='<div class="ms"><b>M'+(MSD[id].length+1)+'–M4</b> <span class="small">скоро</span></div>';   // у Колди пока только M1
   return (pick?h.replace(/^<div class="cl">.*?<\/div><\/div>/,''):h)+'</div>'}
 /* ===== гардероб: скины и майлстоуны персонажа ===== */
 S.ward=0;S.wTab='sk';
@@ -3984,21 +4012,21 @@ function renderWard(){
     box.innerHTML='<div class="small" style="margin-bottom:4px">Майлстоуны открываются сами на уровнях персонажа и улучшают способности. Открытый майлстоун надевается как скин — во вкладке «Скины»</div>'+msHTML(id,true);
     return;
   }
-  box.innerHTML='<div class="small" style="margin-bottom:4px">Скины: тапни, чтобы примерить. Для покупки нужен уровень персонажа и монеты. Майлстоуны M1–M4 — тоже скины: открываются уровнем персонажа</div><div class="skr"></div><button id="bSkin" class="gold" style="display:none"></button>';
+  box.innerHTML='<div class="small" style="margin-bottom:4px">Скины: тапни, чтобы примерить. Для покупки нужен уровень персонажа и монеты. Майлстоуны'+(MSN[id]&&MSN[id].length<4?'':' M1–M4')+' — тоже скины: открываются уровнем персонажа</div><div class="skr"></div><button id="bSkin" class="gold" style="display:none"></button>';
   const row=box.querySelector('.skr');
   sk.forEach((s,k)=>{
     const has=k===0||owned.includes(k),el=document.createElement('div');
     const on=mL<0&&k===cur;
     el.className='sk'+(on?' eq':'')+(k===pv?' pk':'')+(has?'':' lock');
     el.innerHTML='<canvas width="56" height="70"></canvas><div class="small">'+s.n+'</div><div class="pr">'+(on?'✔ надет':has?'✓ куплен':'💰'+s.price+(s.lv>lv?' · ур.'+s.lv:''))+'</div>';
-    const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);drawChar(c,id,id===5?36:28,64,id===5?.78:.85,0,false,false,1,{ms:-1,sk:k,tailC:true});
+    const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);drawChar(c,id,id===5?36:28,id===5?67:64,id===5?.72:.85,0,false,false,1,{ms:-1,sk:k,tailC:true});
     el.onclick=()=>{if(has){profile.skinSel[id]=k;profile.msSel[id]=-1;S.skinPrev=null;saveProfile();renderWard()}else{S.skinPrev={id,k};renderWard()}};
     row.appendChild(el)});
-  if(MSN[id]){const ms=msOf(id),TT=MSXC(id);   // майлстоуны как скины (у Колди их пока нет)
-    for(let m=0;m<4;m++){const has=ms>=m,on=mL===m,el=document.createElement('div'),need=Math.round(Math.sqrt(TT[m]/50))+1;
+  if(MSN[id]){const ms=msOf(id),TT=MSXC(id);   // майлстоуны как скины (у Колди пока только M1)
+    for(let m=0;m<MSN[id].length;m++){const has=ms>=m,on=mL===m,el=document.createElement('div'),need=Math.round(Math.sqrt(TT[m]/50))+1;
       el.className='sk msk'+(on?' eq':'')+(m===pvm?' pk':'')+(has?'':' lock');
       el.innerHTML='<canvas width="56" height="70"></canvas><div class="small"><b style="color:#ff6a6a">M'+(m+1)+'</b> '+MSN[id][m]+'</div><div class="pr">'+(on?'✔ надет':has?'✓ открыт':'🔒 ур. '+need)+'</div>';
-      const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);drawChar(c,id,28,64,.85,0,false,false,1,{ms:m,sk:0});
+      const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);drawChar(c,id,id===5?36:28,id===5?67:64,id===5?.72:.85,0,false,false,1,{ms:m,sk:0,tailC:true});
       el.onclick=()=>{if(has){profile.msSel[id]=m;S.skinPrev=null;saveProfile();renderWard()}else{S.skinPrev={id,m};renderWard()}};
       row.appendChild(el)}}
   const bt=box.querySelector('#bSkin');
@@ -7476,7 +7504,7 @@ function drawStage(c,el,id,ts,owned){
     if(S.screen==='menu'){c.font='bold 12px monospace';c.textAlign='center';for(let i=0;i<9;i++){const u=(t*.35+i*.113)%1;c.globalAlpha=(1-u)*.8;c.fillStyle=col;c.fillText((i+Math.floor(t*2))%2?'1':'0',60+((i*37)%200)+Math.sin(t+i)*8,290-u*230)}c.globalAlpha=1}
   }
   let fx=0;if(S.buyFx&&owned&&S.screen==='shop'&&performance.now()-S.buyFx<1400){fx=1-(performance.now()-S.buyFx)/1400}
-  drawChar(c,id,id===5?174:160,282,3.7,t,false,false,owned?1:.5,{tailC:id===5,idle:true,scared:id===1,ready:id===2,ms:(S.screen==='ward'&&S.skinPrev&&S.skinPrev.id===id)?(S.skinPrev.m===undefined?-1:S.skinPrev.m):msLook(id),sk:(S.screen==='ward'&&S.skinPrev&&S.skinPrev.id===id)?(S.skinPrev.m===undefined?S.skinPrev.k:0):skLook(id)});
+  drawChar(c,id,id===5?174:160,id===5?284:282,id===5?3.25:3.7,t,false,false,owned?1:.5,{tailC:id===5,idle:true,scared:id===1,ready:id===2,ms:(S.screen==='ward'&&S.skinPrev&&S.skinPrev.id===id)?(S.skinPrev.m===undefined?-1:S.skinPrev.m):msLook(id),sk:(S.screen==='ward'&&S.skinPrev&&S.skinPrev.id===id)?(S.skinPrev.m===undefined?S.skinPrev.k:0):skLook(id)});
   if(fx>0){c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,230,140,'+fx+')';c.lineWidth=4;c.beginPath();c.arc(160,200,40+(1-fx)*130,0,7);c.stroke();c.globalCompositeOperation='source-over'}
   if(!owned){c.fillStyle='#fff';c.font='bold 40px monospace';c.textAlign='center';c.fillText('🔒',160,150)}
 }
