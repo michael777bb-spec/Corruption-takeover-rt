@@ -9,7 +9,7 @@ const json = (d, s = 200) =>
 const ROOM_TTL_MS = 15 * 60 * 1000; // пустая комната удаляется через 15 минут
 const MAX_PLAYERS = 4;
 const FATE_IDS = ["arm", "eye", "halo", "twin", "wings", "heart", "nth", "legs"]; // карточки Take Your Fate (nth — Nowhere To Hide)
-const ACC_IDS = ["radar", "mag", "spring", "kit"]; // аксессуары магазина
+const ACC_IDS = ["radar", "cap", "prop", "helmet", "mag", "grip", "watch", "batt", "spring", "cleat", "skate", "turbo", "kit", "piggy", "shield", "jet"]; // аксессуары магазина (4 слота × 4)
 const MAX_CHAR = 5; // персонажи 0…5 (5 — Колди)
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
@@ -140,7 +140,7 @@ export class Room extends DurableObject {
     if (b.sk !== undefined) p.sk = clampInt(b.sk, 0, 9);
     if (b.lv !== undefined) p.lv = clampInt(b.lv, 1, 999);
     if (b.ft !== undefined) p.ft = clampInt(b.ft, 0, 255); // карточки Take Your Fate (битовая маска внешности)
-    if (b.ac !== undefined) p.ac = clampInt(b.ac, 0, 15); // надетые аксессуары (1 наушники · 2 перчатки · 4 кроссовки · 8 рюкзак)
+    if (b.ac !== undefined) p.ac = clampInt(b.ac, 0, 65535); // надетые аксессуары — маска битов (по одному на слот)
     if (b.vote && typeof b.vote === "object") p.vote = { id: clampInt(b.vote.id, 1, 2147483647), m: clampInt(b.vote.m, 0, 5) }; // голос за режим
     if (b.x !== undefined) {
       p.x = clampInt(b.x, 0, 100000);
