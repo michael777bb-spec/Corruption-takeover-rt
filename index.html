@@ -1275,9 +1275,10 @@ const SKINS=[
 ];
 const skinOf=id=>{const k=(profile.skinSel||{})[id]||0;return (k===0||((profile.skins||{})[id]||[]).includes(k))?k:0};
 /* ===== уровни персонажей (растут, когда играешь за него) и майлстоуны M1–M4 ===== */
+const LVMAX=100;   // уровень 100 — последний: дальше уровней нет (и у игрока, и у персонажей); опыт копится, но уровень не растёт
 const lvXp=L=>Math.pow(L-1,2)*50;
 const MSXC=id=>[lvXp(25),lvXp(50),lvXp(75),lvXp(100)];   // M1–M4 открываются на уровнях персонажа 25/50/75/100
-const cLvl=id=>Math.floor(Math.sqrt(((profile.cx||{})[id]||0)/50))+1;
+const cLvl=id=>Math.min(LVMAX,Math.floor(Math.sqrt(((profile.cx||{})[id]||0)/50))+1);
 /* майлстоун — это скин: надет либо обычный скин, либо открытый майлстоун (вид M1–M4), не вместе. Если ещё не выбирал — на обычном образе виден последний открытый майлстоун */
 const msLook=id=>{const sel=(profile.msSel||{})[id],m=msOf(id);if(sel===undefined||sel===null)return ((profile.skinSel||{})[id]||0)===0?m:-1;return sel>=0&&sel<=m?sel:-1};
 const skLook=id=>msLook(id)>=0?0:skinOf(id);
@@ -1362,7 +1363,7 @@ const MAPS=[
  {n:'Руины',theme:'ruins',c1:'#0d0a1e',c2:'#2a1f4a',len:12000,sp:310,dm:1.4},
  {n:'Захваченное здание',theme:'bldg',c1:'#12060c',c2:'#2a0f1c',len:12000,sp:320}
 ];   // карта «Обби» удалена
-const lvlOf=xp=>Math.floor(Math.sqrt(xp/100))+1;
+const lvlOf=xp=>Math.min(LVMAX,Math.floor(Math.sqrt(xp/100))+1);
 const xpFor=l=>(l-1)*(l-1)*100;
 const $=s=>document.querySelector(s);
 const rid=()=>{try{return crypto.randomUUID().replace(/-/g,'').slice(0,12)}catch(e){return Math.random().toString(36).slice(2,14)}};
@@ -4049,7 +4050,7 @@ function drawCard(el,i,own){const cn=el.querySelector('canvas'),c=cn.getContext(
 /* уровень персонажа + майлстоуны */
 function msHTML(id,pick){
   const cx=profile.cx[id]||0,lv=cLvl(id),ms=msOf(id),a=Math.pow(lv-1,2)*50,b=Math.pow(lv,2)*50;
-  let h='<div class="cl"><b>Уровень персонажа '+lv+'</b> <span class="small">'+(cx-a)+' / '+(b-a)+' XP · растёт, когда играешь за него</span><div class="bar"><i style="width:'+Math.min(100,(cx-a)/(b-a)*100)+'%"></i></div></div><div class="msl">';
+  let h='<div class="cl"><b>Уровень персонажа '+lv+'</b> <span class="small">'+(lv>=LVMAX?'максимальный уровень':(cx-a)+' / '+(b-a)+' XP · растёт, когда играешь за него')+'</span><div class="bar"><i style="width:'+(lv>=LVMAX?100:Math.min(100,(cx-a)/(b-a)*100))+'%"></i></div></div><div class="msl">';
   const TT=MSXC(id);
   for(let m=-1;m<MSD[id].length;m++){const on=ms>=m,sel=false;   // в схеме ничего не выбирается — только видно, что открыто и что даёт
     if(m>=0&&!MSD[id][m]){h+='<div class="ms"><b>M'+(m+1)+'</b> <span class="small">скоро</span></div>';continue}   // майлстоун ещё не придуман
@@ -4063,7 +4064,7 @@ function renderWard(){
   $('#wMoney').textContent='💰 '+profile.money;
   $('#wName').textContent=ch.n;$('#ward .stage').style.setProperty('--cc',ch.color);
   const lv=cLvl(id),cx=profile.cx[id]||0,a=Math.pow(lv-1,2)*50,b=Math.pow(lv,2)*50;
-  $('#wLvl').innerHTML='<b>Уровень персонажа '+lv+'</b> <span class="small">'+(cx-a)+' / '+(b-a)+' XP · растёт, когда играешь за него</span><div class="bar"><i style="width:'+Math.min(100,(cx-a)/(b-a)*100)+'%"></i></div>';
+  $('#wLvl').innerHTML='<b>Уровень персонажа '+lv+'</b> <span class="small">'+(lv>=LVMAX?'максимальный уровень':(cx-a)+' / '+(b-a)+' XP · растёт, когда играешь за него')+'</span><div class="bar"><i style="width:'+(lv>=LVMAX?100:Math.min(100,(cx-a)/(b-a)*100))+'%"></i></div>';
   $('#wTabSk').classList.toggle('on',S.wTab==='sk');$('#wTabMs').classList.toggle('on',S.wTab==='ms');
   const box=$('#wBody');
   if(S.wTab==='ms'){   // блок-схема майлстоунов: что открыто и что даёт; выбрать здесь нельзя — открытый майлстоун надевается как скин во вкладке «Скины»
@@ -4165,8 +4166,8 @@ function renderMenu(){
   if(!profile.owned.includes(S.prev))S.prev=profile.sel;
   const l=lvlOf(profile.xp),a=xpFor(l),b=xpFor(l+1);
   $('#mLvl').textContent='Ур. '+l;{const r=rankOf(l),e=$('#mRank');e.style.setProperty('--rc',r.c);e.innerHTML=rankHTML(l);$('#mstage').parentNode.parentNode.style.setProperty('--rc',r.c)}$('#mLvlN').textContent=l;
-  $('#mXp').style.width=Math.min(100,(profile.xp-a)/(b-a)*100)+'%';
-  $('#mXpT').textContent=(profile.xp-a)+'/'+(b-a)+' XP';
+  $('#mXp').style.width=(l>=LVMAX?100:Math.min(100,(profile.xp-a)/(b-a)*100))+'%';
+  $('#mXpT').textContent=l>=LVMAX?'МАКС. УРОВЕНЬ':(profile.xp-a)+'/'+(b-a)+' XP';
   $('#mMoney').textContent='💰 '+profile.money;
   $('#mProg').textContent='Уровень '+lvlOf(profile.xp)+' · побегов: '+(profile.wins||0);
   {const fh=fateHTML(),fe=$('#mFate');fe.innerHTML=fh;fe.style.display=fh?'':'none'}
@@ -7474,16 +7475,16 @@ function showResult(r){
   if(nx>=0){const q=CH[nx],rq=reqs(nx);
     nextTxt='<div class="small">Следующий персонаж: <b style="color:'+q.color+'">'+q.n+'</b> — '+
       '<span class="'+(rq.a?'ok':'no')+'">побегов '+(profile.wins||0)+'/'+q.wins+'</span> · <span class="'+(rq.b?'ok':'no')+'">уровень '+lvlOf(profile.xp)+'/'+lvlOf(q.xp)+'</span> · <span class="'+(rq.m?'ok':'no')+'">💰 '+profile.money+'/'+q.price+'</span></div>'}
-  $('#oProg').innerHTML='<div class="small">Уровень '+l1+(l1>l0?' ⬆ повышение!':'')+' · '+(profile.xp-a)+' / '+(b-a)+' XP</div><div class="bar"><i id="oBar"></i></div>'+
+  $('#oProg').innerHTML='<div class="small">Уровень '+l1+(l1>l0?' ⬆ повышение!':'')+' · '+(l1>=LVMAX?'максимальный уровень':(profile.xp-a)+' / '+(b-a)+' XP')+'</div><div class="bar"><i id="oBar"></i></div>'+
     '<div class="small" style="margin-top:6px">'+CH[sid].n+' · ур. '+cLvl(sid)+' · +'+cxGain+' XP персонажа'+(msOf(sid)>msB?' <b style="color:#ff2a2a">· НОВЫЙ МАЙЛСТОУН M'+(msOf(sid)+1)+'!</b>':'')+'</div>'+
     (msOf(sid)>msB?(setTimeout(()=>sfx('fanfare'),600),'')+'<div class="ok" style="margin:4px 0;color:#ff6a6a">'+MSD[sid][msOf(sid)]+'</div>':'')+
     (fresh.length?'<div class="ok" style="margin:6px 0">🔓 Можно разблокировать: '+fresh.map(i=>CH[i].n).join(', ')+'</div>':'')+nextTxt;
   const pl=g.ghosts;
   $('#oPl').innerHTML=pl.length?'<div class="small">Остальные игроки</div>'+pl.map(o=>'<div class="pl"><span>'+esc(o.name)+'</span><span>'+(o.fin?'✔ добежал':o.alive?'бежит…':'✖ погиб')+' · '+Math.floor(o.x/100)+' м</span></div>').join(''):'';
   show('over');
-  const prevLvStart=xpFor(l1),w0=l1>l0?0:(before.xp-a)/(b-a)*100;
+  const prevLvStart=xpFor(l1),w0=l1>=LVMAX&&l0>=LVMAX?100:l1>l0?0:(before.xp-a)/(b-a)*100;
   $('#oBar').style.transition='none';$('#oBar').style.width=Math.max(0,w0)+'%';
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{$('#oBar').style.transition='';$('#oBar').style.width=Math.min(100,(profile.xp-a)/(b-a)*100)+'%'}));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{$('#oBar').style.transition='';$('#oBar').style.width=(l1>=LVMAX?100:Math.min(100,(profile.xp-a)/(b-a)*100))+'%'}));
 }
 $('#oMenu').onclick=()=>{
   if(S.code){api('/api/room/'+S.code+'/leave','POST',{id:uid});S.code=''}
