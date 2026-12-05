@@ -16,7 +16,9 @@
 <meta name="theme-color" content="#0b0f14">
 <style>
 :root{--bg:#0b0f14;--panel:#141b24;--line:#233044;--txt:#d7e3f4;--dim:#7d8ea6;--acc:#4fc3f7;--gold:#ffd54f;--bad:#ff3b6b}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}   /* manipulation — без масштаба двойным тапом (iOS); у холста и кнопок управления своё none */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iOS не увеличивает текст при повороте */
+@supports(-webkit-touch-callout:none){input,textarea,select{font-size:16px!important}}   /* только iOS: поле ввода меньше 16px — Safari приближает страницу при нажатии на него */
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:ui-monospace,Menlo,Consolas,monospace;min-height:100%;overscroll-behavior:none}
 .scr{display:none;max-width:960px;margin:0 auto;padding:10px}
 .scr.active{display:block}
@@ -1129,6 +1131,13 @@ input,textarea{-webkit-user-select:text;user-select:text}
 </section>
 
 <script>
+/* защита от масштаба на iOS: щипок двумя пальцами, второй палец на экране, «застрявшее» увеличение после поворота или клавиатуры (двойной тап — touch-action в CSS, поля ввода — 16px) */
+(function(){const no=e=>e.preventDefault();
+  for(const n of['gesturestart','gesturechange','gestureend'])document.addEventListener(n,no,{passive:false});   // щипок в Safari
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale!==undefined&&e.scale!==1))e.preventDefault()},{passive:false});   // два пальца двигаются — страницу не масштабируем (сами касания игре приходят как обычно)
+  const vv=window.visualViewport,m=document.querySelector('meta[name=viewport]');
+  const fix=()=>{if(!vv||!m||vv.scale<=1.01)return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;const c0=m.content;m.content=c0+',minimum-scale=1';setTimeout(()=>{m.content=c0},60)};   // если всё же увеличилось — возвращаем масштаб 1
+  if(vv)vv.addEventListener('resize',fix);addEventListener('orientationchange',()=>setTimeout(fix,350))})();
 /* ===== SVG-иконки вместо эмодзи ===== */
 const IC={
  hglass:{d:'M5 2h14v2.5H5zM5 19.5h14V22H5zM6.5 4.5h11v2.8c0 2.3-1.5 4-3.4 4.7 1.9.7 3.4 2.4 3.4 4.7v2.8h-11v-2.8c0-2.3 1.5-4 3.4-4.7-1.9-.7-3.4-2.4-3.4-4.7zM8.3 6.3v1c0 1.7 1.3 3 3.2 3.9h1c1.9-.9 3.2-2.2 3.2-3.9v-1zM8.3 17.7h7.4v-1c0-1.7-1.3-3-3.2-3.9h-1c-1.9.9-3.2 2.2-3.2 3.9zM12 14.4l2.9 3.3H9.1zM10 7.8h4c-.4.9-1.2 1.6-2 2-.8-.4-1.6-1.1-2-2z'},   // песочные часы (⏳)
@@ -1282,16 +1291,16 @@ const cLvl=id=>Math.min(LVMAX,Math.floor(Math.sqrt(((profile.cx||{})[id]||0)/50)
 /* майлстоун — это скин: надет либо обычный скин, либо открытый майлстоун (вид M1–M4), не вместе. Если ещё не выбирал — на обычном образе виден последний открытый майлстоун */
 const msLook=id=>{const sel=(profile.msSel||{})[id],m=msOf(id);if(sel===undefined||sel===null)return ((profile.skinSel||{})[id]||0)===0?m:-1;return sel>=0&&sel<=m?sel:-1};
 const skLook=id=>msLook(id)>=0?0:skinOf(id);
-const msOf=id=>{if(!MSD[id])return -1;const x=((profile.cx||{})[id])||0,T=MSXC(id);let r=Math.min(MSD[id].length-1,x>=T[3]?3:x>=T[2]?2:x>=T[1]?1:x>=T[0]?0:-1);while(r>=0&&!MSD[id][r])r--;return r};   /* у Колди есть M1 и M3, M2 ещё нет (null) — его пропускаем */   // -1 = обычный образ (Мэллиот до M1)
+const msOf=id=>{if(!MSD[id])return -1;const x=((profile.cx||{})[id])||0,T=MSXC(id);let r=Math.min(MSD[id].length-1,x>=T[3]?3:x>=T[2]?2:x>=T[1]?1:x>=T[0]?0:-1);while(r>=0&&!MSD[id][r])r--;return r};   /* пустой майлстоун (null) пропускаем */   // -1 = обычный образ (Мэллиот до M1)
 const MSD=[
  ['Новый образ: большой термокороб со светоотражающей полосой. Второе дыхание лечит 50 ХП вместо 40.','Срочный заказ: жилет со светоотражающими полосами. После Второго дыхания 3 с бежишь на 20% быстрее; перезарядка 45 → 38 с.','Посылка (кнопка Q): гарнитура и посылки на коробе. Бросаешь посылку назад — дата-коррупция отброшена на 260 и замедлена на 3 с (перезарядка 35 с).','Легенда доставки: короб горит оранжевым неоном, за тобой тянется шлейф. Скорость +4%, рывок 3 → 2,5 с.'],
  ['Новый образ: коробки с пиццей на голове. Пицца лечит союзника на 35 ХП.','Горячая доставка: перезарядка пиццы 20 → 14 с, а бросая пиццу ты лечишь себя на 10 ХП. Появляется немного дата-коррупции.','Красный поток (кнопка Q): красные цифры отбрасывают дата-коррупцию на 300 и замедляют её на 2,5 с (перезарядка 40 с). Дата-коррупции становится больше.','Красная кровь: +4% скорости, регенерация +1,2 ХП/с, призрак друга возвращается чаще (22/34 с). Дата-коррупция охватывает Мэллиота.'],
  ['Новый образ: неоновые кончики волос и яркий неон на худи. Ложный след держится 6 с вместо 4.','Чуткий инстинкт: голографический визор. Инстинкт выживания — +22% скорости на 3 с, перезарядка 18 → 14 с; Ложный след 30 → 26 с.','Импульс-ловушка: неоновый браслет-катушка. ЭМИ ещё и отбрасывает дата-коррупцию на 220 (перезарядка 35 → 30 с), а копия в конце взрывается и отбрасывает её на 200.','Фантом: за Алиной тянутся фиолетовые силуэты, глаза светятся. Когда ХП меньше 30%, сама появляется копия (раз в 40 с). Урон от дата-коррупции −10%.'],
  ['Новый образ: тяжёлые наплечники. Блок длится 3,2 с вместо 2,5.','Отражение: круглый щит за спиной и светящийся визор. Щит восстанавливается за 8 с вместо 12, удар по щиту отбрасывает коррупцию дальше.','Купол (кнопка Q): синий плащ. Энергетический купол на 3 с — препятствия разбиваются о него без урона, дата-коррупция замедлена (перезарядка 40 с).','Несокрушимый: золотая отделка брони и гребень на шлеме. Второй заряд щита и +20 ХП (140).'],
  ['Новый образ: зелёные дорожки схем на капюшоне. Взлом системы — 5 с неуязвимости вместо 4.','Бэкдор: рядом парит голо-экран. Взлом лечит 45 ХП вместо 30, перезарядка 45 → 38 с.','Заморозка (кнопка Q): за плечом летает дрон. Дата-коррупция полностью останавливается на 2,5 с и отброшена на 150 (перезарядка 40 с).','Администратор: плащ из зелёного кода, глаза горят ярче. Рывок 2,5 → 2 с, выбросы из пола больше не ранят.'],
- ['Новый образ «Огоньки»: рожка-веточка на макушке с гирляндой, гирлянда через плечо, заколки в волосах и звёздочка на шортах. Заморозка держится 2,5 с вместо 2.',null,'Новый образ «Ангел»: нимб, белые крылья, футболка «im a ANGEL», голубой пояс и заколка-снежинка. Новая способность «Заморозка времени» (кнопка Q): время останавливается на 3 с — коррупция, препятствия, платформы и враги замирают, а Колди бегает. Перезарядка 5 с.']   // Колди: M1 и M3 (M2 ещё нет)
+ ['Новый образ «Огоньки»: рожка-веточка на макушке с гирляндой, гирлянда через плечо, заколки в волосах и звёздочка на шортах. Заморозка держится 2,5 с вместо 2.','Новый образ «Снегопад»: вязаная шапка с помпоном и снежинками, свитер с высоким воротом, варежки, белые гетры, ботинки с мехом и вязаный чехол с помпоном на хвосте; рожка и гирлянда из «Огоньков» остаются. Заморозка держится 3 с.','Новый образ «Ангел»: нимб, белые крылья, футболка «im a ANGEL», голубой пояс и заколка-снежинка. Новая способность «Заморозка времени» (кнопка Q): время останавливается на 3 с — коррупция, препятствия, платформы и враги замирают, а Колди бегает. Перезарядка 5 с.','Новый образ «Снежный цветок»: голубой цветок в волосах, голубые пряди, синий свитер и широкие брюки в голубую полоску, ушко с кисточкой, снег на кончике хвоста, а вокруг кружат снежинки. Заморозка времени длится 4 с, перезарядка 4 с.']   // Колди: M1 и M3 (M2 ещё нет)
 ];
-const MSN=[['Экспресс','Срочный заказ','Посылка','Легенда доставки'],['Доставщик','Горячая доставка','Красный поток','Красная кровь'],['Длинный след','Чуткий инстинкт','Импульс-ловушка','Фантом'],['Тяжёлый блок','Отражение','Купол','Несокрушимый'],['Root','Бэкдор','Заморозка','Администратор'],['Огоньки',null,'Ангел']];   // названия майлстоунов (карточки в гардеробе)
+const MSN=[['Экспресс','Срочный заказ','Посылка','Легенда доставки'],['Доставщик','Горячая доставка','Красный поток','Красная кровь'],['Длинный след','Чуткий инстинкт','Импульс-ловушка','Фантом'],['Тяжёлый блок','Отражение','Купол','Несокрушимый'],['Root','Бэкдор','Заморозка','Администратор'],['Огоньки','Снегопад','Ангел','Снежный цветок']];   // названия майлстоунов (карточки в гардеробе)
 /* персонаж с учётом майлстоунов (улучшения способностей/пассивок/характеристик) */
 /* ===== TAKE YOUR FATE: карточки судьбы (навсегда меняют внешность всех персонажей) ===== */
 const FATE=[
@@ -1341,9 +1350,11 @@ function effChar(id){
     if(ms>=1){c.shieldRegen=8;c.blockPush=330}
     if(ms>=2){c.ab2='dome';c.cd2=40;c.abn2='Купол';c.abd2='Кнопка Q: энергетический купол на 3 с — препятствия разбиваются о него без урона, дата-коррупция замедлена. Перезарядка 40 с'}
     if(ms>=3){c.shield=2;c.hp=b.hp+20}
-  }else if(id===5){   // Колди: M1 — заморозка дольше; M3 — заморозка времени (Q)
+  }else if(id===5){   // Колди: M1 — заморозка дольше; M2 — ещё дольше; M3 — заморозка времени (Q); M4 — время стоит дольше, перезарядка короче
     if(ms>=0)c.frz=2.5;
+    if(ms>=1)c.frz=3;
     if(ms>=2){c.ab2='tstop';c.cd2=5;c.ts=3;c.abn2='Заморозка времени';c.abd2='Кнопка Q: время останавливается на 3 с — коррупция, препятствия, платформы и враги замирают, а Колди бегает. Перезарядка 5 с (после того как время снова пойдёт)'}
+    if(ms>=3){c.ts=4;c.cd2=4;c.abd2='Кнопка Q: время останавливается на 4 с — коррупция, препятствия, платформы и враги замирают, а Колди бегает. Перезарядка 4 с (после того как время снова пойдёт)'}
   }else if(id===4){   // Хакер: взлом дольше → бэкдор → заморозка (Q) → администратор
     if(ms>=0)c.sudoT=5;
     if(ms>=1){c.sudoHeal=45;c.cd=38}
@@ -1461,6 +1472,7 @@ const CS=[
  {skin:'#d9b08c',shirt:'#3d4b63',sl:.6,pants:'#1c212b',shoe:'#0d0f13',hair:'#2a1d12'},
  {skin:'#d9b99b',shirt:'#17191e',sl:.8,pants:'#2a2f38',shoe:'#0d0f13',hair:'#0b0b0e'},
  {skin:'#fde9cc',shirt:'#3f7591',sl:.36,pants:'#72b3d1',shoe:'#73aecc',hair:'#664429',sock:'#a0c4d4',sole:'#3e7691'}];   // Колди: синяя футболка, голубые шорты, каштановые волосы
+const KMS=[null,{shirt:'#9fd0e6',pants:'#2f5f7a',sock:'#f4f6f8',shoe:'#a07a5a',sole:'#6b4c35',sl:.92,fur:1},null,{shirt:'#43799a',pants:'#43799a',shoe:'#7d6655',sole:'#5d483a',sl:.86,long:1}];   // Колди: свои цвета у M2 «Снегопад» (голубой свитер, тёмно-синие шорты, белые гетры, ботинки с мехом) и M4 «Снежный цветок» (синий свитер и широкие брюки, коричневые ботинки)
 /* ===== объёмные блоки персонажей: свет сверху-слева, тень снизу-справа, контур, блик ===== */
 let BXFLAT=false,BXD=0;   // BXFLAT — без затенения (шлейф даша); BXD — затемнение дальних конечностей
 function shadeBox(c,x,y,w,h){   // накладывается на уже залитый текущий путь
@@ -1698,14 +1710,19 @@ function kolGarland(c,torTop,t){   // M1: гирлянда через плечо
 function flake(c,x,y,r,a){   // снежинка из 6 лучиков (цвет и толщина — снаружи)
   c.beginPath();for(let k=0;k<3;k++){const q=a+k*Math.PI/3,dx=Math.cos(q)*r,dy=Math.sin(q)*r;c.moveTo(x-dx,y-dy);c.lineTo(x+dx,y+dy)}
   for(let k=0;k<6;k++){const q=a+k*Math.PI/3,mx=x+Math.cos(q)*r*.6,my=y+Math.sin(q)*r*.6;for(const d of[-.6,.6]){c.moveTo(mx,my);c.lineTo(mx+Math.cos(q+d)*r*.32,my+Math.sin(q+d)*r*.32)}}c.stroke()}
-function kolLeg(c,star,K){   // в координатах ноги: шорты сверху (это сама нога), кожа, гетры со складкой, туфли с тёмной подошвой; star — жёлтая звёздочка (M1); цвета гетр и туфель — из палитры K
+function kolLeg(c,star,K,fr){   // в координатах ноги: шорты сверху (это сама нога), кожа, гетры со складкой, туфли с тёмной подошвой; star — жёлтая звёздочка (M1); цвета гетр и туфель — из палитры K
   K=K||CS[5];
+  if(K.long){bx(c,-6.4,18.6,13,6,K.shoe,2.6);c.fillStyle=K.sole;c.fillRect(-6.4,22.4,13,2.1);   // M4: коричневые ботинки, сверху — широкие брюки до ботинок с голубой полоской по внешнему боку
+    c.fillStyle=K.pants;c.beginPath();c.moveTo(-5.5,-1);c.lineTo(5.5,-1);c.lineTo(6.5,20.2);c.lineTo(-6.5,20.2);c.closePath();c.fill();shadeBox(c,-6.5,-1,13,21.2);
+    const sx=fr?4.2:-4.2,dx=fr?1.2:-1.2;c.fillStyle='#9cc4dc';c.beginPath();c.moveTo(sx-.5,0);c.lineTo(sx+.5,0);c.lineTo(sx+dx+.5,19.7);c.lineTo(sx+dx-.5,19.7);c.closePath();c.fill();
+    if(!BXFLAT){c.fillStyle='rgba(0,0,0,.22)';c.fillRect(-6.4,19.5,12.9,.8)}return}
   if(K.sheep&&!BXFLAT)kolFleece(c,-4.6,.6,9.2,6,star?3:7,1);
   bx(c,-5.5,7.5,11,5,'#fde9cc',0);bx(c,-5.5,12,11,7.5,K.sock||'#a0c4d4',0);
   if(!BXFLAT){c.fillStyle='rgba(0,0,0,.24)';c.fillRect(-5.5,7.5,11,1.1);c.fillStyle='rgba(0,0,0,.14)';c.fillRect(-5.5,12,11,.9);
     c.strokeStyle=K.sheep?'#6c7077':'#45798f';c.lineWidth=.8;c.lineCap='round';c.beginPath();c.moveTo(-3,14);c.quadraticCurveTo(0,15.6,3,14);c.stroke();c.lineCap='butt'}
   bx(c,-6,18.5,12.5,6,K.shoe||'#73aecc',2);c.fillStyle=K.sole||'#3e7691';c.fillRect(-6,22.4,12.5,2.1);
   if(!BXFLAT){c.fillStyle='rgba(255,255,255,.22)';c.fillRect(-5,19.3,8,1)}
+  if(K.fur){c.fillStyle='#f4f1ea';c.beginPath();c.roundRect(-6.6,16.6,13.6,2.8,1.4);c.fill();if(!BXFLAT){c.fillStyle='rgba(0,0,0,.08)';for(let x=-5.6;x<6.5;x+=1.6)c.fillRect(x,17,.6,2)}}   // M2: меховая оторочка на ботинках
   if(star){c.fillStyle='#ffe23a';c.strokeStyle='#2b2b2b';c.lineWidth=.45;c.beginPath();for(let k=0;k<10;k++){const r=k%2?1.05:2.5,a=-Math.PI/2+k*Math.PI/5;c.lineTo(1.6+Math.cos(a)*r,4.6+Math.sin(a)*r)}c.closePath();c.fill();c.stroke()}}
 function kolFleece(c,x,y,w,h,seed,n){   // скин «Овечка»: на ткани белые пушинки и тёмные завитки «з»
   n=n||2;c.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<n;i++){const px=x+RN(seed+i*3.1)*w,py=y+RN(seed+i*5.7)*h;for(let k=0;k<4;k++){c.beginPath();c.arc(px+Math.cos(k*1.6)*1.3,py+Math.sin(k*1.6)*1,1.3,0,7);c.fill()}}
@@ -1755,13 +1772,14 @@ function kolAngel(c,torTop,hipY){   // M3: надпись «im a ANGEL» на ф
   if(!BXFLAT){c.strokeStyle='#2f5f78';c.lineWidth=.55;c.stroke();c.strokeStyle='#45798f';c.lineWidth=.8;c.lineCap='round';c.beginPath();
     for(let i=0;i<=14;i++){const x=-5+i*1.1,y=y0+(y1-y0)*(x+11.2)/22.4+(i%2?.7:-.6);i?c.lineTo(x,y):c.moveTo(x,y)}
     c.moveTo(-9.4,y0+.9);c.lineTo(-8.8,y0-1);c.moveTo(-8,y0+.7);c.lineTo(-7.4,y0-1.2);c.stroke();c.lineCap='butt'}}
-function kolHairBack(c,col,hy,torTop,hipY,t,run){   // волосы за спиной до бёдер, кончики острые; на бегу развеваются назад
+function kolHairBack(c,col,hy,torTop,hipY,t,run,st){   // волосы за спиной до бёдер, кончики острые; на бегу развеваются назад; st — голубые пряди (M4)
   const sw=Math.sin(t*(run?11:2))*(run?1.6:.8)-(run?6:0),b=hipY+3;
   c.fillStyle=col;c.beginPath();c.moveTo(3,hy-1);c.quadraticCurveTo(-11,hy-4,-12.5,hy+12);
   c.quadraticCurveTo(-14+sw*.5,torTop+14,-15+sw,b);c.lineTo(-12.5+sw*.95,b-4.5);c.lineTo(-10.5+sw*.9,b+1.5);c.lineTo(-8+sw*.8,b-5);c.lineTo(-5.8+sw*.7,b-.5);c.lineTo(-3.5+sw*.5,b-6);
   c.lineTo(-2,torTop+4);c.lineTo(3,hy+14);c.closePath();c.fill();shadeBox(c,-15+Math.min(0,sw),hy-4,18,b-hy+6);
-  if(!BXFLAT){c.strokeStyle='rgba(0,0,0,.22)';c.lineWidth=.8;c.beginPath();c.moveTo(-10,hy+10);c.quadraticCurveTo(-11.5+sw*.3,torTop+12,-11.5+sw*.85,b-3);c.moveTo(-6,hy+14);c.quadraticCurveTo(-7+sw*.3,torTop+14,-7.5+sw*.75,b-4);c.stroke()}}
-function kolTail(c,t,hipY,torTop,run,air,sl,cmp,puff){   // хвост: голубой, по нему тёмно-синие завитки и точки; качается, на бегу тянется назад
+  if(!BXFLAT){c.strokeStyle='rgba(0,0,0,.22)';c.lineWidth=.8;c.beginPath();c.moveTo(-10,hy+10);c.quadraticCurveTo(-11.5+sw*.3,torTop+12,-11.5+sw*.85,b-3);c.moveTo(-6,hy+14);c.quadraticCurveTo(-7+sw*.3,torTop+14,-7.5+sw*.75,b-4);c.stroke()}
+  if(st){c.strokeStyle='#a9d0e4';c.lineWidth=.8;c.lineCap='round';c.beginPath();c.moveTo(-12,hy+8);c.quadraticCurveTo(-13+sw*.3,torTop+12,-13.4+sw*.9,b-2);c.moveTo(-8,hy+12);c.quadraticCurveTo(-9+sw*.3,torTop+14,-9.6+sw*.8,b-3.5);c.moveTo(-4.4,torTop+6);c.lineTo(-4.6+sw*.6,b-5);c.stroke();c.lineCap='butt'}}
+function kolTail(c,t,hipY,torTop,run,air,sl,cmp,puff,cap){   // хвост: голубой, по нему тёмно-синие завитки и точки; качается, на бегу тянется назад; cap: 1 — вязаный чехол с помпоном (M2), 2 — снег на кончике (M4)
   const sw=Math.sin(t*(run?10:2.2)),k=sl?0:run?1:air?.6:0,x0=-8,y0=hipY-2;
   let cx=(cmp?-17:-20)-k*8,cy=hipY+30-k*18,x2=(cmp?-36:-44)-k*6+sw*(run?1.5:2.5),   /* cmp — хвост покороче для витрин и карточек */y2=torTop+2+k*14+sw*(run?3:2);
   c.save();c.translate(x0,y0);if(sl){c.rotate(1.3);cx=-20;cy=-3;x2=-42+sw*1.5;y2=-12+sw*2}else{cx-=x0;cy-=y0;x2-=x0;y2-=y0}   // в слайде тело лежит — хвост рисуется «по миру», назад и чуть вверх
@@ -1778,6 +1796,14 @@ function kolTail(c,t,hipY,torTop,run,air,sl,cmp,puff){   // хвост: голу
     c.fillStyle='#45798f';for(const [u,o] of[[.28,2.9],[.52,-2.8],[.74,2.7],[.92,-1.8]]){const [px,py]=P(u),[dx,dy]=D(u),l=Math.hypot(dx,dy)||1;c.beginPath();c.arc(px-dy/l*o,py+dx/l*o,.85,0,7);c.fill()}
     if(puff)for(const [u,o] of[[.2,.6],[.4,-.8],[.58,1],[.76,-.6],[.92,.5]]){const [px,py]=P(u),[dx,dy]=D(u),l=Math.hypot(dx,dy)||1,X=px-dy/l*o,Y=py+dx/l*o;   // скин «Овечка»: белые пушинки с тёмным контуром
       c.fillStyle='#23272e';for(let k=0;k<5;k++){c.beginPath();c.arc(X+Math.cos(k*1.26)*1.25,Y+Math.sin(k*1.26)*1.25,1.45,0,7);c.fill()}c.fillStyle='#f7f7f8';for(let k=0;k<5;k++){c.beginPath();c.arc(X+Math.cos(k*1.26)*1.25,Y+Math.sin(k*1.26)*1.25,1,0,7);c.fill()}c.beginPath();c.arc(X,Y,1.2,0,7);c.fill()}}
+  if(cap){const seg=(u0,u1,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();for(let i=0;i<=8;i++){const [x,y]=P(u0+(u1-u0)*i/8);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()};
+    if(cap===1){seg(.78,1,'#2f5f78',11);for(let i=0;i<5;i++)seg(.79+i*.042,.79+(i+1)*.042,i%2?'#ffffff':'#6fb0d4',9.2);   // вязаный чехол: белые и голубые полоски
+      const [tx,ty]=P(1);c.fillStyle='#2f5f78';c.beginPath();c.arc(tx-2,ty-3,4.4,0,7);c.fill();c.fillStyle='#ffffff';c.beginPath();c.arc(tx-2,ty-3,3.6,0,7);c.fill()}   // помпон
+    else{const u0=.92,[bx0,by0]=P(u0),[dx,dy]=D(u0),l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,ux=dx/l,uy=dy/l,DR=[[-2.6,-1.4,1.5],[0,-2.5,1.7],[2.7,-1.1,1.3]];   // снег на кончике хвоста: белая шапочка с неровным краем-подтёками и блик
+      seg(.91,1,'#2f5f78',11.4);c.fillStyle='#2f5f78';for(const [o,a,r] of DR){c.beginPath();c.arc(bx0+nx*o+ux*a,by0+ny*o+uy*a,r+.6,0,7);c.fill()}
+      seg(.92,1,'#ffffff',9.6);c.fillStyle='#ffffff';for(const [o,a,r] of DR){c.beginPath();c.arc(bx0+nx*o+ux*a,by0+ny*o+uy*a,r,0,7);c.fill()}
+      if(!BXFLAT){c.strokeStyle='rgba(150,195,220,.5)';c.lineWidth=1.5;c.beginPath();for(let i=0;i<=6;i++){const u=.935+i*.0108,[x,y]=P(u),[ex,ey]=D(u),m=Math.hypot(ex,ey)||1;i?c.lineTo(x+ey/m*3.3,y-ex/m*3.3):c.moveTo(x+ey/m*3.3,y-ex/m*3.3)}c.stroke();   // тень на снегу
+        const [hx,hy2]=P(.87),[ex,ey]=D(.87),m=Math.hypot(ex,ey)||1;c.fillStyle='#ffffff';c.strokeStyle='#45798f';c.lineWidth=.45;c.beginPath();c.ellipse(hx+ey/m*1.8,hy2-ex/m*1.8,1.4,.95,Math.atan2(ey,ex),0,7);c.fill();c.stroke()}}}   // блик под снегом
   c.restore()}
 function kolHead(c,col,hy,lk,t,o){   // шапка волос с пробором, две пряди на лице (левый глаз почти закрыт), кошачье ушко справа; o.m1 — две заколки на пряди, o.flk — заколка-снежинка (M3), o.sheep — капюшон-барашек вместо ушка
   o=o||{};const px=.8+lk*.4;
@@ -1788,12 +1814,49 @@ function kolHead(c,col,hy,lk,t,o){   // шапка волос с проборо�
     c.fillStyle='rgba(255,255,255,.14)';c.beginPath();c.ellipse(-3.6,hy-1.6,3.6,1,-.15,0,7);c.fill()}
   if(o.flk){c.strokeStyle='#3c7799';c.lineWidth=.75;c.lineCap='round';flake(c,px-2.4,hy+3.9,2,.3);c.lineCap='butt'}   // заколка-снежинка
   if(o.sheep){kolHood(c,hy,t);return}
+  if(o.m4)kolFlower(c,hy,px);   // M4: голубые пряди и цветок в волосах
+  if(o.m2)kolHat(c,hy,t);   // M2: вязаная шапка (ушко торчит через дырочку — рисуется поверх)
   if(o.m1)for(const [y,col] of[[hy+3.3,'#e8283c'],[hy+5.1,'#ff9a1f']]){c.save();c.translate(px-2.1,y);c.rotate(-.15);c.fillStyle=col;c.beginPath();c.roundRect(-1.7,-.6,3.4,1.2,.6);c.fill();if(!BXFLAT){c.fillStyle='rgba(255,255,255,.45)';c.fillRect(-1.1,-.4,1.4,.35)}c.restore()}   // заколки: красная и оранжевая
   c.save();c.translate(6.2,hy-1.4);c.rotate(.1+Math.pow(Math.max(0,Math.sin(t*1.3)),30)*.28);   // ушко иногда дёргается
   c.fillStyle='#3e7691';c.beginPath();c.moveTo(-5.4,1.4);c.lineTo(4.6,1.4);c.lineTo(3.8,-7.6);c.quadraticCurveTo(3.3,-8.8,2.3,-8.1);c.closePath();c.fill();
   c.fillStyle='#9fc5d2';c.beginPath();c.moveTo(.2,1);c.lineTo(4,1);c.lineTo(3.4,-6.6);c.quadraticCurveTo(.8,-3.4,.2,1);c.closePath();c.fill();
   if(!BXFLAT){c.fillStyle='rgba(0,0,0,.2)';c.fillRect(-5.2,.4,9.8,1.2)}
+  if(o.m4){c.strokeStyle='#1e2a33';c.lineWidth=.45;c.lineCap='round';c.beginPath();for(const [x,y] of[[1.9,-10.6],[3.2,-11.1],[4.5,-10.4]]){c.moveTo(3.1,-8.2);c.lineTo(x,y)}c.stroke();c.lineCap='butt'}   // M4: кисточка на кончике ушка
   c.restore()}
+function kolHat(c,hy,t){   // M2: вязаная голубая шапка — белая полоса со снежинками, отворот в рубчик, помпон
+  c.fillStyle='#78b8d8';c.beginPath();c.moveTo(-10,hy+2.6);c.quadraticCurveTo(-10.6,hy-7.4,0,hy-7.8);c.quadraticCurveTo(10.6,hy-7.4,10,hy+2.6);c.closePath();c.fill();shadeBox(c,-10.6,hy-7.8,21.2,10.4);
+  c.fillStyle='#ffffff';c.fillRect(-10.2,hy-3.4,20.4,2.6);c.strokeStyle='#5b9cc0';c.lineWidth=.45;for(let x=-7.5;x<9;x+=4.2)flake(c,x,hy-2.1,1,0);
+  c.fillStyle='#5aa0c6';c.beginPath();c.roundRect(-10.6,hy+.2,21.2,3.6,1.4);c.fill();if(!BXFLAT){c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=.5;c.beginPath();for(let x=-9.4;x<10.5;x+=1.6){c.moveTo(x,hy+.6);c.lineTo(x,hy+3.4)}c.stroke()}
+  const pb=Math.sin(t*4)*.35;c.fillStyle='#2f5f78';c.beginPath();c.arc(-1.5,hy-9.4+pb,3.9,0,7);c.fill();c.fillStyle='#ffffff';c.beginPath();c.arc(-1.5,hy-9.4+pb,3.2,0,7);c.fill();if(!BXFLAT){c.fillStyle='rgba(120,170,200,.4)';c.beginPath();c.arc(-.6,hy-8.6+pb,1.5,0,7);c.fill()}}   // помпон чуть пружинит
+function kolFlower(c,hy,px){   // M4: голубые пряди на волосах и голубой цветок (6 лепестков, тёмно-синяя серединка) сбоку головы
+  c.strokeStyle='#a9d0e4';c.lineWidth=.6;c.lineCap='round';c.beginPath();
+  c.moveTo(-8.8,hy+4.5);c.quadraticCurveTo(-9.2,hy+10,-9,hy+16.5);c.moveTo(-6.8,hy+6.5);c.quadraticCurveTo(-7.4,hy+11,-7.8,hy+15.5);   // пряди слева, под цветком
+  c.moveTo(px+3.4,hy+1.8);c.quadraticCurveTo(6.2,hy+5,7.1,hy+13);c.moveTo(7.8,hy+3);c.quadraticCurveTo(8.3,hy+10,8.2,hy+18.5);c.moveTo(9.2,hy+2.4);c.quadraticCurveTo(9.6,hy+11,9.5,hy+20);c.stroke();c.lineCap='butt';   // пряди справа
+  const fx=-8.4,fy=hy+1;c.lineWidth=.5;c.strokeStyle='#22394a';
+  for(let k=0;k<6;k++){const a=.26+k*Math.PI/3;c.fillStyle='#8fb9d4';c.beginPath();c.arc(fx+Math.cos(a)*2.7,fy+Math.sin(a)*2.7,2.15,0,7);c.fill();c.stroke()}
+  for(let k=0;k<6;k++){const a=.26+k*Math.PI/3;c.fillStyle='#8fb9d4';c.beginPath();c.arc(fx+Math.cos(a)*2.55,fy+Math.sin(a)*2.55,1.7,0,7);c.fill()}   // лепестки без внутренних контуров
+  c.fillStyle='#3f7898';c.beginPath();c.arc(fx,fy,1.65,0,7);c.fill();c.stroke();if(!BXFLAT){c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.arc(fx-.5,fy-.6,.5,0,7);c.fill()}}
+function kolSweater(c,torTop,m){   // свитер Колди: m=1 — M2 (высокий ворот, белая полоса со снежинками, зигзаг, вязка); m=3 — M4 (длинный, в голубую полоску, закрывает пояс)
+  if(m===1){c.fillStyle='#ffffff';c.fillRect(-11,torTop+8,22,4.6);c.strokeStyle='#5b9cc0';c.lineWidth=.5;for(let x=-8;x<10;x+=5)flake(c,x,torTop+10.3,1.4,.2);
+    c.strokeStyle='#ffffff';c.lineWidth=.9;c.beginPath();for(let i=0;i<=11;i++){const x=-11+i*2;i?c.lineTo(x,torTop+16+(i%2?1.4:0)):c.moveTo(x,torTop+16)}c.stroke();
+    if(!BXFLAT){c.strokeStyle='rgba(0,0,0,.08)';c.lineWidth=.6;c.beginPath();for(let x=-9;x<11;x+=3){c.moveTo(x,torTop+18.5);c.lineTo(x,torTop+25)}c.stroke()}
+    c.fillStyle='#8ec8e2';c.beginPath();c.roundRect(-7.4,torTop-2.6,15.6,5.2,2.2);c.fill();if(!BXFLAT){c.strokeStyle='rgba(0,0,0,.16)';c.lineWidth=.5;c.beginPath();for(let x=-6;x<8;x+=1.5){c.moveTo(x,torTop-2);c.lineTo(x,torTop+2)}c.stroke()}return}
+  bx(c,-11.8,torTop+18,23.6,12.4,'#43799a',2);   // низ свитера шире и длиннее — закрывает пояс и верх брюк
+  c.fillStyle='#9cc4dc';for(const y of[4.6,9.2,13.8,18.4,23,27.6]){const w=y>18?11.8:11;c.fillRect(-w,torTop+y,w*2,1.15)}
+  if(!BXFLAT){c.fillStyle='rgba(0,0,0,.24)';c.fillRect(-11.8,torTop+29.2,23.6,1.2)}}
+function kolArmWear(c,m,sl){   // рукав Колди: M2 — варежка со снежинкой и белой манжетой; M4 — голубые полоски на рукаве
+  if(m===1){bx(c,-5.6,17.8,11.2,8.6,'#5aa0c6',3.2);c.fillStyle='#ffffff';c.fillRect(-5.6,17.8,11.2,2.2);c.fillStyle='#5aa0c6';c.beginPath();c.ellipse(5.4,22,2,2.8,0,0,7);c.fill();c.strokeStyle='#ffffff';c.lineWidth=.45;flake(c,0,22.8,1.5,.3);return}
+  c.fillStyle='#9cc4dc';for(const y of[5,10.5,16])if(y<sl-1.5)c.fillRect(-5,y,10,1.1)}
+function kolSnow(c,t,torTop,e,rn,air,front){   // M4: вокруг Колди кружат снежинки — стоит: медленно; бег: быстрее и чуть позади; прыжок: вихрем выше; приземление: разлетаются шире; рывок: тянутся следом; заморозка времени: замирают и сияют
+  if(BXFLAT)return;const ts=!!e.tstop,land=e.land||0;
+  for(let k=0;k<5;k++){const r=[3.6,2.6,3.2,2.3,2.9][k],ph=k*1.2566;let x,y,d,a;
+    if(e.dash){x=-24-k*9;y=torTop+6+Math.sin(k*1.9)*7;d=k%2?-1:1;a=k*.8}
+    else if(ts){const q=.9+ph;x=Math.cos(q)*25;y=torTop+12+Math.sin(q)*6+(k%2?-6:4);d=Math.sin(q);a=k*.7}
+    else{const sp=air?3.6:rn?2.2:.9,q=t*sp+ph,rx=(air?27:rn?28:25)*(1+land*.4),ry=air?11:rn?6:5,cy=torTop+(air?6:13);
+      x=Math.cos(q)*rx+(rn?-7:0);y=cy+Math.sin(q)*ry+Math.sin(t*1.6+k*2)*(rn?1.5:3);d=Math.sin(q);a=t*(.8+k*.15)}
+    if((d>=0)!==front)continue;
+    glow(c,x,y,r*2.6,'#d6f2ff',ts?.6:.32);
+    c.lineCap='round';c.strokeStyle='#2f6f95';c.lineWidth=1.6;flake(c,x,y,r,a);c.strokeStyle='#ffffff';c.lineWidth=.85;flake(c,x,y,r,a);c.lineCap='butt'}}
 function bx(c,x,y,w,h,col,r){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r===undefined?2:r);c.fill();
   if(BXFLAT){c.fillStyle='rgba(255,255,255,.1)';c.fillRect(x,y,w,2);c.fillStyle='rgba(0,0,0,.16)';c.fillRect(x,y+h-3,w,3);return}
   shadeBox(c,x,y,w,h)}
@@ -1929,8 +1992,8 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   const FA=Math.min(1,alpha*(e.ftBoost||1));   // прозрачность «аксессуаров» судьбы (у других игроков — ярче их полупрозрачного силуэта)
   const ACM=e.ac!==undefined?e.ac:((e.corrupt||e.noprop||id!==profile.sel)?0:myAcc());   // надетые аксессуары (маска битов из ACC, по одному на слот)
   const SKN=(e.sk&&SKINS[id]&&SKINS[id][e.sk])?SKINS[id][e.sk].pal:null;
-  const LK=e.look||null,K=LK?Object.assign({},CORR,LK.pal):e.corrupt?CORR:(SKN?Object.assign({},CS[id],SKN):CS[id]);
-  const MSO=(id!==1&&id<=5&&!e.corrupt&&!LK)?(e.ms===undefined?-1:e.ms):-1;   // майлстоуны остальных персонажей: свой вид на M1–M4 (у Колди пока M1)
+  const LK=e.look||null,K=LK?Object.assign({},CORR,LK.pal):e.corrupt?CORR:(id===5&&KMS[e.ms])?Object.assign({},CS[5],KMS[e.ms]):(SKN?Object.assign({},CS[id],SKN):CS[id]);
+  const MSO=(id!==1&&id<=5&&!e.corrupt&&!LK)?(e.ms===undefined?-1:e.ms):-1;   // майлстоуны остальных персонажей: свой вид на M1–M4
   const MSL=(id===1&&!e.corrupt)?(e.ms===undefined?-1:e.ms):-1,AC=K.acc||'#8a5cff',AX=n=>!!(K.acs&&K.acs.includes(n)),AXC=K.ac||'#ffd54f';
   const slv=MSL===3?.95:K.sl;const low=Math.max(0,Math.min(1,e.low||0));
   c.save();c.translate(x,y);c.globalAlpha=alpha;
@@ -1987,7 +2050,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
       const lim=(x0,y0,an,w,l)=>{c.save();c.translate(x0,y0);c.rotate(an);c.beginPath();c.roundRect(-w/2,-1,w,l,2);c.fill();c.restore()};
       lim(-16,shY,aB,10,26);lim(-5.5,hipY,lB,11,25);lim(5.5,hipY,lF,11,25);c.beginPath();c.roundRect(-11,torTop,22,26,3);c.roundRect(-8.5,hy,17,17,4);c.roundRect(-14,hy+3,17,40,5);c.fill();lim(16,shY,aF,10,26);
       c.restore()}c.globalAlpha=alpha}
-  if(id===5){if(MSO>=2)kolWings(c,torTop,t,e,rn,air);kolHairBack(c,K.hair,hy,torTop,hipY,t,rn||fast);kolTail(c,t,hipY,torTop,rn||fast,air,!!e.slide,!!e.tailC,!!K.sheep)}   // Колди: длинные волосы и хвост за спиной
+  if(id===5){if(MSO===3)kolSnow(c,t,torTop,e,rn,air,false);if(MSO===2)kolWings(c,torTop,t,e,rn,air);kolHairBack(c,K.hair,hy,torTop,hipY,t,rn||fast,MSO===3);kolTail(c,t,hipY,torTop,rn||fast,air,!!e.slide,!!e.tailC,!!K.sheep,MSO===1?1:MSO===3?2:0)}   // Колди: длинные волосы и хвост за спиной (M4 — снежинки сзади)
   if((ACM&ACSM[3])&&id!==0)accBack(c,ACM,-23,torTop+2,1,t,e);   // аксессуар на спине
   if(id===0){
     if(MSO>=0){const X=-32,Y=-57+bob;   // Курьер M1+: большой термокороб
@@ -2045,11 +2108,12 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   if(id===2){c.fillStyle=K.hair;c.beginPath();c.roundRect(-14,hy+3,17,40,5);c.fill();shadeBox(c,-14,hy+3,17,40);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(-12,hy+10,3,28);
     if(MSO>=0){const hg=c.createLinearGradient(0,hy+26,0,hy+43);hg.addColorStop(0,'rgba(179,136,255,0)');hg.addColorStop(.55,AC);hg.addColorStop(1,'#efe4ff');c.fillStyle=hg;c.beginPath();c.roundRect(-14,hy+24,17,19,[0,0,5,5]);c.fill();if(!BXFLAT)glow(c,-5.5,hy+41,10,AC,.5)}}   // Алина M1: неоновые кончики волос
   if(LK)lookBack(c,LK,K,t,torTop,hy,hipY,rn);
-  BXD=.34;rArm(c,-16,shY,aB,LK&&LK.armB||K.shirt,LK&&LK.slB!==undefined?LK.slB:slv,K.skin,null);if(LK)limbFx(c,LK,-16,shY,aB,0,'armB',3.1);
+  const kolArm=(x,a)=>{if(id===5&&(MSO===1||MSO===3)){c.save();c.translate(x,shY);c.rotate(a);kolArmWear(c,MSO,26*slv);c.restore()}};   // Колди M2 — варежки, M4 — полоски на рукавах
+  BXD=.34;rArm(c,-16,shY,aB,LK&&LK.armB||K.shirt,LK&&LK.slB!==undefined?LK.slB:slv,K.skin,null);kolArm(-16,aB);if(LK)limbFx(c,LK,-16,shY,aB,0,'armB',3.1);
   if(id===5&&K.sheep){c.save();c.translate(-16,shY);c.rotate(aB);bx(c,-5.2,16.2,10.4,2.6,'#457694',1);if(!BXFLAT){c.fillStyle='rgba(255,255,255,.25)';c.fillRect(-5,16.5,10,.6)}c.restore()}   // скин «Овечка»: синий браслет на руке
   if(ACM&ACSM[1]){c.save();c.translate(-16,shY);c.rotate(aB);accHand(c,ACM,t,0);c.restore()}
   // ----- ноги -----
-  rLeg(c,-5.5,hipY,lB,K.pants,K.shoe);if(id===5){c.save();c.translate(-5.5,hipY);c.rotate(lB);kolLeg(c,false,K);c.restore()}if(ACM&ACSM[2]){c.save();c.translate(-5.5,hipY);c.rotate(lB);accFoot(c,ACM);c.restore()}if(LK)limbFx(c,LK,-5.5,hipY,lB,1,'legB',7.7);if(FT&128)legFx(c,-5.5,hipY,lB,1,t,FA,e.cramp);BXD=0;rLeg(c,5.5,hipY,lF,K.pants,K.shoe);if(id===5){c.save();c.translate(5.5,hipY);c.rotate(lF);kolLeg(c,MSO===0||MSO===1,K);c.restore()}if(ACM&ACSM[2]){c.save();c.translate(5.5,hipY);c.rotate(lF);accFoot(c,ACM);c.restore()}if(LK)limbFx(c,LK,5.5,hipY,lF,1,'legF',11.3);if(FT&128)legFx(c,5.5,hipY,lF,0,t,FA,e.cramp);c.globalAlpha=alpha;
+  rLeg(c,-5.5,hipY,lB,K.pants,K.shoe);if(id===5){c.save();c.translate(-5.5,hipY);c.rotate(lB);kolLeg(c,false,K,0);c.restore()}if(ACM&ACSM[2]){c.save();c.translate(-5.5,hipY);c.rotate(lB);accFoot(c,ACM);c.restore()}if(LK)limbFx(c,LK,-5.5,hipY,lB,1,'legB',7.7);if(FT&128)legFx(c,-5.5,hipY,lB,1,t,FA,e.cramp);BXD=0;rLeg(c,5.5,hipY,lF,K.pants,K.shoe);if(id===5){c.save();c.translate(5.5,hipY);c.rotate(lF);kolLeg(c,MSO===0,K,1);c.restore()}if(ACM&ACSM[2]){c.save();c.translate(5.5,hipY);c.rotate(lF);accFoot(c,ACM);c.restore()}if(LK)limbFx(c,LK,5.5,hipY,lF,1,'legF',11.3);if(FT&128)legFx(c,5.5,hipY,lF,0,t,FA,e.cramp);c.globalAlpha=alpha;
   // ----- торс -----
   bx(c,-11,torTop,22,26,K.shirt,2);
   if(!BXFLAT){c.fillStyle='rgba(0,0,0,.3)';c.fillRect(-7,torTop+.6,14,2.6);   // тень от головы
@@ -2058,7 +2122,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   if(id===0){c.fillStyle='#ececec';c.fillRect(-11,torTop+13,22,3);c.fillStyle='#7a3a10';c.fillRect(-.7,torTop,1.4,26);
     if(MSO>=1){c.fillStyle='#c8ff3a';c.fillRect(-9,torTop+1,4,24);c.fillRect(5,torTop+1,4,24);c.fillStyle='#e8eef5';c.fillRect(-11,torTop+17,22,2.6);c.fillStyle='rgba(255,255,255,.7)';c.fillRect(-9,torTop+1,1.2,24);c.fillRect(5,torTop+1,1.2,24)}}   // Курьер M2: светоотражающий жилет
   if(id===1){c.fillStyle='rgba(0,0,0,.12)';c.fillRect(-11,torTop+20,22,2)}
-  if(id===5){c.fillStyle=K.skin;c.beginPath();c.ellipse(1.2,torTop+.3,6.6,3.8,0,0,Math.PI);c.fill();if(!BXFLAT){c.fillStyle='rgba(0,0,0,.16)';c.fillRect(-4.5,torTop,10,1.3)}if(K.sheep){if(!BXFLAT)kolFleece(c,-10,torTop+4,19,19,11,3);kolScarf(c,torTop)}else if(MSO===0||MSO===1)kolGarland(c,torTop,t);else if(MSO>=2)kolAngel(c,torTop,hipY)}   // Колди: круглый вырез футболки; M1 — гирлянда через плечо; M3 — надпись и пояс; скин «Овечка» — пушинки и шарф
+  if(id===5){c.fillStyle=K.skin;c.beginPath();c.ellipse(1.2,torTop+.3,6.6,3.8,0,0,Math.PI);c.fill();if(!BXFLAT){c.fillStyle='rgba(0,0,0,.16)';c.fillRect(-4.5,torTop,10,1.3)}if(K.sheep){if(!BXFLAT)kolFleece(c,-10,torTop+4,19,19,11,3);kolScarf(c,torTop)}else if(MSO===0)kolGarland(c,torTop,t);else if(MSO===1){kolSweater(c,torTop,1);kolGarland(c,torTop,t)}else if(MSO===2)kolAngel(c,torTop,hipY);else if(MSO===3)kolSweater(c,torTop,3)}   // Колди: круглый вырез футболки; M1 — гирлянда через плечо; M2 — свитер и гирлянда поверх; M3 — надпись и пояс; M4 — свитер в полоску; скин «Овечка» — пушинки и шарф
   if(MSL>=1){ // принт на футболке: взрыв → силуэты → зелёная фигура
     const cx0=0,cy0=torTop+13;
     const fig=(x,y,col,k)=>{c.fillStyle=col;c.beginPath();c.arc(x,y-4.5*k,2.1*k,0,7);c.fill();c.fillRect(x-2.2*k,y-2.4*k,4.4*k,7*k)};
@@ -2145,7 +2209,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   c.stroke();c.lineCap='butt';
   }
   // головные уборы и детали
-  if(id===5){const m1=MSO===0||MSO===1;if(m1)kolAntler(c,hy,t);kolHead(c,K.hair,hy,lk,t,{m1,flk:MSO>=2,sheep:!!K.sheep});if(MSO>=2)kolHalo(c,hy,t,e,air)}   // Колди: волосы с прядями на лице и кошачье ушко; M1 — рожка с гирляндой и заколки
+  if(id===5){if(MSO===0||MSO===1)kolAntler(c,hy,t);kolHead(c,K.hair,hy,lk,t,{m1:MSO===0,m2:MSO===1,m4:MSO===3,flk:MSO===2,sheep:!!K.sheep});if(MSO===2)kolHalo(c,hy,t,e,air)}   // Колди: волосы с прядями на лице и кошачье ушко; M1 — рожка с гирляндой и заколки; M2 — рожка торчит из шапки; M4 — цветок и голубые пряди
   if(id===0){c.fillStyle=K.cap||'#e87d2f';c.beginPath();c.roundRect(-9.5,hy-3,19,8,3);c.fill();shadeBox(c,-9.5,hy-3,19,8);c.fillStyle='#c2631a';c.fillRect(3,hy+3,12,3);if(!BXFLAT){c.fillStyle='rgba(0,0,0,.3)';c.fillRect(3,hy+5.4,12,.9)}}
   if(id===1){ // красная повязка
     c.fillStyle=K.band||'#e5392a';c.fillRect(-9.5,hy-1.5,19,5.5);c.fillStyle='#111';c.fillRect(-9.5,hy+4,19,1.2);c.fillRect(-9.5,hy-2,19,1);
@@ -2195,7 +2259,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   if(e.sword&&LK)prop=(c,L)=>redBlade(c,L,t);   // у персонажей коррупции — красный прямой меч
   if(!e.sword)prop=null;   // предметов в руках нет (кроме меча)
   {const sb=ACM&ACSM[3];if(sb&&!(id===0&&MSO>=0)){c.fillStyle=ACSTRAP[sb&8||sb&16384||sb&8192||sb&32768]||'#d9d3c4';c.beginPath();c.moveTo(-9,torTop);c.lineTo(-5,torTop);c.lineTo(-1,torTop+25);c.lineTo(-5,torTop+25);c.closePath();c.fill();if(sb&8){c.fillStyle='#e53935';c.fillRect(-5.2,torTop+9,2.4,2.4)}}}   // лямка рюкзака
-  rArm(c,16,shY,aF,LK&&LK.armF||K.shirt,LK&&LK.slF!==undefined?LK.slF:slv,K.skin,prop);if(LK)limbFx(c,LK,16,shY,aF,0,'armF',13.7);
+  rArm(c,16,shY,aF,LK&&LK.armF||K.shirt,LK&&LK.slF!==undefined?LK.slF:slv,K.skin,prop);kolArm(16,aF);if(LK)limbFx(c,LK,16,shY,aF,0,'armF',13.7);
   if(ACM&ACSM[1]){c.save();c.translate(16,shY);c.rotate(aF);accHand(c,ACM,t,1);c.restore()}
   if(FT&1){   // Possessed Arm: рука поглощена коррупцией
     c.globalAlpha=FA;
@@ -2298,6 +2362,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
     for(let i=0;i<4;i++){const u=(t*.9+i*.25)%1;c.globalAlpha=alpha*(1-u)*.8;c.fillStyle='#ff2a2a';c.fillText((i+Math.floor(t*4))%2?'1':'0',-18+i*12+Math.sin(t*3+i)*3,-8-u*80)}
     c.globalAlpha=alpha;
   }
+  if(id===5&&MSO===3)kolSnow(c,t,torTop,e,rn,air,true);   // Колди M4: снежинки спереди
   c.restore();
 }
 
@@ -4082,7 +4147,7 @@ function renderWard(){
     const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);drawChar(c,id,id===5?36:28,id===5?67:64,id===5?.72:.85,0,false,false,1,{ms:-1,sk:k,tailC:true});
     el.onclick=()=>{if(has){profile.skinSel[id]=k;profile.msSel[id]=-1;S.skinPrev=null;saveProfile();renderWard()}else{S.skinPrev={id,k};renderWard()}};
     row.appendChild(el)});
-  if(MSN[id]){const ms=msOf(id),TT=MSXC(id);   // майлстоуны как скины (у Колди пока только M1)
+  if(MSN[id]){const ms=msOf(id),TT=MSXC(id);   // майлстоуны как скины
     for(let m=0;m<MSN[id].length;m++){if(!MSN[id][m])continue;const has=ms>=m,on=mL===m,el=document.createElement('div'),need=Math.round(Math.sqrt(TT[m]/50))+1;
       el.className='sk msk'+(on?' eq':'')+(m===pvm?' pk':'')+(has?'':' lock');
       el.innerHTML='<canvas width="56" height="70"></canvas><div class="small"><b style="color:#ff6a6a">M'+(m+1)+'</b> '+MSN[id][m]+'</div><div class="pr">'+(on?'✔ надет':has?'✓ открыт':'🔒 ур. '+need)+'</div>';
@@ -5822,7 +5887,7 @@ function update(dt){
     }
     if(!landed){g.ground=false;g.onP=null}
     starTick(g,dt,landed);
-    if(profile.sel===5&&!g.isImp&&!g.dead&&msLook(5)>=2&&g.tsT<=0){   // Колди M3: в полёте с крыльев сыплются пёрышки, второй прыжок — облачко перьев
+    if(profile.sel===5&&!g.isImp&&!g.dead&&msLook(5)===2&&g.tsT<=0){   // Колди M3: в полёте с крыльев сыплются пёрышки, второй прыжок — облачко перьев
       if(!g.ground&&Math.random()<dt*(g.vy<0?7:3))g.particles.push({x:g.px+(Math.random()<.5?-28:28),y:g.py-44+Math.random()*16,vx:-50-Math.random()*70,vy:20+Math.random()*30,l:1.5,l0:1.5,col:'#ffffff',s:3.2,gr:0,feather:1,rot:Math.random()*6});
       if(g.djT>.36&&!g._djF){g._djF=1;for(let i=0;i<9;i++)g.particles.push({x:g.px+(Math.random()-.5)*60,y:g.py-30+Math.random()*20,vx:(Math.random()-.5)*160,vy:60+Math.random()*90,l:1.2,l0:1.2,col:'#ffffff',s:3+Math.random(),gr:-40,feather:1,rot:Math.random()*6})}
       else if(g.djT<=0)g._djF=0}
