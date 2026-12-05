@@ -1131,6 +1131,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <script>
 /* ===== SVG-иконки вместо эмодзи ===== */
 const IC={
+ hglass:{d:'M5 2h14v2.5H5zM5 19.5h14V22H5zM6.5 4.5h11v2.8c0 2.3-1.5 4-3.4 4.7 1.9.7 3.4 2.4 3.4 4.7v2.8h-11v-2.8c0-2.3 1.5-4 3.4-4.7-1.9-.7-3.4-2.4-3.4-4.7zM8.3 6.3v1c0 1.7 1.3 3 3.2 3.9h1c1.9-.9 3.2-2.2 3.2-3.9v-1zM8.3 17.7h7.4v-1c0-1.7-1.3-3-3.2-3.9h-1c-1.9.9-3.2 2.2-3.2 3.9zM12 14.4l2.9 3.3H9.1zM10 7.8h4c-.4.9-1.2 1.6-2 2-.8-.4-1.6-1.1-2-2z'},   // песочные часы (⏳)
  coin:{d:'M12 2a10 10 0 100 20 10 10 0 000-20zm0 3a7 7 0 110 14 7 7 0 010-14zm0 3a4 4 0 100 8 4 4 0 000-8z',c:'#ffd54f'},
  cart:{d:'M2 3h3l.6 2H21l-2.2 8H8.2l.4 2H19v2H7L4.3 5H2zM8 19a1.6 1.6 0 110 3.200A1.600 1.600 0 018 19zm9 0a1.600 1.600 0 110 3.200A1.600 1.600 0 0117 19z'},
  clip:{d:'M9 2h6v2h3a1 1 0 011 1v16a1 1 0 01-1 1H6a1 1 0 01-1-1V5a1 1 0 011-1h3zm1.500 1.500v1.500h3V3.500zM8 10h8v1.500H8zm0 3h8v1.500H8zm0 3h5v1.500H8z'},
@@ -1171,7 +1172,7 @@ const IC={
  phones:{d:'M12 3a9 9 0 00-9 9v6a3 3 0 003 3h1a1 1 0 001-1v-6a1 1 0 00-1-1H5v-1a7 7 0 0114 0v1h-2a1 1 0 00-1 1v6a1 1 0 001 1h1a3 3 0 003-3v-6a9 9 0 00-9-9z'},
  star5:{d:'M12 2l2.900 6.600 7.100.6-5.400 4.700 1.600 7L12 17.300 5.800 20.900l1.600-7L2 9.200l7.100-.6z'}
 };
-const CHMAP={'🎧':'phones','👁':'eye','✕':'cross','⛓':'chain','✷':'star8','★':'star5','🔄':'sync','💰':'coin','🛒':'cart','📋':'clip','✔':'check','✓':'check','✖':'cross','⬆':'up','↑':'up','⬇':'down','↓':'down','←':'left','→':'right','⚡':'bolt','✦':'spark','⛶':'expand','▶':'play','◀':'triL','▲':'triU','▼':'triD','🔔':'bell','🔒':'lock','🔓':'unlock','❤':'heart','⏱':'timer','🛡':'shield','🗡':'sword','⚠':'warn','☠':'skull','☣':'bio','👻':'ghost','👑':'crown','👕':'shirt','🔊':'sound','🔇':'mute','🟢':'dotG','⚪':'dotW'};
+const CHMAP={'⏳':'hglass','🎧':'phones','👁':'eye','✕':'cross','⛓':'chain','✷':'star8','★':'star5','🔄':'sync','💰':'coin','🛒':'cart','📋':'clip','✔':'check','✓':'check','✖':'cross','⬆':'up','↑':'up','⬇':'down','↓':'down','←':'left','→':'right','⚡':'bolt','✦':'spark','⛶':'expand','▶':'play','◀':'triL','▲':'triU','▼':'triD','🔔':'bell','🔒':'lock','🔓':'unlock','❤':'heart','⏱':'timer','🛡':'shield','🗡':'sword','⚠':'warn','☠':'skull','☣':'bio','👻':'ghost','👑':'crown','👕':'shirt','🔊':'sound','🔇':'mute','🟢':'dotG','⚪':'dotW'};
 const ICRE_SRC='(?:'+Object.keys(CHMAP).join('|')+')️?';
 const ICRE=new RegExp(ICRE_SRC,'gu'),ICTEST=new RegExp(ICRE_SRC,'u');
 const icName=ch=>CHMAP[ch.replace(/️/g,'')];
