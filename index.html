@@ -5821,7 +5821,6 @@ function update(dt){
     }
     if(!landed){g.ground=false;g.onP=null}
     starTick(g,dt,landed);
-    if(hyperOn(g)&&!g.hypTold){g.hypTold=1;toast(g,'ГИПЕРСКОРОСТЬ — сносишь все препятствия!','#ff6b8a')}
     if(profile.sel===5&&!g.isImp&&!g.dead&&msLook(5)>=2&&g.tsT<=0){   // Колди M3: в полёте с крыльев сыплются пёрышки, второй прыжок — облачко перьев
       if(!g.ground&&Math.random()<dt*(g.vy<0?7:3))g.particles.push({x:g.px+(Math.random()<.5?-28:28),y:g.py-44+Math.random()*16,vx:-50-Math.random()*70,vy:20+Math.random()*30,l:1.5,l0:1.5,col:'#ffffff',s:3.2,gr:0,feather:1,rot:Math.random()*6});
       if(g.djT>.36&&!g._djF){g._djF=1;for(let i=0;i<9;i++)g.particles.push({x:g.px+(Math.random()-.5)*60,y:g.py-30+Math.random()*20,vx:(Math.random()-.5)*160,vy:60+Math.random()*90,l:1.2,l0:1.2,col:'#ffffff',s:3+Math.random(),gr:-40,feather:1,rot:Math.random()*6})}
