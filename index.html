@@ -1673,8 +1673,8 @@ const KGL=['#ff3040','#ff9a1f','#ffe03a','#3ddc5a','#4fd8ff','#2f6bff','#9b4dff'
 function kolBulb(c,x,y,col,a,rot){   // лампочка гирлянды: мерцает, яркие светятся
   if(!BXFLAT&&a>.86)glow(c,x,y,3.4,col,.45);c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.ellipse(x,y,1.25,1.02,rot||0,0,7);c.fill();c.globalAlpha=1;
   if(!BXFLAT){c.fillStyle='rgba(255,255,255,.6)';c.fillRect(x-.6,y-.65,.5,.45)}}
-function kolAntler(c,hy,t){   // M1: рожка-веточка из пробора вверх-влево (как оленья: длинный отросток влево, тонкий вверх-влево, ствол вверх), обвита гирляндой
-  c.save();c.lineCap='round';c.lineJoin='round';
+function kolAntler(c,hy,t){   // M1: рожка-веточка сбоку головы — на левом краю макушки, напротив ушка (как оленья: длинный отросток влево, тонкий вверх-влево, ствол вверх), обвита гирляндой
+  c.save();c.translate(-6,hy+1);c.rotate(-.22);c.translate(-1,-(hy+1));   /* основание — у левого края головы, рожка наклонена наружу */c.lineCap='round';c.lineJoin='round';
   const br=(w,col,tip)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(1,hy+1);c.quadraticCurveTo(-.6,hy-7,-3.8,hy-15.6);   // ствол
     c.moveTo(-1.5,hy-7.6);c.quadraticCurveTo(-6.5,hy-10.4,-12.6,hy-9);   // длинный отросток влево
     c.moveTo(-2.9,hy-12.2);c.lineTo(-8.4,hy-17.6);c.stroke();   // тонкий отросток вверх-влево
