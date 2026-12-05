@@ -1270,7 +1270,8 @@ const SKINS=[
   {n:'Золотой хакер',price:2800,lv:4,pal:{shirt:'#3a2f12',pants:'#201a0c',acs:['visor','jet'],ac:'#ffd54f'}},
   {n:'Матрица',price:3400,lv:6,pal:{shirt:'#0f2a1a',pants:'#08140d',acs:['visor','rain'],ac:'#39ff88'}},
   {n:'Фиолетовый',price:4000,lv:8,pal:{shirt:'#2c1a4a',pants:'#140c24',acs:['halo','antenna'],ac:'#b388ff'}}],
- [{n:'Классика',price:0,pal:{}}]   // Колди
+ [{n:'Классика',price:0,pal:{}},   // Колди
+  {n:'Овечка',price:3000,lv:5,pal:{shirt:'#e8e9eb',pants:'#e8e9eb',shoe:'#8b7360',sock:'#dcdddf',sole:'#5a4636',sheep:1}}]   // капюшон-барашек, шарф с бубенчиком, пушистый комбинезон (рисует kolHood/kolScarf/kolFleece)
 ];
 const skinOf=id=>{const k=(profile.skinSel||{})[id]||0;return (k===0||((profile.skins||{})[id]||[]).includes(k))?k:0};
 /* ===== уровни персонажей (растут, когда играешь за него) и майлстоуны M1–M4 ===== */
@@ -1280,16 +1281,16 @@ const cLvl=id=>Math.floor(Math.sqrt(((profile.cx||{})[id]||0)/50))+1;
 /* майлстоун — это скин: надет либо обычный скин, либо открытый майлстоун (вид M1–M4), не вместе. Если ещё не выбирал — на обычном образе виден последний открытый майлстоун */
 const msLook=id=>{const sel=(profile.msSel||{})[id],m=msOf(id);if(sel===undefined||sel===null)return ((profile.skinSel||{})[id]||0)===0?m:-1;return sel>=0&&sel<=m?sel:-1};
 const skLook=id=>msLook(id)>=0?0:skinOf(id);
-const msOf=id=>{if(!MSD[id])return -1;const x=((profile.cx||{})[id])||0,T=MSXC(id);return Math.min(MSD[id].length-1,x>=T[3]?3:x>=T[2]?2:x>=T[1]?1:x>=T[0]?0:-1)};   /* у Колди пока только M1 — дальше не растёт */   // -1 = обычный образ (Мэллиот до M1)
+const msOf=id=>{if(!MSD[id])return -1;const x=((profile.cx||{})[id])||0,T=MSXC(id);let r=Math.min(MSD[id].length-1,x>=T[3]?3:x>=T[2]?2:x>=T[1]?1:x>=T[0]?0:-1);while(r>=0&&!MSD[id][r])r--;return r};   /* у Колди есть M1 и M3, M2 ещё нет (null) — его пропускаем */   // -1 = обычный образ (Мэллиот до M1)
 const MSD=[
  ['Новый образ: большой термокороб со светоотражающей полосой. Второе дыхание лечит 50 ХП вместо 40.','Срочный заказ: жилет со светоотражающими полосами. После Второго дыхания 3 с бежишь на 20% быстрее; перезарядка 45 → 38 с.','Посылка (кнопка Q): гарнитура и посылки на коробе. Бросаешь посылку назад — дата-коррупция отброшена на 260 и замедлена на 3 с (перезарядка 35 с).','Легенда доставки: короб горит оранжевым неоном, за тобой тянется шлейф. Скорость +4%, рывок 3 → 2,5 с.'],
  ['Новый образ: коробки с пиццей на голове. Пицца лечит союзника на 35 ХП.','Горячая доставка: перезарядка пиццы 20 → 14 с, а бросая пиццу ты лечишь себя на 10 ХП. Появляется немного дата-коррупции.','Красный поток (кнопка Q): красные цифры отбрасывают дата-коррупцию на 300 и замедляют её на 2,5 с (перезарядка 40 с). Дата-коррупции становится больше.','Красная кровь: +4% скорости, регенерация +1,2 ХП/с, призрак друга возвращается чаще (22/34 с). Дата-коррупция охватывает Мэллиота.'],
  ['Новый образ: неоновые кончики волос и яркий неон на худи. Ложный след держится 6 с вместо 4.','Чуткий инстинкт: голографический визор. Инстинкт выживания — +22% скорости на 3 с, перезарядка 18 → 14 с; Ложный след 30 → 26 с.','Импульс-ловушка: неоновый браслет-катушка. ЭМИ ещё и отбрасывает дата-коррупцию на 220 (перезарядка 35 → 30 с), а копия в конце взрывается и отбрасывает её на 200.','Фантом: за Алиной тянутся фиолетовые силуэты, глаза светятся. Когда ХП меньше 30%, сама появляется копия (раз в 40 с). Урон от дата-коррупции −10%.'],
  ['Новый образ: тяжёлые наплечники. Блок длится 3,2 с вместо 2,5.','Отражение: круглый щит за спиной и светящийся визор. Щит восстанавливается за 8 с вместо 12, удар по щиту отбрасывает коррупцию дальше.','Купол (кнопка Q): синий плащ. Энергетический купол на 3 с — препятствия разбиваются о него без урона, дата-коррупция замедлена (перезарядка 40 с).','Несокрушимый: золотая отделка брони и гребень на шлеме. Второй заряд щита и +20 ХП (140).'],
  ['Новый образ: зелёные дорожки схем на капюшоне. Взлом системы — 5 с неуязвимости вместо 4.','Бэкдор: рядом парит голо-экран. Взлом лечит 45 ХП вместо 30, перезарядка 45 → 38 с.','Заморозка (кнопка Q): за плечом летает дрон. Дата-коррупция полностью останавливается на 2,5 с и отброшена на 150 (перезарядка 40 с).','Администратор: плащ из зелёного кода, глаза горят ярче. Рывок 2,5 → 2 с, выбросы из пола больше не ранят.'],
- ['Новый образ «Огоньки»: рожка-веточка на макушке с гирляндой, гирлянда через плечо, заколки в волосах и звёздочка на шортах. Заморозка держится 2,5 с вместо 2.']   // Колди: пока только M1
+ ['Новый образ «Огоньки»: рожка-веточка на макушке с гирляндой, гирлянда через плечо, заколки в волосах и звёздочка на шортах. Заморозка держится 2,5 с вместо 2.',null,'Новый образ «Ангел»: нимб, белые крылья, футболка «im a ANGEL», голубой пояс и заколка-снежинка. Новая способность «Заморозка времени» (кнопка Q): время останавливается на 3 с — коррупция, препятствия, платформы и враги замирают, а Колди бегает. Перезарядка 5 с.']   // Колди: M1 и M3 (M2 ещё нет)
 ];
-const MSN=[['Экспресс','Срочный заказ','Посылка','Легенда доставки'],['Доставщик','Горячая доставка','Красный поток','Красная кровь'],['Длинный след','Чуткий инстинкт','Импульс-ловушка','Фантом'],['Тяжёлый блок','Отражение','Купол','Несокрушимый'],['Root','Бэкдор','Заморозка','Администратор'],['Огоньки']];   // названия майлстоунов (карточки в гардеробе)
+const MSN=[['Экспресс','Срочный заказ','Посылка','Легенда доставки'],['Доставщик','Горячая доставка','Красный поток','Красная кровь'],['Длинный след','Чуткий инстинкт','Импульс-ловушка','Фантом'],['Тяжёлый блок','Отражение','Купол','Несокрушимый'],['Root','Бэкдор','Заморозка','Администратор'],['Огоньки',null,'Ангел']];   // названия майлстоунов (карточки в гардеробе)
 /* персонаж с учётом майлстоунов (улучшения способностей/пассивок/характеристик) */
 /* ===== TAKE YOUR FATE: карточки судьбы (навсегда меняют внешность всех персонажей) ===== */
 const FATE=[
@@ -1339,8 +1340,9 @@ function effChar(id){
     if(ms>=1){c.shieldRegen=8;c.blockPush=330}
     if(ms>=2){c.ab2='dome';c.cd2=40;c.abn2='Купол';c.abd2='Кнопка Q: энергетический купол на 3 с — препятствия разбиваются о него без урона, дата-коррупция замедлена. Перезарядка 40 с'}
     if(ms>=3){c.shield=2;c.hp=b.hp+20}
-  }else if(id===5){   // Колди: M1 — заморозка дольше
+  }else if(id===5){   // Колди: M1 — заморозка дольше; M3 — заморозка времени (Q)
     if(ms>=0)c.frz=2.5;
+    if(ms>=2){c.ab2='tstop';c.cd2=5;c.ts=3;c.abn2='Заморозка времени';c.abd2='Кнопка Q: время останавливается на 3 с — коррупция, препятствия, платформы и враги замирают, а Колди бегает. Перезарядка 5 с (после того как время снова пойдёт)'}
   }else if(id===4){   // Хакер: взлом дольше → бэкдор → заморозка (Q) → администратор
     if(ms>=0)c.sudoT=5;
     if(ms>=1){c.sudoHeal=45;c.cd=38}
@@ -1457,7 +1459,7 @@ const CS=[
  {skin:'#f3d3bd',shirt:'#1a1730',sl:.92,pants:'#100e1c',shoe:'#f1f0f8',hair:'#7d4a3a'},
  {skin:'#d9b08c',shirt:'#3d4b63',sl:.6,pants:'#1c212b',shoe:'#0d0f13',hair:'#2a1d12'},
  {skin:'#d9b99b',shirt:'#17191e',sl:.8,pants:'#2a2f38',shoe:'#0d0f13',hair:'#0b0b0e'},
- {skin:'#fde9cc',shirt:'#3f7591',sl:.36,pants:'#72b3d1',shoe:'#73aecc',hair:'#664429'}];   // Колди: синяя футболка, голубые шорты, каштановые волосы
+ {skin:'#fde9cc',shirt:'#3f7591',sl:.36,pants:'#72b3d1',shoe:'#73aecc',hair:'#664429',sock:'#a0c4d4',sole:'#3e7691'}];   // Колди: синяя футболка, голубые шорты, каштановые волосы
 /* ===== объёмные блоки персонажей: свет сверху-слева, тень снизу-справа, контур, блик ===== */
 let BXFLAT=false,BXD=0;   // BXFLAT — без затенения (шлейф даша); BXD — затемнение дальних конечностей
 function shadeBox(c,x,y,w,h){   // накладывается на уже залитый текущий путь
@@ -1695,20 +1697,55 @@ function kolGarland(c,torTop,t){   // M1: гирлянда через плечо
 function flake(c,x,y,r,a){   // снежинка из 6 лучиков (цвет и толщина — снаружи)
   c.beginPath();for(let k=0;k<3;k++){const q=a+k*Math.PI/3,dx=Math.cos(q)*r,dy=Math.sin(q)*r;c.moveTo(x-dx,y-dy);c.lineTo(x+dx,y+dy)}
   for(let k=0;k<6;k++){const q=a+k*Math.PI/3,mx=x+Math.cos(q)*r*.6,my=y+Math.sin(q)*r*.6;for(const d of[-.6,.6]){c.moveTo(mx,my);c.lineTo(mx+Math.cos(q+d)*r*.32,my+Math.sin(q+d)*r*.32)}}c.stroke()}
-function kolLeg(c,star){   // в координатах ноги: шорты сверху (это сама нога), кожа, гетры со складкой, туфля с тёмной подошвой; star — жёлтая звёздочка на шортах (M1)
-  bx(c,-5.5,7.5,11,5,'#fde9cc',0);bx(c,-5.5,12,11,7.5,'#a0c4d4',0);
+function kolLeg(c,star,K){   // в координатах ноги: шорты сверху (это сама нога), кожа, гетры со складкой, туфли с тёмной подошвой; star — жёлтая звёздочка (M1); цвета гетр и туфель — из палитры K
+  K=K||CS[5];
+  if(K.sheep&&!BXFLAT)kolFleece(c,-4.6,.6,9.2,6,star?3:7,1);
+  bx(c,-5.5,7.5,11,5,'#fde9cc',0);bx(c,-5.5,12,11,7.5,K.sock||'#a0c4d4',0);
   if(!BXFLAT){c.fillStyle='rgba(0,0,0,.24)';c.fillRect(-5.5,7.5,11,1.1);c.fillStyle='rgba(0,0,0,.14)';c.fillRect(-5.5,12,11,.9);
-    c.strokeStyle='#45798f';c.lineWidth=.8;c.lineCap='round';c.beginPath();c.moveTo(-3,14);c.quadraticCurveTo(0,15.6,3,14);c.stroke();c.lineCap='butt'}
-  bx(c,-6,18.5,12.5,6,'#73aecc',2);c.fillStyle='#3e7691';c.fillRect(-6,22.4,12.5,2.1);
+    c.strokeStyle=K.sheep?'#6c7077':'#45798f';c.lineWidth=.8;c.lineCap='round';c.beginPath();c.moveTo(-3,14);c.quadraticCurveTo(0,15.6,3,14);c.stroke();c.lineCap='butt'}
+  bx(c,-6,18.5,12.5,6,K.shoe||'#73aecc',2);c.fillStyle=K.sole||'#3e7691';c.fillRect(-6,22.4,12.5,2.1);
   if(!BXFLAT){c.fillStyle='rgba(255,255,255,.22)';c.fillRect(-5,19.3,8,1)}
   if(star){c.fillStyle='#ffe23a';c.strokeStyle='#2b2b2b';c.lineWidth=.45;c.beginPath();for(let k=0;k<10;k++){const r=k%2?1.05:2.5,a=-Math.PI/2+k*Math.PI/5;c.lineTo(1.6+Math.cos(a)*r,4.6+Math.sin(a)*r)}c.closePath();c.fill();c.stroke()}}
+function kolFleece(c,x,y,w,h,seed,n){   // скин «Овечка»: на ткани белые пушинки и тёмные завитки «з»
+  n=n||2;c.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<n;i++){const px=x+RN(seed+i*3.1)*w,py=y+RN(seed+i*5.7)*h;for(let k=0;k<4;k++){c.beginPath();c.arc(px+Math.cos(k*1.6)*1.3,py+Math.sin(k*1.6)*1,1.3,0,7);c.fill()}}
+  c.strokeStyle='#5f636a';c.lineWidth=.55;c.lineCap='round';for(let i=0;i<n+1;i++){const px=x+RN(seed+i*7.3+1)*w,py=y+RN(seed+i*2.9+2)*h;c.beginPath();c.arc(px,py,.85,Math.PI,Math.PI*2);c.arc(px+1.7,py,.85,Math.PI,Math.PI*2);c.stroke()}c.lineCap='butt'}
+function kolScarf(c,torTop){   // скин «Овечка»: голубой шарф с висящим концом и жёлтым бубенчиком
+  c.fillStyle='#9cc5d7';c.beginPath();c.roundRect(-8.6,torTop-2.6,17.6,4.6,2.2);c.fill();
+  c.fillStyle='#8bb9ce';c.beginPath();c.moveTo(-4.8,torTop+1);c.lineTo(-1.2,torTop+1);c.lineTo(-2,torTop+11.4);c.lineTo(-5.4,torTop+10.6);c.closePath();c.fill();
+  if(!BXFLAT){c.strokeStyle='rgba(40,80,110,.45)';c.lineWidth=.5;c.beginPath();c.moveTo(-1,torTop-1.6);c.lineTo(1.4,torTop+.6);c.moveTo(1.4,torTop-1.8);c.lineTo(3.6,torTop+.4);c.moveTo(-4.6,torTop+9.6);c.lineTo(-1.8,torTop+10.1);c.stroke()}
+  c.fillStyle='#e8e27a';c.beginPath();c.arc(2.4,torTop+3.7,1.45,0,7);c.fill();c.strokeStyle='#6d6420';c.lineWidth=.4;c.stroke();c.fillStyle='#6d6420';c.fillRect(2.15,torTop+3.9,.5,.9)}
+function kolHood(c,hy,t){   // скин «Овечка»: капюшон-барашек — светло-серый пушистый, рожки, висячие ушки, белые пушинки и завитки
+  const G1='#e3e4e6',G2='#d2d4d8';
+  for(const s of[-1,1]){c.save();c.translate(s*9.4,hy+1.4);c.rotate(s*(.95+Math.sin(t*1.7+s)*.06));c.fillStyle=G2;c.beginPath();c.ellipse(s*3.6,1.6,5.2,3,0,0,7);c.fill();if(!BXFLAT){c.strokeStyle='rgba(0,0,0,.22)';c.lineWidth=.6;c.stroke()}c.fillStyle='#c6c8cd';c.beginPath();c.ellipse(s*4,2.2,3.2,1.3,0,0,7);c.fill();c.restore()}   // висячие ушки по бокам капюшона
+  for(const s of[-1,1]){c.fillStyle='#f3deaa';c.beginPath();c.moveTo(s*3,hy-3.6);c.quadraticCurveTo(s*3.6,hy-9.6,s*6.2,hy-10.6);c.quadraticCurveTo(s*5.2,hy-7.6,s*6.4,hy-4);c.closePath();c.fill();
+    if(!BXFLAT){c.strokeStyle='#c9a85c';c.lineWidth=.5;c.stroke();c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(s*5.2,hy-8.6,.6,1.2,s*.5,0,7);c.fill()}}   // рожки
+  c.fillStyle=G1;c.beginPath();c.moveTo(-10.4,hy+10.5);c.quadraticCurveTo(-11.8,hy-5.6,0,hy-5.8);c.quadraticCurveTo(11.8,hy-5.6,10.6,hy+10.5);c.lineTo(8.3,hy+9.6);c.quadraticCurveTo(8.8,hy+1,0,hy+.8);c.quadraticCurveTo(-8.6,hy+1,-8.2,hy+9.6);c.closePath();c.fill();shadeBox(c,-11.8,hy-5.8,23.6,16.3);
+  if(!BXFLAT){c.strokeStyle='rgba(0,0,0,.22)';c.lineWidth=.6;c.beginPath();c.moveTo(-8.2,hy+9.6);c.quadraticCurveTo(-8.6,hy+1,0,hy+.8);c.quadraticCurveTo(8.8,hy+1,8.3,hy+9.6);c.stroke();   // край капюшона вокруг лица
+    c.fillStyle='rgba(255,255,255,.9)';for(const [x,y] of[[6,hy-2.4],[-8.4,hy+5]])for(let k=0;k<4;k++){c.beginPath();c.arc(x+Math.cos(k*1.6)*1.2,y+Math.sin(k*1.6)*.9,1.15,0,7);c.fill()}
+    c.strokeStyle='#5f636a';c.lineWidth=.55;c.lineCap='round';for(const [x,y] of[[-6,hy-2],[1,hy-3.8],[-9.6,hy+1.6],[9,hy+4.4]]){c.beginPath();c.arc(x,y,.85,Math.PI,Math.PI*2);c.arc(x+1.7,y,.85,Math.PI,Math.PI*2);c.stroke()}c.lineCap='butt'}}
+function kolWings(c,torTop,t,f){   // M3: белые крылья за спиной — по три округлых пёрышка, тёмный контур, чуть машут (на бегу и в прыжке сильнее)
+  for(const s of[-1,1]){c.save();c.translate(s*10,torTop+7);c.scale(s,1);c.rotate(-.12-(f?.22:.06)*Math.sin(t*(f?10:2.2)));
+    const P=()=>{c.beginPath();c.moveTo(0,-2);c.bezierCurveTo(5,-12,19,-13,21,-6);c.bezierCurveTo(26,-5,27,2,21.5,3.5);c.bezierCurveTo(25.5,7,23,13.5,17,11.5);c.bezierCurveTo(14.5,17.5,5,16,2,9);c.closePath()};
+    P();c.strokeStyle='#23272e';c.lineWidth=2.2;c.stroke();P();c.fillStyle='#fbfcfe';c.fill();
+    if(!BXFLAT){c.fillStyle='rgba(150,190,220,.22)';c.beginPath();c.ellipse(11,6,7.5,3.6,.3,0,7);c.fill();c.strokeStyle='#23272e';c.lineWidth=1.1;c.lineCap='round';c.beginPath();c.moveTo(14.5,.6);c.lineTo(20,.9);c.stroke();c.lineCap='butt'}
+    c.restore()}}
+function kolHalo(c,hy,t){   // M3: жёлтый нимб над головой, парит
+  const y=hy-13.5+Math.sin(t*2.4)*1.1;if(!BXFLAT)glow(c,0,y,16,'#fff3a0',.35);
+  c.lineWidth=3.8;c.strokeStyle='#23272e';c.beginPath();c.ellipse(0,y,8.8,3,0,0,7);c.stroke();c.lineWidth=2.5;c.strokeStyle='#f2e96a';c.beginPath();c.ellipse(0,y,8.8,3,0,0,7);c.stroke();
+  if(!BXFLAT){c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=.7;c.beginPath();c.ellipse(0,y-.3,8.8,3,0,Math.PI*1.1,Math.PI*1.6);c.stroke()}}
+function kolAngel(c,torTop,hipY){   // M3: надпись «im a ANGEL» на футболке и голубой пояс с тёмно-синим зигзагом
+  c.save();c.fillStyle='#a6d3e6';c.textAlign='center';c.textBaseline='alphabetic';c.font='600 3.4px sans-serif';c.fillText('im a',-2.2,torTop+8);c.font='bold 4.8px sans-serif';c.fillText('ANGEL',0,torTop+13.4);c.restore();
+  const y0=hipY-1.4,y1=hipY-5.4;c.fillStyle='#90bfd3';c.beginPath();c.moveTo(-11.2,y0-1.8);c.lineTo(11.2,y1-1.8);c.lineTo(11.2,y1+1.8);c.lineTo(-11.2,y0+1.8);c.closePath();c.fill();
+  if(!BXFLAT){c.strokeStyle='#2f5f78';c.lineWidth=.55;c.stroke();c.strokeStyle='#45798f';c.lineWidth=.8;c.lineCap='round';c.beginPath();
+    for(let i=0;i<=14;i++){const x=-5+i*1.1,y=y0+(y1-y0)*(x+11.2)/22.4+(i%2?.7:-.6);i?c.lineTo(x,y):c.moveTo(x,y)}
+    c.moveTo(-9.4,y0+.9);c.lineTo(-8.8,y0-1);c.moveTo(-8,y0+.7);c.lineTo(-7.4,y0-1.2);c.stroke();c.lineCap='butt'}}
 function kolHairBack(c,col,hy,torTop,hipY,t,run){   // волосы за спиной до бёдер, кончики острые; на бегу развеваются назад
   const sw=Math.sin(t*(run?11:2))*(run?1.6:.8)-(run?6:0),b=hipY+3;
   c.fillStyle=col;c.beginPath();c.moveTo(3,hy-1);c.quadraticCurveTo(-11,hy-4,-12.5,hy+12);
   c.quadraticCurveTo(-14+sw*.5,torTop+14,-15+sw,b);c.lineTo(-12.5+sw*.95,b-4.5);c.lineTo(-10.5+sw*.9,b+1.5);c.lineTo(-8+sw*.8,b-5);c.lineTo(-5.8+sw*.7,b-.5);c.lineTo(-3.5+sw*.5,b-6);
   c.lineTo(-2,torTop+4);c.lineTo(3,hy+14);c.closePath();c.fill();shadeBox(c,-15+Math.min(0,sw),hy-4,18,b-hy+6);
   if(!BXFLAT){c.strokeStyle='rgba(0,0,0,.22)';c.lineWidth=.8;c.beginPath();c.moveTo(-10,hy+10);c.quadraticCurveTo(-11.5+sw*.3,torTop+12,-11.5+sw*.85,b-3);c.moveTo(-6,hy+14);c.quadraticCurveTo(-7+sw*.3,torTop+14,-7.5+sw*.75,b-4);c.stroke()}}
-function kolTail(c,t,hipY,torTop,run,air,sl,cmp){   // хвост: голубой, по нему тёмно-синие завитки и точки; качается, на бегу тянется назад
+function kolTail(c,t,hipY,torTop,run,air,sl,cmp,puff){   // хвост: голубой, по нему тёмно-синие завитки и точки; качается, на бегу тянется назад
   const sw=Math.sin(t*(run?10:2.2)),k=sl?0:run?1:air?.6:0,x0=-8,y0=hipY-2;
   let cx=(cmp?-17:-20)-k*8,cy=hipY+30-k*18,x2=(cmp?-36:-44)-k*6+sw*(run?1.5:2.5),   /* cmp — хвост покороче для витрин и карточек */y2=torTop+2+k*14+sw*(run?3:2);
   c.save();c.translate(x0,y0);if(sl){c.rotate(1.3);cx=-20;cy=-3;x2=-42+sw*1.5;y2=-12+sw*2}else{cx-=x0;cy-=y0;x2-=x0;y2-=y0}   // в слайде тело лежит — хвост рисуется «по миру», назад и чуть вверх
@@ -1722,16 +1759,20 @@ function kolTail(c,t,hipY,torTop,run,air,sl,cmp){   // хвост: голубо�
     c.strokeStyle='rgba(0,0,0,.16)';c.lineWidth=2.2;line(.05,.97,24,()=>3);   // тень снизу
     c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=1.4;line(.08,.95,24,()=>-2.8);   // блик сверху
     c.strokeStyle='#45798f';c.lineWidth=1.3;line(.1,.97,110,i=>Math.sin(i*.62)*2.4,i=>-Math.cos(i*.62)*1.3);   // завитки-петельки
-    c.fillStyle='#45798f';for(const [u,o] of[[.28,2.9],[.52,-2.8],[.74,2.7],[.92,-1.8]]){const [px,py]=P(u),[dx,dy]=D(u),l=Math.hypot(dx,dy)||1;c.beginPath();c.arc(px-dy/l*o,py+dx/l*o,.85,0,7);c.fill()}}
+    c.fillStyle='#45798f';for(const [u,o] of[[.28,2.9],[.52,-2.8],[.74,2.7],[.92,-1.8]]){const [px,py]=P(u),[dx,dy]=D(u),l=Math.hypot(dx,dy)||1;c.beginPath();c.arc(px-dy/l*o,py+dx/l*o,.85,0,7);c.fill()}
+    if(puff)for(const [u,o] of[[.2,.6],[.4,-.8],[.58,1],[.76,-.6],[.92,.5]]){const [px,py]=P(u),[dx,dy]=D(u),l=Math.hypot(dx,dy)||1,X=px-dy/l*o,Y=py+dx/l*o;   // скин «Овечка»: белые пушинки с тёмным контуром
+      c.fillStyle='#23272e';for(let k=0;k<5;k++){c.beginPath();c.arc(X+Math.cos(k*1.26)*1.25,Y+Math.sin(k*1.26)*1.25,1.45,0,7);c.fill()}c.fillStyle='#f7f7f8';for(let k=0;k<5;k++){c.beginPath();c.arc(X+Math.cos(k*1.26)*1.25,Y+Math.sin(k*1.26)*1.25,1,0,7);c.fill()}c.beginPath();c.arc(X,Y,1.2,0,7);c.fill()}}
   c.restore()}
-function kolHead(c,col,hy,lk,t,m1){   // шапка волос с пробором, две пряди на лице (левый глаз почти закрыт), кошачье ушко справа; m1 — две заколки на пряди
-  const px=.8+lk*.4;
+function kolHead(c,col,hy,lk,t,o){   // шапка волос с пробором, две пряди на лице (левый глаз почти закрыт), кошачье ушко справа; o.m1 — две заколки на пряди, o.flk — заколка-снежинка (M3), o.sheep — капюшон-барашек вместо ушка
+  o=o||{};const px=.8+lk*.4;
   c.fillStyle=col;c.beginPath();c.moveTo(-9.6,hy+18);c.lineTo(-9.6,hy+1);c.quadraticCurveTo(-9.4,hy-3.4,-3,hy-3.4);c.lineTo(3,hy-3.4);c.quadraticCurveTo(9.4,hy-3.4,9.7,hy+1);c.lineTo(9.9,hy+21);
   c.lineTo(7.4,hy+17.5);c.lineTo(6.6+lk*.2,hy+10);c.quadraticCurveTo(5.8+lk*.25,hy+3.6,px+1.2,hy+1.2);
   c.lineTo(px,hy+1.6);c.quadraticCurveTo(-2.2,hy+6,-4.6,hy+11.5);c.lineTo(-7.2,hy+18);c.closePath();c.fill();shadeBox(c,-9.8,hy-3.4,19.7,24.4);
   if(!BXFLAT){c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=.8;c.beginPath();c.moveTo(px,hy-2.8);c.lineTo(px,hy+1.4);c.moveTo(-6.4,hy+3);c.quadraticCurveTo(-7.6,hy+9,-8.3,hy+15.5);c.moveTo(8.2,hy+4);c.lineTo(8.7,hy+16);c.stroke();
     c.fillStyle='rgba(255,255,255,.14)';c.beginPath();c.ellipse(-3.6,hy-1.6,3.6,1,-.15,0,7);c.fill()}
-  if(m1)for(const [y,col] of[[hy+3.3,'#e8283c'],[hy+5.1,'#ff9a1f']]){c.save();c.translate(px-2.1,y);c.rotate(-.15);c.fillStyle=col;c.beginPath();c.roundRect(-1.7,-.6,3.4,1.2,.6);c.fill();if(!BXFLAT){c.fillStyle='rgba(255,255,255,.45)';c.fillRect(-1.1,-.4,1.4,.35)}c.restore()}   // заколки: красная и оранжевая
+  if(o.flk){c.strokeStyle='#3c7799';c.lineWidth=.75;c.lineCap='round';flake(c,px-2.4,hy+3.9,2,.3);c.lineCap='butt'}   // заколка-снежинка
+  if(o.sheep){kolHood(c,hy,t);return}
+  if(o.m1)for(const [y,col] of[[hy+3.3,'#e8283c'],[hy+5.1,'#ff9a1f']]){c.save();c.translate(px-2.1,y);c.rotate(-.15);c.fillStyle=col;c.beginPath();c.roundRect(-1.7,-.6,3.4,1.2,.6);c.fill();if(!BXFLAT){c.fillStyle='rgba(255,255,255,.45)';c.fillRect(-1.1,-.4,1.4,.35)}c.restore()}   // заколки: красная и оранжевая
   c.save();c.translate(6.2,hy-1.4);c.rotate(.1+Math.pow(Math.max(0,Math.sin(t*1.3)),30)*.28);   // ушко иногда дёргается
   c.fillStyle='#3e7691';c.beginPath();c.moveTo(-5.4,1.4);c.lineTo(4.6,1.4);c.lineTo(3.8,-7.6);c.quadraticCurveTo(3.3,-8.8,2.3,-8.1);c.closePath();c.fill();
   c.fillStyle='#9fc5d2';c.beginPath();c.moveTo(.2,1);c.lineTo(4,1);c.lineTo(3.4,-6.6);c.quadraticCurveTo(.8,-3.4,.2,1);c.closePath();c.fill();
@@ -1930,7 +1971,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
       const lim=(x0,y0,an,w,l)=>{c.save();c.translate(x0,y0);c.rotate(an);c.beginPath();c.roundRect(-w/2,-1,w,l,2);c.fill();c.restore()};
       lim(-16,shY,aB,10,26);lim(-5.5,hipY,lB,11,25);lim(5.5,hipY,lF,11,25);c.beginPath();c.roundRect(-11,torTop,22,26,3);c.roundRect(-8.5,hy,17,17,4);c.roundRect(-14,hy+3,17,40,5);c.fill();lim(16,shY,aF,10,26);
       c.restore()}c.globalAlpha=alpha}
-  if(id===5){kolHairBack(c,K.hair,hy,torTop,hipY,t,rn||fast);kolTail(c,t,hipY,torTop,rn||fast,air,!!e.slide,!!e.tailC)}   // Колди: длинные волосы и хвост за спиной
+  if(id===5){if(MSO>=2)kolWings(c,torTop,t,rn||air);kolHairBack(c,K.hair,hy,torTop,hipY,t,rn||fast);kolTail(c,t,hipY,torTop,rn||fast,air,!!e.slide,!!e.tailC,!!K.sheep)}   // Колди: длинные волосы и хвост за спиной
   if((ACM&ACSM[3])&&id!==0)accBack(c,ACM,-23,torTop+2,1,t,e);   // аксессуар на спине
   if(id===0){
     if(MSO>=0){const X=-32,Y=-57+bob;   // Курьер M1+: большой термокороб
@@ -1989,9 +2030,10 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
     if(MSO>=0){const hg=c.createLinearGradient(0,hy+26,0,hy+43);hg.addColorStop(0,'rgba(179,136,255,0)');hg.addColorStop(.55,AC);hg.addColorStop(1,'#efe4ff');c.fillStyle=hg;c.beginPath();c.roundRect(-14,hy+24,17,19,[0,0,5,5]);c.fill();if(!BXFLAT)glow(c,-5.5,hy+41,10,AC,.5)}}   // Алина M1: неоновые кончики волос
   if(LK)lookBack(c,LK,K,t,torTop,hy,hipY,rn);
   BXD=.34;rArm(c,-16,shY,aB,LK&&LK.armB||K.shirt,LK&&LK.slB!==undefined?LK.slB:slv,K.skin,null);if(LK)limbFx(c,LK,-16,shY,aB,0,'armB',3.1);
+  if(id===5&&K.sheep){c.save();c.translate(-16,shY);c.rotate(aB);bx(c,-5.2,16.2,10.4,2.6,'#457694',1);if(!BXFLAT){c.fillStyle='rgba(255,255,255,.25)';c.fillRect(-5,16.5,10,.6)}c.restore()}   // скин «Овечка»: синий браслет на руке
   if(ACM&ACSM[1]){c.save();c.translate(-16,shY);c.rotate(aB);accHand(c,ACM,t,0);c.restore()}
   // ----- ноги -----
-  rLeg(c,-5.5,hipY,lB,K.pants,K.shoe);if(id===5){c.save();c.translate(-5.5,hipY);c.rotate(lB);kolLeg(c);c.restore()}if(ACM&ACSM[2]){c.save();c.translate(-5.5,hipY);c.rotate(lB);accFoot(c,ACM);c.restore()}if(LK)limbFx(c,LK,-5.5,hipY,lB,1,'legB',7.7);if(FT&128)legFx(c,-5.5,hipY,lB,1,t,FA,e.cramp);BXD=0;rLeg(c,5.5,hipY,lF,K.pants,K.shoe);if(id===5){c.save();c.translate(5.5,hipY);c.rotate(lF);kolLeg(c,MSO>=0);c.restore()}if(ACM&ACSM[2]){c.save();c.translate(5.5,hipY);c.rotate(lF);accFoot(c,ACM);c.restore()}if(LK)limbFx(c,LK,5.5,hipY,lF,1,'legF',11.3);if(FT&128)legFx(c,5.5,hipY,lF,0,t,FA,e.cramp);c.globalAlpha=alpha;
+  rLeg(c,-5.5,hipY,lB,K.pants,K.shoe);if(id===5){c.save();c.translate(-5.5,hipY);c.rotate(lB);kolLeg(c,false,K);c.restore()}if(ACM&ACSM[2]){c.save();c.translate(-5.5,hipY);c.rotate(lB);accFoot(c,ACM);c.restore()}if(LK)limbFx(c,LK,-5.5,hipY,lB,1,'legB',7.7);if(FT&128)legFx(c,-5.5,hipY,lB,1,t,FA,e.cramp);BXD=0;rLeg(c,5.5,hipY,lF,K.pants,K.shoe);if(id===5){c.save();c.translate(5.5,hipY);c.rotate(lF);kolLeg(c,MSO===0||MSO===1,K);c.restore()}if(ACM&ACSM[2]){c.save();c.translate(5.5,hipY);c.rotate(lF);accFoot(c,ACM);c.restore()}if(LK)limbFx(c,LK,5.5,hipY,lF,1,'legF',11.3);if(FT&128)legFx(c,5.5,hipY,lF,0,t,FA,e.cramp);c.globalAlpha=alpha;
   // ----- торс -----
   bx(c,-11,torTop,22,26,K.shirt,2);
   if(!BXFLAT){c.fillStyle='rgba(0,0,0,.3)';c.fillRect(-7,torTop+.6,14,2.6);   // тень от головы
@@ -2000,7 +2042,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   if(id===0){c.fillStyle='#ececec';c.fillRect(-11,torTop+13,22,3);c.fillStyle='#7a3a10';c.fillRect(-.7,torTop,1.4,26);
     if(MSO>=1){c.fillStyle='#c8ff3a';c.fillRect(-9,torTop+1,4,24);c.fillRect(5,torTop+1,4,24);c.fillStyle='#e8eef5';c.fillRect(-11,torTop+17,22,2.6);c.fillStyle='rgba(255,255,255,.7)';c.fillRect(-9,torTop+1,1.2,24);c.fillRect(5,torTop+1,1.2,24)}}   // Курьер M2: светоотражающий жилет
   if(id===1){c.fillStyle='rgba(0,0,0,.12)';c.fillRect(-11,torTop+20,22,2)}
-  if(id===5){c.fillStyle=K.skin;c.beginPath();c.ellipse(1.2,torTop+.3,6.6,3.8,0,0,Math.PI);c.fill();if(!BXFLAT){c.fillStyle='rgba(0,0,0,.16)';c.fillRect(-4.5,torTop,10,1.3)}if(MSO>=0)kolGarland(c,torTop,t)}   // Колди: круглый вырез футболки; M1 — гирлянда через плечо
+  if(id===5){c.fillStyle=K.skin;c.beginPath();c.ellipse(1.2,torTop+.3,6.6,3.8,0,0,Math.PI);c.fill();if(!BXFLAT){c.fillStyle='rgba(0,0,0,.16)';c.fillRect(-4.5,torTop,10,1.3)}if(K.sheep){if(!BXFLAT)kolFleece(c,-10,torTop+4,19,19,11,3);kolScarf(c,torTop)}else if(MSO===0||MSO===1)kolGarland(c,torTop,t);else if(MSO>=2)kolAngel(c,torTop,hipY)}   // Колди: круглый вырез футболки; M1 — гирлянда через плечо; M3 — надпись и пояс; скин «Овечка» — пушинки и шарф
   if(MSL>=1){ // принт на футболке: взрыв → силуэты → зелёная фигура
     const cx0=0,cy0=torTop+13;
     const fig=(x,y,col,k)=>{c.fillStyle=col;c.beginPath();c.arc(x,y-4.5*k,2.1*k,0,7);c.fill();c.fillRect(x-2.2*k,y-2.4*k,4.4*k,7*k)};
@@ -2087,7 +2129,7 @@ function drawChar(c,id,x,y,s,t,run,air,alpha,e){
   c.stroke();c.lineCap='butt';
   }
   // головные уборы и детали
-  if(id===5){if(MSO>=0)kolAntler(c,hy,t);kolHead(c,K.hair,hy,lk,t,MSO>=0)}   // Колди: волосы с прядями на лице и кошачье ушко; M1 — рожка с гирляндой и заколки
+  if(id===5){const m1=MSO===0||MSO===1;if(m1)kolAntler(c,hy,t);kolHead(c,K.hair,hy,lk,t,{m1,flk:MSO>=2,sheep:!!K.sheep});if(MSO>=2)kolHalo(c,hy,t)}   // Колди: волосы с прядями на лице и кошачье ушко; M1 — рожка с гирляндой и заколки
   if(id===0){c.fillStyle=K.cap||'#e87d2f';c.beginPath();c.roundRect(-9.5,hy-3,19,8,3);c.fill();shadeBox(c,-9.5,hy-3,19,8);c.fillStyle='#c2631a';c.fillRect(3,hy+3,12,3);if(!BXFLAT){c.fillStyle='rgba(0,0,0,.3)';c.fillRect(3,hy+5.4,12,.9)}}
   if(id===1){ // красная повязка
     c.fillStyle=K.band||'#e5392a';c.fillRect(-9.5,hy-1.5,19,5.5);c.fillStyle='#111';c.fillRect(-9.5,hy+4,19,1.2);c.fillRect(-9.5,hy-2,19,1);
@@ -2857,7 +2899,7 @@ const NPAL={factory:{m:'#6f7885',d:'#3a424d',a:'#e8b800',gl:'#ffb070',jet:['#fff
   bldg:{m:'#4a3640',d:'#1c1015',a:'#ff3050',gl:'#ff2a4a',jet:['#ffd0d8','#ff2a4a']},
   obby:{m:'#80605a',d:'#3a1a18',a:'#ff4a3a',gl:'#ff3020',jet:['#ffd0c0','#ff4a3a']}};
 function drawGeyser(c,th,x,B,w,o,t){
-  const P=NPAL[th]||NPAL.factory,gt=G?G.t:t,ph=geyPh(o,gt),u=((gt+o.ph)%GEY+GEY)%GEY,cx0=x+w/2;
+  const P=NPAL[th]||NPAL.factory,gt=G?(G.wt===undefined?G.t:G.wt):t,ph=geyPh(o,gt),u=((gt+o.ph)%GEY+GEY)%GEY,cx0=x+w/2;
   if(th==='city'){c.fillStyle='#3a3a38';c.beginPath();c.ellipse(cx0,B-3,w/2+4,6,0,0,7);c.fill();c.fillStyle='#1c1d1f';c.beginPath();c.ellipse(cx0,B-4,w/2-1,4.5,0,0,7);c.fill();
     c.strokeStyle='#4a4a48';c.lineWidth=1.2;c.beginPath();for(let k=-2;k<=2;k++){c.moveTo(cx0+k*7,B-8);c.lineTo(cx0+k*7,B)}c.stroke();
     if(ph===2){c.save();c.translate(cx0+16,B-30-Math.sin(gt*20)*4);c.rotate(gt*9);c.fillStyle='#3a3a38';c.beginPath();c.ellipse(0,0,w/2-2,4,0,0,7);c.fill();c.restore()}
@@ -3264,7 +3306,7 @@ function drawPlat(c,p,g,t){
     c.fillStyle='rgba(255,255,255,.75)';c.font='bold 12px monospace';c.textAlign='center';
     c.fillText(k==='move'?'◀  ▶':'▲  ▼',x+w/2,y+TH-8);
   }else if(k==='spin'){
-    const cxp=x+w/2,cyp=p.top-78,a=g.t*p.sspd*p.sdir+p.ph,dx=Math.cos(a)*76,dy=Math.sin(a)*76;
+    const cxp=x+w/2,cyp=p.top-78,a=(g.wt===undefined?g.t:g.wt)*p.sspd*p.sdir+p.ph,dx=Math.cos(a)*76,dy=Math.sin(a)*76;
     c.fillStyle='#2a2f3a';c.fillRect(cxp-4,cyp,8,78);
     c.lineCap='round';
     c.strokeStyle=ob?'#1a0507':'#ff3b6b';c.lineWidth=12;c.beginPath();c.moveTo(cxp-dx,cyp-dy);c.lineTo(cxp+dx,cyp+dy);c.stroke();
@@ -3995,8 +4037,9 @@ function msHTML(id,pick){
   let h='<div class="cl"><b>Уровень персонажа '+lv+'</b> <span class="small">'+(cx-a)+' / '+(b-a)+' XP · растёт, когда играешь за него</span><div class="bar"><i style="width:'+Math.min(100,(cx-a)/(b-a)*100)+'%"></i></div></div><div class="msl">';
   const TT=MSXC(id);
   for(let m=-1;m<MSD[id].length;m++){const on=ms>=m,sel=false;   // в схеме ничего не выбирается — только видно, что открыто и что даёт
+    if(m>=0&&!MSD[id][m]){h+='<div class="ms"><b>M'+(m+1)+'</b> <span class="small">скоро</span></div>';continue}   // майлстоун ещё не придуман
     h+='<div class="ms'+(on?' on':'')+(sel?' pk':'')+'" data-m="'+m+'"><b>'+(m<0?'Обычный':'M'+(m+1))+'</b> <span class="small">'+(m<0?'с начала':(on?'открыт':'нужен уровень персонажа '+(Math.round(Math.sqrt(TT[m]/50))+1)))+'</span><br>'+(m<0?(id===1?'Обычный образ: красная повязка в точках и красная футболка.':'Обычный образ.'):MSD[id][m])+'</div>'}
-  if(MSD[id].length<4)h+='<div class="ms"><b>M'+(MSD[id].length+1)+'–M4</b> <span class="small">скоро</span></div>';   // у Колди пока только M1
+  if(MSD[id].length<4)h+='<div class="ms"><b>M'+(MSD[id].length+1)+(MSD[id].length<3?'–M4':'')+'</b> <span class="small">скоро</span></div>';   // у Колди пока M1 и M3
   return (pick?h.replace(/^<div class="cl">.*?<\/div><\/div>/,''):h)+'</div>'}
 /* ===== гардероб: скины и майлстоуны персонажа ===== */
 S.ward=0;S.wTab='sk';
@@ -4024,7 +4067,7 @@ function renderWard(){
     el.onclick=()=>{if(has){profile.skinSel[id]=k;profile.msSel[id]=-1;S.skinPrev=null;saveProfile();renderWard()}else{S.skinPrev={id,k};renderWard()}};
     row.appendChild(el)});
   if(MSN[id]){const ms=msOf(id),TT=MSXC(id);   // майлстоуны как скины (у Колди пока только M1)
-    for(let m=0;m<MSN[id].length;m++){const has=ms>=m,on=mL===m,el=document.createElement('div'),need=Math.round(Math.sqrt(TT[m]/50))+1;
+    for(let m=0;m<MSN[id].length;m++){if(!MSN[id][m])continue;const has=ms>=m,on=mL===m,el=document.createElement('div'),need=Math.round(Math.sqrt(TT[m]/50))+1;
       el.className='sk msk'+(on?' eq':'')+(m===pvm?' pk':'')+(has?'':' lock');
       el.innerHTML='<canvas width="56" height="70"></canvas><div class="small"><b style="color:#ff6a6a">M'+(m+1)+'</b> '+MSN[id][m]+'</div><div class="pr">'+(on?'✔ надет':has?'✓ открыт':'🔒 ур. '+need)+'</div>';
       const cn=el.querySelector('canvas'),c=cn.getContext('2d');if(cn.width===56){cn.width=168;cn.height=210}c.setTransform(3,0,0,3,0,0);drawChar(c,id,id===5?36:28,id===5?67:64,id===5?.72:.85,0,false,false,1,{ms:m,sk:0,tailC:true});
@@ -4937,7 +4980,7 @@ function startGame(diff,seed,mode,imp){
   const px0=isImp?-250:0;
   G={L,diff,seed,ch,obs,plats,beaconX:fb.x,beaconTop:fb.top,total:fb.x,mode,imp,isImp,terr,npcs,fl,segs,beacons,multi,stage:0,st0:0,stB:fb.x,passFx:null,
      groundOn:!L.obby,gtmp:{top:GY,oy:0,ox:0,dx:0,kind:'ground',start:true,gone:0,stand:0},
-     spd:1,spdHold:0,sliding:false,slideHeld:false,slideBlock:false,comboT:0,thrArm:0,tJump:-9,tDash:-9,superT:0,eyeT:0,thr:null,spinT:0,launchT:0,launchP:0,swordT:0,kills:0,slain:false,impResult:'',finAt:0,
+     spd:1,spdHold:0,sliding:false,slideHeld:false,slideBlock:false,comboT:0,thrArm:0,tJump:-9,tDash:-9,superT:0,eyeT:0,tsT:0,tsT0:3,thr:null,spinT:0,launchT:0,launchP:0,swordT:0,kills:0,slain:false,impResult:'',finAt:0,
      obby:!!L.obby,endX:L.obby?beaconX:L.len,wallMax:beaconX-160,endF:0,endWarn:false,blk:0,onP:null,check:{x:80,top:GY},
      base:{x0:-3000,x1:L.len,top:GY,oy:0,ox:0,dx:0,kind:'static',col:L.obby?'#4a5fb0':'#6a7078',start:true,gone:0,stand:0},
      t:0,px:px0,py:GY,vy:0,jumps:0,ground:true,coy:0,stumble:0,shield:ch.shield,
@@ -5489,6 +5532,11 @@ function useAbility(slot){
     toast(g,'КУПОЛ! 3 с — препятствия не страшны','#8fb4ff');
     return;
   }
+  if(second&&ch.ab2==='tstop'){   // Колди M3: заморозка времени — мир замирает (коррупция, препятствия, платформы, враги, частицы), Колди бегает; перезарядка идёт после того, как время пойдёт
+    const T=ch.ts||3;g.ab2Cd=T+ch.cd2;g.tsT=T;g.tsT0=T;g.wallFrzT=Math.max(g.wallFrzT,T);g.frzBy={k:'time',t:g.t};g.shake=Math.max(g.shake,.25);
+    ring(g,g.px,cy,'#e6f6ff',420,.8);ring(g,g.px,cy,'#9fd4ff',240,.6);
+    toast(g,'ВРЕМЯ ОСТАНОВЛЕНО на '+T+' с','#cfeaff');sfx('freeze');return;
+  }
   if(second&&ch.ab2==='freeze'){   // Хакер M3: коррупция замерла
     g.ab2Cd=ch.cd2;g.wallFrzT=2.5;g.frzBy={k:'code',t:g.t};g.wallX-=150;g.shake=Math.max(g.shake,.3);
     ring(g,g.px,cy,'#66ff99',300,.7);ring(g,g.px,cy,'#e8fff0',170,.5);
@@ -5689,10 +5737,11 @@ function update(dt){
     g.frzT-=dt;if(g.shw)wallShared(g,dt);else g.wallX=Math.min(g.wallX+g.L.sp*1.25*dt,g.wallMax);
     if(g.px-g.wallX<30){g.frzT=0}else return}
   g.t+=dt;
+  const wdt=g.tsT>0?0:dt;g.wt=(g.wt===undefined?g.t-dt:g.wt)+wdt;   /* мировое время: при «Заморозке времени» Колди (tsT) мир стоит, а Колди — нет */
   const ch=g.ch,L=g.L;
   if(!g.dead&&!g.fin){
     const dashBefore=g.dash;
-    for(const k of ['stumble','slideCd','dash','dashCd','inv','grace','abCd','ab2Cd','pCd','blk','djT','rushT','domeT','wallFrzT','phCd','swordT','spinT','launchT','surviveT','emiT','wallSlowT','superT','eyeT'])g[k]=Math.max(0,g[k]-dt);
+    for(const k of ['stumble','slideCd','dash','dashCd','inv','grace','abCd','ab2Cd','pCd','blk','djT','rushT','domeT','wallFrzT','phCd','swordT','spinT','launchT','surviveT','emiT','wallSlowT','superT','eyeT','tsT'])g[k]=Math.max(0,g[k]-dt);
     if((g.acc&512)&&g.stumble>0)g.stumble=Math.max(0,g.stumble-dt);   // перчатки ловкача: спотыкаешься вдвое короче
     modeUpdate(g,dt);
     if(g._a1!==undefined&&(g.abCd>g._a1+.5||g.ab2Cd>g._a2+.5))sfx('ability');g._a1=g.abCd;g._a2=g.ab2Cd;
@@ -5715,12 +5764,12 @@ function update(dt){
     if(g.comboT>0)g.comboT=Math.max(0,g.comboT-dt);
     // --- платформы: движение и обрушение ---
     for(const p of g.plats){
-      if(p.gone>0){p.gone-=dt;if(p.gone<=0){p.gone=0;p.stand=0}continue}
-      if(p.kind==='move'){const n=p.amp*Math.sin(g.t*p.spd+p.ph);p.dx=n-p.ox;p.ox=n}
-      else if(p.kind==='movev'){const n=p.amp*Math.sin(g.t*p.spd+p.ph);p.oy=n}
+      if(p.gone>0){p.gone-=wdt;if(p.gone<=0){p.gone=0;p.stand=0}continue}
+      if(p.kind==='move'){const n=p.amp*Math.sin(g.wt*p.spd+p.ph);p.dx=n-p.ox;p.ox=n}
+      else if(p.kind==='movev'){const n=p.amp*Math.sin(g.wt*p.spd+p.ph);p.oy=n}
       else if(p.kind==='crumble'){
-        if(g.onP===p&&g.ground){p.stand+=dt;if(p.stand>.55){p.gone=2.6;p.stand=0;burst(g,(p.x0+p.x1)/2,p.top,18,'#c98a4a',260,5,.7,700);g.onP=null;g.ground=false}}
-        else if(p.stand>0)p.stand=Math.max(0,p.stand-dt);
+        if(g.onP===p&&g.ground){p.stand+=wdt;if(p.stand>.55){p.gone=2.6;p.stand=0;burst(g,(p.x0+p.x1)/2,p.top,18,'#c98a4a',260,5,.7,700);g.onP=null;g.ground=false}}
+        else if(p.stand>0)p.stand=Math.max(0,p.stand-wdt);
       }
     }
     // --- движение ---
@@ -5755,7 +5804,7 @@ function update(dt){
     if(!landed){g.ground=false;g.onP=null}
     starTick(g,dt,landed);
     if(g.rmp){const V=g.rmpV;if(!g.rmpFin&&!g.dead&&rmpIsFinal(g))rmpStartFinal(g);if(g.rmpFin)g.rmpF=Math.min(1,g.rmpF+dt*.5);
-      V.next-=dt;if(V.next<=0){V.req=1;V.mode=Math.random()<.5?'fly':'dis';V.next=g.rmpFin?.45+Math.random()*.7:1.6+Math.random()*2.4}}   // на финальном этапе предметы карты исчезают намного чаще
+      V.next-=wdt;if(V.next<=0){V.req=1;V.mode=Math.random()<.5?'fly':'dis';V.next=g.rmpFin?.45+Math.random()*.7:1.6+Math.random()*2.4}}   // на финальном этапе предметы карты исчезают намного чаще
     ringsUpdate(g,dt);
     hintsTick(g);
     if(!g.obby&&g.ground&&g.px>g.endX-90&&g.px<g.endX&&g.check.x<g.endX-100)g.check={x:g.endX-60,top:GY};
@@ -5787,17 +5836,18 @@ function update(dt){
     for(const o of g.obs){   // новые: катится навстречу (8) и падает сверху (9)
       if(o.hit)continue;
       if(o.type===8){const d=o.x-g.px;if(!o.roll&&d<700&&d>-60){o.roll=1;o.x0=o.x}
-        if(o.roll&&o.x>o.x0-320&&o.x+o.w>g.px-140){const v=L.sp*.45*dt;o.x-=v;o.rot=(o.rot||0)-v/7}}
+        if(o.roll&&o.x>o.x0-320&&o.x+o.w>g.px-140){const v=L.sp*.45*wdt;o.x-=v;o.rot=(o.rot||0)-v/7}}
       else if(o.type===9){
-        if(o.st==='wait'&&o.x-g.px<L.sp*1.15){o.st='fall';o.vy=0;o.y=-40}
-        else if(o.st==='fall'){o.vy+=2600*dt;o.y+=o.vy*dt;if(o.y>=GY){o.y=GY;o.st='down';g.shake=Math.max(g.shake,.2);burst(g,o.x+o.w/2,GY-4,18,'#9aa8b8',280,4,.5,500)}}
+        if(g.tsT>0){}
+        else if(o.st==='wait'&&o.x-g.px<L.sp*1.15){o.st='fall';o.vy=0;o.y=-40}
+        else if(o.st==='fall'){o.vy+=2600*wdt;o.y+=o.vy*wdt;if(o.y>=GY){o.y=GY;o.st='down';g.shake=Math.max(g.shake,.2);burst(g,o.x+o.w/2,GY-4,18,'#9aa8b8',280,4,.5,500)}}
       }
     }
     for(const o of g.obs){
       if(g.emiT>0||o.hit||o.cf||o.x>g.px+60||o.x+o.w<g.px-60)continue;
       const m=o.type===2?6:0;
       const hitX=g.px+12>o.x+m&&g.px-12<o.x+o.w-m;
-      const hitY=o.type===6?(geyPh(o,g.t)===2&&g.py>GY-o.h+6):o.type===9?(o.st==='down'?g.py>GY-o.h+6:o.st==='fall'&&o.y>g.py-62&&o.y-o.h<g.py):
+      const hitY=o.type===6?(geyPh(o,g.wt)===2&&g.py>GY-o.h+6):o.type===9?(o.st==='down'?g.py>GY-o.h+6:o.st==='fall'&&o.y>g.py-62&&o.y-o.h<g.py):
         o.type===3?(g.py-(g.slide>0?22:50)<GY-40):g.py>GY-o.h+6;   // висящая панель: задевает всё, кроме слайда (над ней не перепрыгнуть — цепи до неба)
       if(!(hitX&&hitY))continue;
       if(o.type===6&&(g.dash>0||g.inv>0||g.grace>0||carry||ch.geyserSafe||g.domeT>0||(g.star&&g.star.on)))continue;   // сквозь выброс можно проскочить дашем
@@ -5822,11 +5872,11 @@ function update(dt){
     for(const p of g.plats){
       if(g.emiT>0||p.gone>0||Math.abs(g.px-(p.x0+p.x1)/2)>260)continue;
       if(p.kind==='spin'){
-        const cxp=(p.x0+p.x1)/2,cyp=p.top-78,a=g.t*p.sspd*p.sdir+p.ph,dxs=Math.cos(a)*76,dys=Math.sin(a)*76;
+        const cxp=(p.x0+p.x1)/2,cyp=p.top-78,a=g.wt*p.sspd*p.sdir+p.ph,dxs=Math.cos(a)*76,dys=Math.sin(a)*76;
         const qx=g.px-cxp,qy=g.py-26-cyp,tt=Math.max(-1,Math.min(1,(qx*dxs+qy*dys)/(dxs*dxs+dys*dys)));
         if(Math.hypot(qx-tt*dxs,qy-tt*dys)<18)damage(g,25,g.px,g.py-26);
       }else if(p.kind==='vent'){
-        if(geyPh(p,g.t)===2&&Math.abs(g.px-(p.x0+p.x1)/2)<22&&g.py>p.top-170&&g.py<=p.top+4)damage(g,25,g.px,g.py-30);
+        if(geyPh(p,g.wt)===2&&Math.abs(g.px-(p.x0+p.x1)/2)<22&&g.py>p.top-170&&g.py<=p.top+4)damage(g,25,g.px,g.py-30);
       }else if(p.kind==='brick'&&!p.hit){
         const b=p.brick,bx=p.x0+b.x;
         if(g.px+12>bx&&g.px-12<bx+b.w&&g.py>p.top-b.h+6&&g.py<p.top+30){
@@ -5922,7 +5972,7 @@ function update(dt){
     }
     // --- вирусы-NPC с мечами ---
     for(const n of g.npcs){
-      if(n.st==='gone')continue;
+      if(n.st==='gone'||g.tsT>0)continue;   // заморозка времени: враги стоят
       if(g.emiT>0&&n.st!=='dissolve')continue;   // ЭМИ замораживает вирусов
       const dx=n.x-g.px;
       if(n.st==='dissolve'){n.t+=dt;if(n.t>.7)n.st='gone';continue}
@@ -5946,7 +5996,7 @@ function update(dt){
       }
     }
     updateFlee(g,dt);
-    fateUpdate(g,dt);fateNTH(g,dt);fateCollapse(g,dt);
+    fateUpdate(g,wdt);fateNTH(g,wdt);fateCollapse(g,wdt);   // проклятия и обрушение пола тоже стоят во время заморозки времени
     // --- импостер: конец раунда ---
     if(g.isImp&&g.t>2&&!g.fin&&g.ghosts.length){
       if(g.ghosts.every(o=>!o.alive&&!o.fin)){g.fin=true;g.impResult='win'}
@@ -5994,7 +6044,7 @@ function update(dt){
   g.trail.forEach(q=>q.l-=dt);g.trail=g.trail.filter(q=>q.l>0);
   g.cam+=(g.px-CAMX-(g.dash>0?50:0)-(g.kickT>0?70:0)-g.cam)*Math.min(1,dt*10);if(g.kickT>0)g.kickT-=dt;
   if(g.passFx)g.passFx.t+=dt;
-  g.particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.gr*dt;p.l-=dt});
+  {const pd=g.tsT>0?0:dt;g.particles.forEach(p=>{p.x+=p.vx*pd;p.y+=p.vy*pd;p.vy+=p.gr*pd;p.l-=pd})}   // заморозка времени: искры и пыль висят в воздухе
   g.particles=g.particles.filter(p=>p.l>0);
   if(g.particles.length>PCAP[QL])g.particles.splice(0,g.particles.length-PCAP[QL]);
   g.sendT+=dt;if(g.sendT>(HTTPMODE?1:.1)&&!g.over){g.sendT=0;sendState()}
@@ -6653,6 +6703,15 @@ function postFate(c,g,t){
       if(RN(fr*1.7+4)>.8)sfx('glitch',120)}
     c.restore()}
 }
+function tsOverlay(c,g,t){   // Колди M3 «Заморозка времени»: мир серый и чуть голубой, по центру тонкий циферблат — дуга показывает, сколько осталось
+  const T=g.tsT0||3,k=Math.min(1,g.tsT/.25,(T-g.tsT)/.18+.15);c.save();
+  c.globalCompositeOperation='saturation';c.globalAlpha=.9*k;c.fillStyle='#808080';c.fillRect(0,0,W,H);
+  c.globalCompositeOperation='source-over';c.globalAlpha=.13*k;c.fillStyle='#a8dcff';c.fillRect(0,0,W,H);
+  const cx=W/2,cy=H*.3,R=Math.min(W,H)*.16;c.globalAlpha=.4*k;c.strokeStyle='#eaf7ff';c.lineWidth=2;c.beginPath();c.arc(cx,cy,R,0,7);c.stroke();
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;c.beginPath();c.moveTo(cx+Math.cos(a)*R*.84,cy+Math.sin(a)*R*.84);c.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);c.stroke()}
+  c.lineWidth=4;c.globalAlpha=.7*k;c.beginPath();c.arc(cx,cy,R+7,-Math.PI/2,-Math.PI/2+Math.PI*2*(g.tsT/T));c.stroke();
+  c.lineWidth=2.5;c.globalAlpha=.45*k;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx,cy-R*.7);c.moveTo(cx,cy);c.lineTo(cx+R*.45,cy+R*.12);c.stroke();
+  c.restore()}
 function drawGame(ts){
   const g=G,c=cx,L=g.L,t=ts/1000,pxs=g.px-g.cam;
   c.setTransform(RS,0,0,RS,0,0);c.imageSmoothingEnabled=true;
@@ -6727,6 +6786,7 @@ function drawGame(ts){
   if(!g.fin&&g.py<H&&!g.spec){   // тень и световое пятно игрока на полу
     charShadow(c,g,pxs,g.px,g.py,.6);
   }
+  if(g.tsT>0)tsOverlay(c,g,t);   // заморозка времени: всё, что нарисовано до игрока, обесцвечено
   // игрок
   const carry=g.sp&&g.sp.phase==='carry';
   const bl=g.stumble>0&&Math.floor(t*20)%2;
@@ -6796,7 +6856,7 @@ function drawGame(ts){
     for(let i=0;i<9;i++){c.globalAlpha=.4+Math.random()*.5;c.fillText(words[(i+Math.floor(t*6))%words.length],Math.max(4,wx-110+((i*37)%90)),30+i*55)}
     c.globalAlpha=1;
     const eg=c.createLinearGradient(wx-10,0,wx+90,0);eg.addColorStop(0,'rgba(255,59,107,.7)');eg.addColorStop(1,'rgba(255,59,107,0)');c.fillStyle=eg;c.fillRect(wx-10,0,100,H);
-    const ice=g.frzBy&&g.t-g.frzBy.t<3.2?g.frzBy.k==='ice':(g.ch.ab==='chill'||(g.ghosts||[]).some(o=>o.char===5&&o.alive));   // кто заморозил: Колди — лёд, Хакер — код
+    const ice=g.frzBy&&g.t-g.frzBy.t<3.6?g.frzBy.k!=='code':(g.ch.ab==='chill'||(g.ghosts||[]).some(o=>o.char===5&&o.alive));   // кто заморозил: Колди — лёд, Хакер — код
     if(g.wallFrzT>0&&ice){const k=Math.min(1,g.wallFrzT/.3);c.save();c.globalAlpha=k;   // Колди: коррупция во льду — голубая корка, кристаллы по краю, трещинки и снежинки
       const ig=c.createLinearGradient(wx-130,0,wx+34,0);ig.addColorStop(0,'rgba(150,210,240,.12)');ig.addColorStop(.72,'rgba(170,225,250,.42)');ig.addColorStop(1,'rgba(230,248,255,.78)');c.fillStyle=ig;c.fillRect(wx-130,0,164,H);
       c.fillStyle='rgba(228,246,255,.9)';c.strokeStyle='rgba(110,180,220,.95)';c.lineWidth=1.2;
