@@ -1847,16 +1847,21 @@ function kolSweater(c,torTop,m){   // свитер Колди: m=1 — M2 (вы�
 function kolArmWear(c,m,sl){   // рукав Колди: M2 — варежка со снежинкой и белой манжетой; M4 — голубые полоски на рукаве
   if(m===1){bx(c,-5.6,17.8,11.2,8.6,'#5aa0c6',3.2);c.fillStyle='#ffffff';c.fillRect(-5.6,17.8,11.2,2.2);c.fillStyle='#5aa0c6';c.beginPath();c.ellipse(5.4,22,2,2.8,0,0,7);c.fill();c.strokeStyle='#ffffff';c.lineWidth=.45;flake(c,0,22.8,1.5,.3);return}
   c.fillStyle='#9cc4dc';for(const y of[5,10.5,16])if(y<sl-1.5)c.fillRect(-5,y,10,1.1)}
-function kolSnow(c,t,torTop,e,rn,air,front){   // M4: вокруг Колди кружат снежинки — стоит: медленно; бег: быстрее и чуть позади; прыжок: вихрем выше; приземление: разлетаются шире; рывок: тянутся следом; заморозка времени: замирают и сияют
-  if(BXFLAT)return;const ts=!!e.tstop,land=e.land||0;
-  for(let k=0;k<5;k++){const r=[3.6,2.6,3.2,2.3,2.9][k],ph=k*1.2566;let x,y,d,a;
-    if(e.dash){x=-24-k*9;y=torTop+6+Math.sin(k*1.9)*7;d=k%2?-1:1;a=k*.8}
-    else if(ts){const q=.9+ph;x=Math.cos(q)*25;y=torTop+12+Math.sin(q)*6+(k%2?-6:4);d=Math.sin(q);a=k*.7}
-    else{const sp=air?3.6:rn?2.2:.9,q=t*sp+ph,rx=(air?27:rn?28:25)*(1+land*.4),ry=air?11:rn?6:5,cy=torTop+(air?6:13);
-      x=Math.cos(q)*rx+(rn?-7:0);y=cy+Math.sin(q)*ry+Math.sin(t*1.6+k*2)*(rn?1.5:3);d=Math.sin(q);a=t*(.8+k*.15)}
+function kolSnow(c,t,torTop,e,rn,air,front){   // M4: вокруг Колди кружат 5 снежинок. Анимации: каждая вертится в свою сторону, «дышит» и мерцает, иногда вспыхивает искоркой; стоит — раз в 10 с собираются короной над головой и кружатся; бег — подпрыгивают в такт шагам, чуть позади; взлёт — отстают снизу, падение — парят сверху; приземление — разлетаются и возвращаются; второй прыжок — разлетаются кольцом с оборотом; рывок — плавно вытягиваются цепочкой следом и крутятся; слайд — скользят низко позади; удар — дрожат; заморозка времени — замирают (их часы — мировые, e.wt) и светятся
+  if(BXFLAT)return;const ts=!!e.tstop,land=e.land||0,vy=e.vy||0,dj=e.dj||0,w=e.wt!==undefined?e.wt:t;
+  const cyc=w%10,du=cyc>7&&!rn&&!air&&!e.dash&&!e.slide?(cyc-7)/3:0,env=Math.sin(du*Math.PI),spin=(1-Math.cos(du*Math.PI))*Math.PI*2;   // «корона»: туда и обратно, два полных оборота — без рывков
+  const bs=Math.sin(dj*Math.PI),spB=dj*Math.PI*2,dk=e.dashK===undefined?.5:e.dashK,dw=e.dash?Math.min(1,dk*5,(1-dk)*5):0;
+  for(let k=0;k<5;k++){const r0=[3.6,2.6,3.2,2.3,2.9][k],ph=k*1.2566,dir=k%2?1:-1;let x,y,d,r=r0*(1+.12*Math.sin(t*3.1+k*1.7)*(ts?1.5:1)),a=w*(.8+k*.15)*dir+spB*1.5+(e.dash?dk*6:0);
+    if(e.slide){const wx=12-k*13+Math.sin(t*9+k)*2,wy=-36+Math.sin(t*7+k*1.3)*3,cs=Math.cos(1.3),sn=Math.sin(1.3);x=wx*cs-wy*sn;y=wx*sn+wy*cs;d=k%2?-1:1}   // в слайде тело лежит (повёрнуто) — снежинки стелются цепочкой над ней
+    else{const q=w*1.15+ph+spin+spB,rx=25*(1+land*.45+bs*.7)*(1-env*.45)+(rn?3:0)+(air?2:0),ry=5*(1+bs*.6)*(1-env*.5)+(air?5:0)+(rn?1:0),
+        cy=torTop+13+land*5-env*34+(air?Math.max(-8,Math.min(8,vy*.012))-6:0);
+      x=Math.cos(q)*rx+(rn?-7:0);y=cy+Math.sin(q)*ry+(rn?Math.sin(t*14+k)*1.4:Math.sin(w*1.6+k*2)*3*(1-env));d=Math.sin(q);
+      if(dw>0){const lx=-18-k*(7+dk*6),ly=torTop+6+Math.sin(k*1.9+t*6)*5;x+=(lx-x)*dw;y+=(ly-y)*dw;if(dw>.5)d=k%2?-1:1}}
+    if(e.hurt){x+=Math.sin(t*40+k*3)*1.5;y+=Math.cos(t*37+k)*1.2}
     if((d>=0)!==front)continue;
-    glow(c,x,y,r*2.6,'#d6f2ff',ts?.6:.32);
-    c.lineCap='round';c.strokeStyle='#2f6f95';c.lineWidth=1.6;flake(c,x,y,r,a);c.strokeStyle='#ffffff';c.lineWidth=.85;flake(c,x,y,r,a);c.lineCap='butt'}}
+    const tw=.5+.5*Math.sin(t*2.3+k*2.1);glow(c,x,y,r*2.6,'#d6f2ff',(ts?.5:.22)+tw*.18);
+    c.lineCap='round';c.strokeStyle='#2f6f95';c.lineWidth=1.6;flake(c,x,y,r,a);c.strokeStyle='#ffffff';c.lineWidth=.85;flake(c,x,y,r,a);c.lineCap='butt';
+    if(tw>.93){const q2=(tw-.93)/.07*2.4;c.fillStyle='#ffffff';c.beginPath();c.moveTo(x,y-q2*1.6);c.lineTo(x+q2*.35,y-q2*.35);c.lineTo(x+q2*1.6,y);c.lineTo(x+q2*.35,y+q2*.35);c.lineTo(x,y+q2*1.6);c.lineTo(x-q2*.35,y+q2*.35);c.lineTo(x-q2*1.6,y);c.lineTo(x-q2*.35,y-q2*.35);c.closePath();c.fill()}}}   // искорка-блик, когда снежинка ярче всего
 function bx(c,x,y,w,h,col,r){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r===undefined?2:r);c.fill();
   if(BXFLAT){c.fillStyle='rgba(255,255,255,.1)';c.fillRect(x,y,w,2);c.fillStyle='rgba(0,0,0,.16)';c.fillRect(x,y+h-3,w,3);return}
   shadeBox(c,x,y,w,h)}
@@ -5891,6 +5896,10 @@ function update(dt){
       if(!g.ground&&Math.random()<dt*(g.vy<0?7:3))g.particles.push({x:g.px+(Math.random()<.5?-28:28),y:g.py-44+Math.random()*16,vx:-50-Math.random()*70,vy:20+Math.random()*30,l:1.5,l0:1.5,col:'#ffffff',s:3.2,gr:0,feather:1,rot:Math.random()*6});
       if(g.djT>.36&&!g._djF){g._djF=1;for(let i=0;i<9;i++)g.particles.push({x:g.px+(Math.random()-.5)*60,y:g.py-30+Math.random()*20,vx:(Math.random()-.5)*160,vy:60+Math.random()*90,l:1.2,l0:1.2,col:'#ffffff',s:3+Math.random(),gr:-40,feather:1,rot:Math.random()*6})}
       else if(g.djT<=0)g._djF=0}
+    if(profile.sel===5&&!g.isImp&&!g.dead&&msLook(5)===3&&g.tsT<=0){   // Колди M4: от снежинок отрываются маленькие и улетают назад; жёсткое приземление — снежный всплеск; второй прыжок — кольцо снежинок (только визуально)
+      if(Math.random()<dt*(g.ground?2.2:4))g.particles.push({x:g.px-8-Math.random()*20,y:g.py-50+Math.random()*30,vx:-30-Math.random()*50,vy:12+Math.random()*26,l:1.3,l0:1.3,col:'#dff4ff',s:2+Math.random()*1.2,gr:0,flake:1,rot:Math.random()*6});
+      if(g.land>.85&&!g._snL){g._snL=1;for(let i=0;i<7;i++)g.particles.push({x:g.px+(Math.random()-.5)*30,y:g.py-6-Math.random()*8,vx:(i-3)*40+(Math.random()-.5)*20,vy:-60-Math.random()*60,l:.9,l0:.9,col:'#e6f6ff',s:2.2+Math.random(),gr:220,flake:1,rot:Math.random()*6})}else if(g.land<.3)g._snL=0;
+      if(g.djT>.36&&!g._djS){g._djS=1;for(let i=0;i<10;i++){const a=i/10*6.283;g.particles.push({x:g.px+Math.cos(a)*14,y:g.py-34+Math.sin(a)*10,vx:Math.cos(a)*150,vy:Math.sin(a)*110,l:.9,l0:.9,col:'#e6f6ff',s:2.6,gr:0,flake:1,rot:a})}}else if(g.djT<=0)g._djS=0}
     if(g.rmp){const V=g.rmpV;if(!g.rmpFin&&!g.dead&&rmpIsFinal(g))rmpStartFinal(g);if(g.rmpFin)g.rmpF=Math.min(1,g.rmpF+dt*.5);
       V.next-=wdt;if(V.next<=0){V.req=1;V.mode=Math.random()<.5?'fly':'dis';V.next=g.rmpFin?.45+Math.random()*.7:1.6+Math.random()*2.4}}   // на финальном этапе предметы карты исчезают намного чаще
     ringsUpdate(g,dt);
@@ -6883,7 +6892,7 @@ function drawGame(ts){
   const bl=g.stumble>0&&Math.floor(t*20)%2;
   if(g.spec||(g.deathFx&&g.dead)){}   // анимация смерти рисуется поверх коррупции (ниже); наблюдатель сам не бежит
   else if(!bl){
-    const e={dive:!!(g.star&&g.star.on&&g.star.dive&&!g.ground),vy:g.vy,slide:g.slide>0,dash:g.dash>0,dashK:g.dashFx&&!g.dashFx.end&&g.dash>0?Math.min(1,(g.t-g.dashFx.t0)/g.dashFx.dur):undefined,land:g.land,hurt:g.hurt>0||g.dead,inv:g.inv>0,carry:!!carry,throwT:g.throwT,low:g.isImp?0:Math.max(0,Math.min(1,(.5-g.hp/g.ch.hp)/.5)),spin:g.spinT>0?1-g.spinT/.8:0,dj:g.djT>0?1-g.djT/.42:0,tstop:g.tsT>0};
+    const e={dive:!!(g.star&&g.star.on&&g.star.dive&&!g.ground),vy:g.vy,slide:g.slide>0,dash:g.dash>0,dashK:g.dashFx&&!g.dashFx.end&&g.dash>0?Math.min(1,(g.t-g.dashFx.t0)/g.dashFx.dur):undefined,land:g.land,hurt:g.hurt>0||g.dead,inv:g.inv>0,carry:!!carry,throwT:g.throwT,low:g.isImp?0:Math.max(0,Math.min(1,(.5-g.hp/g.ch.hp)/.5)),spin:g.spinT>0?1-g.spinT/.8:0,dj:g.djT>0?1-g.djT/.42:0,tstop:g.tsT>0,wt:g.wt};
     if(profile.sel===1&&!g.isImp&&!g.dead){e.scared=true;e.fear=Math.min(1,.25+g.near*1.1)}   // Мэллиот боится и в забеге
     if(g.isImp){e.corrupt=true;e.sword=true;if(g.swordT>0)e.swing=g.swordT/.32}
     // анимация выхода: персонаж взлетает по лучу света
